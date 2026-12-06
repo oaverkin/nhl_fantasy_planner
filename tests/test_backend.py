@@ -39,6 +39,7 @@ class FakeClient:
 
     def free_agents(self, slots, limit, statuses=('FREEAGENT', 'WAIVERS')):
         goalie = slots == [5]
+        self.fa_limits = getattr(self, 'fa_limits', []) + [(goalie, list(statuses), limit)]
         top = {'id': 500, 'status': 'WAIVERS', 'player': {
             'fullName': 'E F', 'defaultPositionId': 5 if goalie else 3, 'proTeamId': 7,
             'injuryStatus': 'OUT', 'ownership': {'percentOwned': 41.234},
@@ -117,11 +118,15 @@ class StatsPackerTest(unittest.TestCase):
 
 class BuilderTest(unittest.TestCase):
     def test_build(self):
-        d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
+        client = FakeClient()
+        d = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())).build()
+        # свободных агентов берём с запасом, чтобы малоизвестные игроки тоже попадали в список
+        self.assertIn((False, ['FREEAGENT', 'WAIVERS'], 300), client.fa_limits)
+        self.assertIn((True, ['FREEAGENT', 'WAIVERS'], 50), client.fa_limits)
         self.assertEqual(d['roster'][0][:4], ['A B', 1, 9, 0])
         self.assertEqual(d['roster'][1][:4], ['C D', 4, 4, 1])
         self.assertEqual(d['sk'][0][3:], [41.2, 'OUT', 1, 500])
-        # все игроки с вейверов добавлены, даже вне первых 90; повторов нет
+        # все игроки с вейверов добавлены, даже вне первых по владению; повторов нет
         self.assertEqual([r[6] for r in d['sk']], [500, 600])
         self.assertEqual([r[6] for r in d['g']], [500, 600])
         self.assertEqual(d['sk'][1][3:6], [3.9, '', 1])
