@@ -1,4 +1,5 @@
-"""Локальный HTTP-сервер: отдаёт файлы frontend/, данные ESPN по /api/data и планы по /api/plans."""
+"""Локальный HTTP-сервер: отдаёт файлы frontend/, данные ESPN по /api/data, поиск игроков по /api/search
+и планы по /api/plans."""
 import json
 import mimetypes
 import os
@@ -11,6 +12,7 @@ from .settings import FRONTEND_DIR
 
 ALLOWED_HOSTS = ('127.0.0.1', 'localhost')
 MAX_WANT = 50                # сколько запланированных игроков проверять за один запрос
+MIN_SEARCH, MAX_SEARCH = 3, 40   # длина строки поиска игроков
 
 
 class PlannerHandler(BaseHTTPRequestHandler):
@@ -44,6 +46,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
             return self._json(200, {'live': True})
         if path == '/api/data':
             return self._api_data()
+        if path == '/api/search':
+            return self._api_search()
         if path == '/api/plans':
             plans, mtime = self.plans.read()
             return self._json(200, {'plans': plans, 'mt': mtime, 'file': self.plans.path})
@@ -75,6 +79,17 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._json(502, {'error': str(e)})
         except Exception as e:
             self._json(500, {'error': 'Ошибка обработки данных: %s' % e})
+
+    def _api_search(self):
+        name = parse_qs(self.path.partition('?')[2]).get('q', [''])[0].strip()
+        if not MIN_SEARCH <= len(name) <= MAX_SEARCH:
+            return self._json(400, {'error': 'Нужно от %d до %d символов' % (MIN_SEARCH, MAX_SEARCH)})
+        try:
+            self._json(200, self.builder.search(name))
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка поиска: %s' % e})
 
     def _static(self, path):
         rel = 'index.html' if path in ('/', '') else path.lstrip('/')

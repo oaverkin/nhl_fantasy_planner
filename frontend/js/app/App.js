@@ -149,6 +149,30 @@ class App {
     this.save();
   }
 
+  /** Строка поиска, по которой стоит спросить сервер: от SEARCH_MIN_CHARS символов, ещё не искали. */
+  searchQuery() {
+    const q = Html.byId('q').value.trim().toLowerCase();
+    return this.live && q.length >= SEARCH_MIN_CHARS && !this.data.searches[q] ? q : '';
+  }
+
+  /** Поиск игроков всех команд на ESPN: только когда пользователь набрал фамилию, с паузой после ввода. */
+  scheduleSearch() {
+    clearTimeout(this.searchTimer);
+    const q = this.searchQuery();
+    if (!q) return;
+    this.searchTimer = setTimeout(async () => {
+      this.searchState = { q, error: '' };
+      this.renderAgents();
+      try {
+        this.data.addSearch(q, await this.liveApi.searchPlayers(q));
+        this.searchState = null;
+      } catch (e) {
+        this.searchState = { q, error: e.message };
+      }
+      this.renderAgents();
+    }, SEARCH_DELAY_MS);
+  }
+
   /** Перерисовывает только список агентов (фильтры). */
   renderAgents() {
     this.agentsShown = this.agents.render();

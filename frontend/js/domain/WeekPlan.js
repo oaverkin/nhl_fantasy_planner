@@ -51,17 +51,20 @@ class WeekPlan {
   get kept() { return this.players.filter(p => !p.dropped); }
   get active() { return this.kept.filter(p => !p.ir); }
   get irPlayers() { return this.kept.filter(p => p.ir); }
-  get plannedAdds() { return this.players.filter(p => p.added && !p.dropped).length; }
+  /** Добавления из свободных агентов; игрок другой команды (ot, обмен) лимит не тратит. */
+  get plannedAdds() { return this.players.filter(p => p.added && !p.dropped && !p.ot).length; }
 
   has(name) { return this.players.some(p => p.name === name && !p.dropped); }
 
   // --- действия ---
   add(pool, week, today) {
     if (!pool || this.has(pool.name)) return;
-    this.players.push({
+    const p = {
       name: pool.name, id: pool.id, pos: pool.pos, team: pool.team, ir: false, ir0: false,
       added: true, dropped: false, wv: pool.wv, from: week.addFrom(pool, today), edit: 'from',
-    });
+    };
+    if (pool.ot) p.ot = pool.ot;   // игрок другой команды лиги: в план через обмен
+    this.players.push(p);
   }
 
   drop(i, week, today) {

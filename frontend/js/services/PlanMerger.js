@@ -45,6 +45,8 @@ class PlanMerger {
         name: x.name, id: x.id || p.id, pos: x.pos, team: x.team, ir: false, ir0: false,
         added: true, dropped: false, wv: x.wv, from: p.from, edit: p.edit,
       });
+    } else if (p.ot && p.id && data.taken[p.id]) {
+      next.players.push({ ...p, ot: data.taken[p.id] });   // взят из другой команды намеренно, остаётся
     } else if (p.id && data.taken[p.id]) {
       report.add(p.name + ': забрала команда «' + data.taken[p.id] + '», убран из плана');
     } else report.add(p.name + ': нет среди свободных агентов на ESPN, убран из плана');

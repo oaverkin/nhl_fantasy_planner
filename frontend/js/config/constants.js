@@ -15,6 +15,8 @@ const WEEKS_SHOWN = 3;            // сколько недель показыв�
 const FORECAST_DAYS = 60;         // на сколько дней вперёд есть расписание в данных
 const DEFAULT_DATA_END = '2027-01-28';
 const AUTO_SYNC_MS = 5 * 60 * 1000;
+const SEARCH_MIN_CHARS = 3;         // поиск игроков других команд на ESPN: с какой длины строки
+const SEARCH_DELAY_MS = 400;        // и через сколько после последнего нажатия
 
 // Слоты состава в боксскоре ESPN
 const BENCH_SLOT_ID = 7;

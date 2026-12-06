@@ -17,7 +17,9 @@ class FreeAgentList {
   entries(f) {
     const a = this.app, P = a.plan.players, base = a.calc.weekTotal(P);
     const inRoster = new Set(a.plan.kept.map(p => p.name));
-    const pool = f.kind === 'g' ? a.data.goalies : a.data.skaters;
+    const own = f.kind === 'g' ? a.data.goalies : a.data.skaters, names = new Set(own.map(p => p.name));
+    const found = f.query ? a.data.searchResults(f.query).filter(p => (p.pos === 5) === (f.kind === 'g') && !names.has(p.name)) : [];
+    const pool = [...own, ...found];
     const list = pool.filter(p => {
       if (inRoster.has(p.name)) return false;
       if (f.hideInjured && (p.inj === 'OUT' || p.inj === 'IR')) return false;
@@ -79,10 +81,17 @@ class FreeAgentList {
     Html.byId('posf').disabled = f.kind === 'g';
     const list = this.entries(f);
     const limitReached = a.limits.used(a.week.start) + a.plan.plannedAdds >= a.limits.limit(a.week.start);
-    Html.byId('fa').innerHTML = list.length
+    Html.byId('fa').innerHTML = (list.length
       ? list.map(e => this.rowHtml(e, limitReached, f)).join('')
-      : '<p class="note">Никого не найдено по этим фильтрам.</p>';
+      : '<p class="note">Никого не найдено по этим фильтрам.</p>') + this.searchNoteHtml(f);
     return list.map(x => x.p.name);
+  }
+
+  /** Подпись о поиске на ESPN: идёт или не удался. */
+  searchNoteHtml(f) {
+    const s = this.app.searchState;
+    if (!s || s.q !== f.query) return '';
+    return `<p class="note">${s.error ? 'Поиск на ESPN не удался: ' + Html.text(s.error) : 'Ищу игроков других команд на ESPN…'}</p>`;
   }
 
   /** Значение выбранной для сортировки статы: « · PTS 24». */
@@ -97,8 +106,9 @@ class FreeAgentList {
     const a = this.app, g = a.calc.gameIndexes(p);
     const dots = `<span class="dots">` + a.week.days.map((x, d) =>
       `<i class="${g.includes(d) ? 'on' : ''}" title="${x.wd}, ${x.dom} ${MONTHS[x.month]}${g.includes(d) ? ' — игра' : ''}"></i>`).join('') + `</span>`;
-    const tags = (p.wv ? '<span class="tag w">вейверы</span>' : '') + (p.inj ? `<span class="tag i">${p.inj}</span>` : '');
-    const disabled = limitReached ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
+    const tags = (p.ot ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
+      (p.wv ? '<span class="tag w">вейверы</span>' : '') + (p.inj ? `<span class="tag i">${p.inj}</span>` : '');
+    const disabled = limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
     const stats = a.statsToggle.has(p.name, 'f') ? `<div class="fstat">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</div>` : '';
     return `<div class="fa"><div><div class="n">${a.statsToggle.buttonHtml(p.name, 'f')}${p.name}${tags}</div><div class="m">${POSITIONS[p.pos]} · ${a.data.schedule.abbr(p.team)} · ${games} игр · ${p.own}%${this.statValueHtml(p, f)}${dots}</div></div><div class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</div><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>${stats}</div>`;
   }

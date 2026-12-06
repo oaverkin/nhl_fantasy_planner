@@ -17,6 +17,14 @@ class LiveApi {
     return d;
   }
 
+  /** Поиск игроков по имени среди всех команд лиги: { p: строки как у sk/g + владелец, st: статистика }. */
+  async searchPlayers(query) {
+    const r = await fetch('/api/search?q=' + encodeURIComponent(query));
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || ('ответ ' + r.status));
+    return d;
+  }
+
   /** Планы из файла espn_plans.json: { plans, mt (время изменения файла) }. */
   async fetchPlans() {
     const r = await fetch('/api/plans');

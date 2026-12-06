@@ -128,10 +128,31 @@ class PlannerDataBuilder:
             elif e.get('onTeamId') and e['onTeamId'] != self.s.team_id:
                 taken[str(e.get('id'))] = e['onTeamId']
         if taken:
-            names = {t.get('id'): t.get('name') or ('%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
-                     for t in self.client.teams()}
-            taken = {k: names.get(v) or 'команда %s' % v for k, v in taken.items()}
+            taken = {k: self._team_label(v) for k, v in taken.items()}
         return free, taken
+
+    SEARCH_LIMIT = 25
+
+    def search(self, name):
+        """Поиск по имени среди всех игроков лиги, кроме своих. Строки как у sk/g, восьмой элемент:
+        название команды-владельца или '' у свободного агента. Делается только по запросу со страницы."""
+        rows, stats = [], {}
+        for e in self.client.search_players(name, self.SEARCH_LIMIT).get('players', []):
+            owner = e.get('onTeamId') or 0
+            if e.get('status') == 'ONTEAM' and owner == self.s.team_id:
+                continue
+            if e.get('status') not in ('FREEAGENT', WAIVER_STATUS, 'ONTEAM') or 'fullName' not in e.get('player', {}):
+                continue
+            row = self._agent_row(e, stats)
+            rows.append(row + [self._team_label(owner) if e.get('status') == 'ONTEAM' else ''])
+        return {'p': rows, 'st': stats}
+
+    def _team_label(self, team_id):
+        """Название команды лиги по id. Список команд запрашивается один раз за работу сервера."""
+        if getattr(self, '_team_names', None) is None:
+            self._team_names = {t.get('id'): t.get('name') or ('%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
+                                for t in self.client.teams()}
+        return self._team_names.get(team_id) or 'команда %s' % team_id
 
     def _roster_ids(self, resp):
         return {e['playerId'] for e in self._my_team(resp)['roster']['entries'] if 'playerId' in e}

@@ -13,6 +13,7 @@ class EventBinder {
     });
     ['kind', 'posf', 'sort', 'q', 'hideInj'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
+    Html.byId('q').addEventListener('input', () => a.scheduleSearch());
     Html.byId('openRoster').addEventListener('click', () => { a.statsToggle.toggleAll(a.rosterShown, 'r'); a.render(); });
     Html.byId('openFA').addEventListener('click', () => { a.statsToggle.toggleAll(a.agentsShown, 'f'); a.render(); });
     Html.byId('reset').addEventListener('click', () => a.resetPlan());
@@ -27,7 +28,7 @@ class EventBinder {
     if (action === 'stat') { a.statsToggle.toggle(b.dataset.name, b.dataset.c); a.render(); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
     if (action === 'add') {
-      a.plan.add(a.data.findAvailable(b.dataset.name), a.week, a.today);
+      a.plan.add(a.data.findPlayer(b.dataset.name), a.week, a.today);
     } else {
       if (!a.plan.players[i]) return;
       if (action === 'drop') a.plan.drop(i, a.week, a.today);
