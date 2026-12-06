@@ -110,6 +110,26 @@ test('PlanMerger: забранный игрок называет команду,
   assert.strictEqual(plans['2026-11-30'].players[0].from, '2026-12-03');
 });
 
+test('поиск: игрок другой команды добавляется в план без траты лимита и переживает обновление', () => {
+  const d = new LeagueData();
+  d.apply({ roster: [], sk: [], g: [], teams: {}, start: '2026-11-30' });
+  d.addSearch('mcd', { p: [['Connor McDavid', 1, 1, 99.9, '', 0, 77, 'Wolves'], ['Free Mcd', 2, 1, 0.1, '', 0, 78, '']],
+                       st: { 'Connor McDavid': [1, 2] } });
+  assert.strictEqual(d.searchResults('mcd').length, 2);
+  assert.deepStrictEqual(d.searchResults('mcdav').map(p => p.name), ['Connor McDavid']);   // пока ответа нет — отбор из «mcd»
+  assert.strictEqual(d.findPlayer('Free Mcd').ot, undefined);
+  const plan = new WeekPlan([]);
+  plan.add(d.findPlayer('Connor McDavid'), week, '2026-12-01');
+  assert.strictEqual(plan.players[0].ot, 'Wolves');
+  assert.strictEqual(plan.plannedAdds, 0);
+  // после обновления данных: всё ещё у другой команды — остаётся в плане с новым названием команды
+  d.apply({ roster: [], sk: [], g: [], teams: {}, start: '2026-11-30', pt: { 77: 'Wolves 2' } });
+  assert.deepStrictEqual(d.stats['Connor McDavid'], [1, 2]);
+  const { plans, report } = PlanMerger.merge({ '2026-11-30': plan }, [], d, cal);
+  assert.strictEqual(report.size, 0);
+  assert.strictEqual(plans['2026-11-30'].players[0].ot, 'Wolves 2');
+});
+
 test('WeekPlan сериализуется как {players}', () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(new WeekPlan([P('X', 1)]))).players[0].name, 'X');
 });

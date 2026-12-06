@@ -89,6 +89,17 @@ class FakeClient:
             {'id': 3, 'location': 'Gilead', 'nickname': 'Bumblers', 'roster': {'entries': [player('Op G', 5, 5, 'SUSPENSION')]}},
             {'id': 5, 'name': 'Old', 'roster': {'entries': []}}]}
 
+    def search_players(self, name, limit):
+        self.searched = (name, limit)
+        pl = lambda n: {'fullName': n, 'defaultPositionId': 1, 'proTeamId': 9}
+        return {'players': [
+            {'id': 31, 'status': 'ONTEAM', 'onTeamId': 3, 'player': pl('Other Star')},
+            {'id': 32, 'status': 'ONTEAM', 'onTeamId': 8, 'player': pl('My Star')},
+            {'id': 33, 'status': 'FREEAGENT', 'onTeamId': 0, 'player': pl('Free Star')}]}
+
+    def teams(self):
+        return [{'id': 3, 'name': 'Wolves'}, {'id': 8, 'name': 'Me'}]
+
     def players_by_ids(self, ids):
         return {'players': [{'id': 99, 'player': {'fullName': 'Dropped Guy', 'defaultPositionId': 3, 'proTeamId': 29}}]}
 
@@ -117,6 +128,13 @@ class StatsPackerTest(unittest.TestCase):
 
 
 class BuilderTest(unittest.TestCase):
+    def test_search(self):
+        client = FakeClient()
+        r = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())).search('sta')
+        self.assertEqual(client.searched, ('sta', 25))
+        # свои игроки не показываются; у игрока другой команды восьмой элемент — её название
+        self.assertEqual([(x[0], x[7]) for x in r['p']], [('Other Star', 'Wolves'), ('Free Star', '')])
+
     def test_build(self):
         client = FakeClient()
         d = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())).build()
@@ -339,7 +357,11 @@ class ServerTest(unittest.TestCase):
         get = self._run(FakeClient())
         self.assertEqual(json.load(get('/api/ping')), {'live': True})
         self.assertIn('roster', json.load(get('/api/data')))
-        self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])   # 500 уже в списке, мусор отброшен
+        self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])
+        self.assertEqual(len(json.load(get('/api/search?q=st%20a'))['p']), 2)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            get('/api/search?q=ab')                                    # слишком коротко: ESPN не спрашиваем
+        self.assertEqual(ctx.exception.code, 400)   # 500 уже в списке, мусор отброшен
         self.assertIn(b'<html', get('/').read())
 
     def test_plans_api(self):

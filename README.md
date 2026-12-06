@@ -50,7 +50,7 @@ nhl_fantasy_planner/
 │   ├── opponents.py             Opponents: соперники по матчам лиги и их составы
 │   ├── plan_store.py            PlanStore: чтение и запись планов в espn_plans.json
 │   ├── data_builder.py          PlannerDataBuilder: состав, вейверы, расписание, добавления, дни
-│   ├── http_server.py           PlannerHandler: статические файлы и /api/ping, /api/data, /api/plans
+│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/search, /api/plans
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
@@ -106,6 +106,10 @@ nhl_fantasy_planner/
   матча (для будущих дней — сезонная), строка «Общая (TOTALS)» как в ESPN, отдельно для вратарей. Игроки на IR не
   учитываются. Показываются три недели.
 - **Сортировка свободных агентов и вейверов** по сезонной статистике (GP, G, A, PTS … DEF; у вратарей GS … SV%).
+- **Игроки других команд в поиске.** Список агентов включает 300 полевых и 50 вратарей с наибольшим % владения. Если
+  набрать в поиске от 3 букв фамилии, страница через полсекунды спрашивает ESPN (`/api/search`) и показывает всех подходящих
+  игроков лиги, кроме ваших, с меткой «у «Команда»». Такого игрока можно добавить в план, чтобы прикинуть обмен:
+  лимит добавлений он не тратит и при обновлении данных остаётся в плане, пока числится за другой командой.
 - **Раздельное раскрытие статов** в составе и в списке агентов.
 - **Убранные игроки** показываются зачёркнутыми «убран с …».
 - **Планы в файле `espn_plans.json`** для переноса между компьютерами.
@@ -192,7 +196,7 @@ nhl_fantasy_planner/
 │   ├── opponents.py             Opponents: league matchup opponents and their rosters
 │   ├── plan_store.py            PlanStore: reads and writes plans in espn_plans.json
 │   ├── data_builder.py          PlannerDataBuilder: roster, waivers, schedule, acquisitions, days
-│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/plans
+│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/search, /api/plans
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
@@ -247,6 +251,10 @@ nhl_fantasy_planner/
   game stats (season stats for future days), and an ESPN-style "TOTALS" row, with goalies separate. IR players are
   excluded. Three weeks are shown.
 - **Free agent / waiver sorting** by season stats (GP, G, A, PTS … DEF; goalies GS … SV%).
+- **Other teams' players in search.** The list holds the 300 most-owned skaters and 50 goalies. Typing 3+ letters in
+  the search box queries ESPN (`/api/search`) after a short pause and shows every matching player in the league except
+  yours, tagged with the owning team. You can add such a player to the plan to try out a trade: it doesn't use the
+  acquisition limit and stays in the plan on refresh while another team owns it.
 - **Separate stats expansion** for the roster and the free-agent list.
 - **Dropped players** are shown struck through ("убран с …", i.e. "dropped from …").
 - **Plans in `espn_plans.json`** for syncing between computers.

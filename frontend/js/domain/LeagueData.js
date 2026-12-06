@@ -8,6 +8,8 @@ class LeagueData {
     this.planned = [];      // запланированные к добавлению, но не попавшие в списки вейверов (ещё свободны)
     this.taken = {};        // { id игрока: название команды } — запланированных забрали другие команды
     this.stats = {};
+    this.searches = {};     // { строка поиска: [игроки] } — найденные по запросу, в том числе у других команд (ot)
+    this.searchStats = {};  // статистика найденных: переживает обновление данных
     this.acq = { cur: null, used: {} };
     this.drops = [];        // убранные на этой неделе: { name, pos, team, date }
     this.dayStats = {};     // { дата: { имя: [статы за день..., слот] } }
@@ -40,9 +42,9 @@ class LeagueData {
   /** Подставляет данные ESPN в формате ответа сервера (/api/data). */
   apply(d) {
     this.schedule = new Schedule(d.teams);
-    this.stats = d.st || {};
+    this.stats = { ...this.searchStats, ...(d.st || {}) };
     this.roster = d.roster.map(a => ({ name: a[0], pos: +a[1], team: +a[2], ir: !!a[3], acq: a[4] || '' }));
-    const agent = a => ({ name: a[0], pos: +a[1], team: +a[2], own: +a[3], inj: a[4], wv: !!a[5], id: a[6] || undefined });
+    const agent = LeagueData.agent;
     this.skaters = d.sk.map(agent);
     this.goalies = d.g.map(agent);
     this.planned = (d.pa || []).map(agent);
@@ -56,6 +58,32 @@ class LeagueData {
     this.timestamp = d.ts || null;
     if (d.tn) this.teamName = d.tn;
     if (d.tid) this.teamId = d.tid;
+  }
+
+  /** Строка свободного агента с сервера; восьмой элемент (у найденных поиском) — команда-владелец. */
+  static agent(a) {
+    const p = { name: a[0], pos: +a[1], team: +a[2], own: +a[3], inj: a[4], wv: !!a[5], id: a[6] || undefined };
+    if (a[7]) p.ot = a[7];
+    return p;
+  }
+
+  /** Запоминает ответ /api/search для строки поиска (в нижнем регистре). */
+  addSearch(query, d) {
+    this.searches[query] = (d.p || []).map(LeagueData.agent);
+    Object.assign(this.searchStats, d.st || {});
+    Object.assign(this.stats, d.st || {});
+  }
+
+  /** Найденные поиском игроки для строки: точный ответ или, пока его нет, отбор из последнего более короткого. */
+  searchResults(query) {
+    if (this.searches[query]) return this.searches[query];
+    const prev = Object.keys(this.searches).filter(k => query.startsWith(k)).sort((x, y) => y.length - x.length)[0];
+    return prev ? this.searches[prev].filter(p => p.name.toLowerCase().includes(query)) : [];
+  }
+
+  /** Игрок для добавления в план: свободный агент или найденный поиском (в том числе у другой команды). */
+  findPlayer(name) {
+    return this.findAvailable(name) || Object.values(this.searches).flat().find(x => x.name === name);
   }
 
   /** Убранные в течение недели игроки, которых уже нет в составе: «призраки» для учёта сыгранных дней. */

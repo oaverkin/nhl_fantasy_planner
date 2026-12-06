@@ -31,7 +31,7 @@ The project is a Python/vanilla-JavaScript local web app. It intentionally reads
 - `run.py` is the entry point; `backend/app.py` loads settings, starts the HTTP server, and opens the browser.
 - `backend/settings.py` owns project paths and ESPN/league constants. `backend/config_store.py` stores private cookies in the git-ignored `espn_config.json`.
 - `backend/espn_client.py` makes read-only ESPN HTTP requests. `backend/data_builder.py` combines roster, free-agent, schedule, transaction, and game-result data into the JSON consumed by the page.
-- `backend/http_server.py` exposes `/api/ping`, `/api/data`, and `/api/plans`, and serves `frontend/`. Plan writes require localhost and the `X-BSR: 1` header.
+- `backend/http_server.py` exposes `/api/ping`, `/api/data`, `/api/search` (on-demand name search across all league teams), and `/api/plans`, and serves `frontend/`. Plan writes require localhost and the `X-BSR: 1` header.
 - `backend/plan_store.py` atomically reads/writes `espn_plans.json`; this file is git-ignored and is the cross-window/cross-computer plan source.
 - `frontend/index.html` defines both the DOM and the exact script/style load order. There is no module bundler or transpiler.
 - `frontend/js/domain/` contains framework-free calculations. `frontend/js/services/` manages local storage, server sync, and plan merging. `frontend/js/ui/` and `frontend/js/app/` render and coordinate the page.

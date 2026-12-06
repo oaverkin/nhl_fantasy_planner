@@ -17,6 +17,7 @@ td.pos{color:#55FFFF}
 .tag.w{background:#FFFF55;color:#000}
 .tag.d{background:#5555FF;color:#fff}
 .tag.r{background:#AA5500;color:#fff}
+.tag.t{background:#AA00AA;color:#fff}
 td.gx{background:repeating-linear-gradient(45deg,#0000AA 0 3px,#000066 3px 6px)!important;color:#7777FF!important}
 td.clk{cursor:pointer}
 td.name{white-space:normal}

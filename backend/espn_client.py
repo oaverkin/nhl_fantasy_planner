@@ -70,6 +70,13 @@ class EspnClient:
         """Составы всех команд лиги с текущей расстановкой и травмами."""
         return self.get('%s?view=mRoster&view=mTeam' % self.league)
 
+    def search_players(self, name, limit):
+        """Игроки любого статуса, у которых имя или фамилия начинается с name."""
+        f = {'players': {'filterName': {'value': name},
+                         'sortPercOwned': {'sortPriority': 1, 'sortAsc': False},
+                         'limit': limit, 'offset': 0}}
+        return self.get('%s?view=kona_player_info' % self.league, filt=f)
+
     def players_by_ids(self, ids):
         f = {'players': {'filterIds': {'value': list(ids)}}}   # без limit: ESPN требует к нему сортировку
         return self.get('%s?view=kona_player_info' % self.league, filt=f)
