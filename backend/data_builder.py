@@ -38,8 +38,8 @@ class PlannerDataBuilder:
             'tn': self._team_name(roster_resp),
             'acq': self._acquisitions(roster_resp),
             'roster': self._roster(roster_resp, stats),
-            'sk': self._free_agents(self.SKATER_SLOTS, 90, stats),
-            'g': self._free_agents(self.GOALIE_SLOTS, 14, stats),
+            'sk': self._free_agents(self.SKATER_SLOTS, self.SKATERS_LIMIT, stats),
+            'g': self._free_agents(self.GOALIE_SLOTS, self.GOALIES_LIMIT, stats),
             'teams': self._schedule(schedule, start, end),
             'st': stats,
         }
@@ -89,11 +89,15 @@ class PlannerDataBuilder:
                         1 if e.get('lineupSlotId') == IR_SLOT_ID else 0, acquired])
         return out
 
+    # Сколько свободных агентов брать по проценту владения. При 90 полевых отсекались
+    # игроки с владением ниже ~5 % (например, Will Borgen с 4 %); 300 доходит примерно до 0,3 %.
+    SKATERS_LIMIT = 300
+    GOALIES_LIMIT = 50
     WAIVERS_LIMIT = 50   # на вейверах обычно несколько недавно сброшенных игроков
 
     def _free_agents(self, slots, limit, stats):
         """Первые limit по проценту владения плюс все игроки на вейверах: недавно сброшенный
-        игрок с низким владением (например, 108-й по списку) иначе не попал бы в список."""
+        игрок с низким владением (например, 308-й по списку) иначе не попал бы в список."""
         entries = self.client.free_agents(slots, limit).get('players', [])
         seen = {e.get('id') for e in entries}
         for e in self.client.free_agents(slots, self.WAIVERS_LIMIT, (WAIVER_STATUS,)).get('players', []):
