@@ -7,8 +7,8 @@ const order = [
   'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,StatsToggle,PlayerStatsView,MATCHUPS};')();
-const { DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, StatsToggle, PlayerStatsView, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,StatsToggle,PlayerStatsView,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, StatsToggle, PlayerStatsView, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -240,6 +240,54 @@ test('MatchupCompare: будущий день соперника — лучша�
   assert.strictEqual(d.me.sk, 1);     // свой день — по плану
   const t = MatchupCompare.totals(vs.days(week, plan));
   assert.strictEqual(t.op.bench, 2 + 3);   // 2 дек: травма и вратарь; 4 дек: травма, не влез, вратарь
+});
+
+test('вкладки: прошлая неделя перед текущей, закончившиеся матчи отмечены', () => {
+  assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28', 1), ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']);
+  assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28'), ['2026-12-07', '2026-12-14', '2026-12-21']);
+  assert.deepStrictEqual(cal.weeksFrom('2026-09-30', 3, '2027-01-28', 1), ['2026-09-29', '2026-10-05', '2026-10-12']);   // первый матч сезона
+  assert.ok(cal.isPast('2026-11-30', '2026-12-07'));
+  assert.ok(!cal.isPast('2026-12-07', '2026-12-07'));
+  assert.ok(cal.isPast('2026-12-08', '2026-12-07'));   // такой недели нет в календаре
+});
+
+test('прошлая неделя по боксскорам: пришёл, ушёл, IR', () => {
+  const w = new Week('2026-11-30', cal), lu = {};
+  w.days.forEach(({ iso }, i) => {
+    lu[iso] = [['Stay', 2, 1, 3, 1], ['Hurt', 4, 1, i < 3 ? 4 : IR, 0]];
+    if (i >= 2) lu[iso].push(['New', 1, 1, 7, 0]);        // пришёл в среду
+    if (i < 4) lu[iso].push(['Gone', 5, 1, 5, 1]);       // последний день в четверг
+  });
+  const byName = Object.fromEntries(WeekPlan.fromLineups(w, lu).players.map(p => [p.name, p]));
+  assert.ok(Object.values(byName).every(p => p.locked && !p.added));
+  assert.deepStrictEqual([byName.Stay.from, byName.Stay.dropped, byName.Stay.ir], [undefined, false, false]);
+  assert.strictEqual(byName.New.from, '2026-12-02');
+  assert.deepStrictEqual([byName.Gone.dropped, byName.Gone.dropFrom], [true, '2026-12-04']);
+  assert.deepStrictEqual([byName.Hurt.ir0, byName.Hurt.ir, byName.Hurt.irAt], [false, true, '2026-12-03']);
+  assert.ok(!PlayerRules.isIR(byName.Hurt, '2026-12-02') && PlayerRules.isIR(byName.Hurt, '2026-12-03'));
+  assert.strictEqual(WeekPlan.fromLineups(w, {}), null);
+  const copy = new WeekPlan([{ name: 'X', added: true, edit: 'from' }]).locked();
+  assert.deepStrictEqual(copy.players[0], { name: 'X', added: true, locked: true });
+});
+
+test('слияние: план закончившейся недели не трогается', () => {
+  const d = mkData({ 1: ['AAA', dates] });
+  d.roster = [{ name: 'B', pos: 2, team: 1, ir: false }];
+  const old = new WeekPlan([{ name: 'Gone FA', pos: 2, team: 1, added: true, dropped: false }]);
+  const { plans, report } = PlanMerger.merge({ '2026-11-30': old }, d.roster, d, cal, '2026-12-07');
+  assert.strictEqual(plans['2026-11-30'], old);
+  assert.strictEqual(report.size, 0);
+});
+
+test('история с прошлой недели: расписание есть с hs, лимит прошлой недели по её играм', () => {
+  const d = new LeagueData();
+  d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', hs: '2026-11-30', teams: { 1: ['AAA', ['2026-12-01', '2026-12-08']] } });
+  assert.ok(d.hasSchedule('2026-11-30') && !d.hasSchedule('2026-11-29'));
+  assert.ok(d.isOffDay('2026-11-30') && !d.isOffDay('2026-12-01'));
+  assert.strictEqual(new AcquisitionLimit(cal, d).gameDays('2026-11-30'), 1);
+  d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', teams: {} });   // старый ответ сервера без hs
+  assert.strictEqual(d.histStart, '2026-12-07');
+  assert.strictEqual(new AcquisitionLimit(cal, d).gameDays('2026-11-30'), 7);   // нет данных — считаем игровыми
 });
 
 console.log('\nПройдено тестов: ' + passed);

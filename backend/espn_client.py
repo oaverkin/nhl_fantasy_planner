@@ -38,8 +38,11 @@ class EspnClient:
             raise EspnError('Нет связи с ESPN: %s' % e.reason)
 
     # --- конкретные запросы ---
-    def team_roster(self):
-        return self.get('%s?forTeamId=%s&view=mRoster&view=mTeam&view=mStatus' % (self.league, self.s.team_id))
+    def team_roster(self, scoring_period=None):
+        """Свой состав. Без scoring_period ESPN отдаёт состав на свой текущий период, а он сменяется только
+        утром по ET: ночью после смены недели там ещё вчерашний состав без игроков, добавленных с сегодняшнего дня."""
+        url = '%s?forTeamId=%s&view=mRoster&view=mTeam&view=mStatus' % (self.league, self.s.team_id)
+        return self.get(url + ('&scoringPeriodId=%d' % scoring_period if scoring_period else ''))
 
     def teams(self):
         """Команды лиги с владельцами (нужны, чтобы найти свою по SWID)."""

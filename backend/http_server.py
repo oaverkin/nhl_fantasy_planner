@@ -3,6 +3,7 @@
 import json
 import mimetypes
 import os
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
@@ -74,7 +75,11 @@ class PlannerHandler(BaseHTTPRequestHandler):
         want = parse_qs(query).get('want', [''])[0]
         ids = [int(x) for x in want.split(',') if x.isdigit()][:MAX_WANT]   # id запланированных игроков
         try:
-            self._json(200, self.builder.build(want_ids=ids))
+            hist = date.fromisoformat(parse_qs(query).get('from', [''])[0])   # начало прошлого матча
+        except ValueError:
+            hist = None
+        try:
+            self._json(200, self.builder.build(want_ids=ids, hist_start=hist))
         except EspnError as e:
             self._json(502, {'error': str(e)})
         except Exception as e:

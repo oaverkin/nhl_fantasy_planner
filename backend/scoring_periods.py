@@ -17,6 +17,10 @@ class ScoringPeriods:
                     counts[k] = counts.get(k, 0) + 1
         self.offset = max(counts, key=counts.get) if counts else None
 
+    def period_of(self, day):
+        """Номер игрового периода для даты или None, если расписания нет."""
+        return None if self.offset is None else day.toordinal() - self.offset
+
     def week_periods(self, latest, start, today):
         """[(период, дата)] от понедельника до сегодня, но не дальше latestScoringPeriod ESPN."""
         if not latest or self.offset is None:

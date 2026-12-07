@@ -80,7 +80,8 @@ class FreeAgentList {
     const a = this.app, f = this.filters();
     Html.byId('posf').disabled = f.kind === 'g';
     const list = this.entries(f);
-    const limitReached = a.limits.used(a.week.start) + a.plan.plannedAdds >= a.limits.limit(a.week.start);
+    const limitReached = a.isPastWeek(a.week.start)
+      || a.limits.used(a.week.start) + a.plan.plannedAdds >= a.limits.limit(a.week.start);
     Html.byId('fa').innerHTML = (list.length
       ? list.map(e => this.rowHtml(e, limitReached, f)).join('')
       : '<p class="note">Никого не найдено по этим фильтрам.</p>') + this.searchNoteHtml(f);
@@ -108,7 +109,9 @@ class FreeAgentList {
       `<i class="${g.includes(d) ? 'on' : ''}" title="${x.wd}, ${x.dom} ${MONTHS[x.month]}${g.includes(d) ? ' — игра' : ''}"></i>`).join('') + `</span>`;
     const tags = (p.ot ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
       (p.wv ? '<span class="tag w">вейверы</span>' : '') + (p.inj ? `<span class="tag i">${p.inj}</span>` : '');
-    const disabled = limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
+    const past = a.isPastWeek(a.week.start);
+    const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
+      : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
     const stats = a.statsToggle.has(p.name, 'f') ? `<div class="fstat">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</div>` : '';
     return `<div class="fa"><div><div class="n">${a.statsToggle.buttonHtml(p.name, 'f')}${p.name}${tags}</div><div class="m">${POSITIONS[p.pos]} · ${a.data.schedule.abbr(p.team)} · ${games} игр · ${p.own}%${this.statValueHtml(p, f)}${dots}</div></div><div class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</div><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>${stats}</div>`;
   }

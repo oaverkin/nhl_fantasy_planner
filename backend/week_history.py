@@ -1,4 +1,4 @@
-"""То, что уже произошло на этой неделе: статистика по дням и игроки, убранные из состава."""
+"""То, что уже произошло с начала прошлой (или этой) недели: статистика по дням, расстановки и убранные игроки."""
 from .opponents import Opponents
 from .scoring_periods import ScoringPeriods
 from .settings import GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT
@@ -6,17 +6,28 @@ from .utils import et_date
 
 
 class WeekHistory:
-    def __init__(self, settings, client, packer, periods: ScoringPeriods):
+    def __init__(self, settings, client, packer, periods: ScoringPeriods, cache=None):
         self.s = settings
         self.client = client
         self.packer = packer
         self.periods = periods
+        self.cache = cache        # {(вид, период): ответ} для завершённых дней, общий для всех сборок
         self._boxes = None
 
+    def _get(self, kind, sp, latest, fetch):
+        """Ответ ESPN за период; завершённые дни (раньше latestScoringPeriod) берутся из кэша."""
+        if self.cache is None or sp >= latest:
+            return fetch(sp)
+        key = (kind, sp)
+        if key not in self.cache:
+            self.cache[key] = fetch(sp)
+        return self.cache[key]
+
     def _week_boxes(self, latest, start, today):
-        """[(дата, боксскор)] за дни недели; запрашиваются один раз на сборку."""
+        """[(дата, боксскор)] за дни с start по сегодня; запрашиваются один раз на сборку."""
         if self._boxes is None:
-            self._boxes = [(day, self.client.box_score(sp)) for sp, day in self.periods.week_periods(latest, start, today)]
+            self._boxes = [(day, self._get('box', sp, latest, self.client.box_score))
+                           for sp, day in self.periods.week_periods(latest, start, today)]
         return self._boxes
 
     def day_stats(self, latest, start, today):
@@ -30,7 +41,7 @@ class WeekHistory:
         return out
 
     def lineups(self, latest, start, today, team_ids):
-        """{дата: {id команды: [строки Opponents.lineup_row]}} за прошедшие дни недели (сегодня не входит)."""
+        """{дата: {id команды: [строки Opponents.lineup_row]}} за прошедшие дни с start (сегодня не входит)."""
         out = {}
         for day, resp in self._week_boxes(latest, start, today):
             if day >= today:
@@ -62,10 +73,10 @@ class WeekHistory:
         return {}
 
     def drops(self, latest, start, today, on_roster, stats):
-        """Убранные на этой неделе игроки, которых нет в составе: [имя, позиция, команда, дата сброса по ET]."""
+        """Убранные с даты start игроки, которых нет в составе: [имя, позиция, команда, дата сброса по ET]."""
         dropped = {}
         for sp, _ in self.periods.week_periods(latest, start, today):
-            for t in self.client.transactions(sp).get('transactions', []):
+            for t in self._get('tr', sp, latest, self.client.transactions).get('transactions', []):
                 if t.get('status') != 'EXECUTED' or t.get('teamId') != self.s.team_id:
                     continue
                 d = et_date(t.get('processDate') or t.get('proposedDate'))
