@@ -33,14 +33,27 @@ class Scoreboard:
 class GameResults:
     def __init__(self, scoreboard=None):
         self.scoreboard = scoreboard or Scoreboard()
+        self.past = {}       # {дата: табло} за дни раньше вчерашнего: счёт там уже окончательный
+
+    def _board(self, day, today):
+        if day >= today - timedelta(days=1):
+            return self.scoreboard.fetch(day)
+        if day not in self.past:
+            board = self.scoreboard.fetch(day)
+            if not board:
+                return board            # табло не ответило: в кэш не кладём, спросим в следующий раз
+            self.past[day] = board
+        return self.past[day]
 
     def build(self, pro_schedule, start, end, today):
         """{id команды: {дата: [соперник, дома(1/0), id игры, состояние, голы свои, чужие, OT/SO]}}"""
         abbr = {t['id']: t['abbrev'] for t in pro_schedule['settings']['proTeams']}
         results = {}
+        for old in [k for k in self.past if k < start]:
+            del self.past[old]
         d = start
         while d <= min(today, end):
-            results.update(self.scoreboard.fetch(d))
+            results.update(self._board(d, today))
             d += timedelta(days=1)
         games = {}
         for t in pro_schedule['settings']['proTeams']:

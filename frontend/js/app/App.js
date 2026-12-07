@@ -41,13 +41,26 @@ class App {
   /** Убранные на этой неделе игроки, которых нет в составе. */
   dropsFor(start) { return this.data.dropsFor(start, this.calendar.end(start)); }
 
+  /** Неделя уже закончилась: показываем как было, без изменений. */
+  isPastWeek(start) { return this.calendar.isPast(start, this.today); }
+
   /** План недели: сохранённый (или свежий, если fresh) из текущего состава, с убранными за неделю игроками
-   *  и с добавлениями и сбросами, запланированными на предыдущих неделях. */
+   *  и с добавлениями и сбросами, запланированными на предыдущих (не закончившихся) неделях.
+   *  Прошедшая неделя строится по расстановкам из боксскоров ESPN. */
   planFor(start, fresh = false) {
+    if (this.isPastWeek(start)) return this.pastPlan(start);
     const drops = this.dropsFor(start);
-    const earlier = this.weeks.filter(w => w < start).map(w => this.plans[w]);
+    const earlier = this.weeks.filter(w => w < start && !this.isPastWeek(w)).map(w => this.plans[w]);
     const base = (!fresh && this.plans[start]) || WeekPlan.fresh(this.data.roster, start, drops);
     return base.withDrops(drops).carryFrom(earlier, this.data.roster, start);
+  }
+
+  /** Прошедшая неделя: состав по дням с ESPN; если боксскоров нет, сохранённый план (только просмотр). */
+  pastPlan(start) {
+    const week = new Week(start, this.calendar);
+    const plan = WeekPlan.fromLineups(week, this.data.myLineups())
+      || this.plans[start] || WeekPlan.fresh(this.data.roster, start, this.dropsFor(start));
+    return plan.locked();
   }
 
   /** Подменяет все планы (например, прочитанные из файла) и пересчитывает текущий. */
@@ -62,9 +75,14 @@ class App {
     return this.compare.days(cur ? this.week : new Week(start, this.calendar), cur ? this.plan : this.planFor(start));
   }
 
-  _pickWeeks() { this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, this.data.dataEnd); }
+  _pickWeeks() { this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, this.data.dataEnd, WEEKS_PAST); }
 
-  defaultWeekStart() { return this.calendar.weekContaining(this.today, this.weeks) || this.weeks[0]; }
+  defaultWeekStart() {
+    return this.calendar.weekContaining(this.today, this.weeks) || this.weeks.find(w => !this.isPastWeek(w)) || this.weeks[0];
+  }
+
+  /** План текущей вкладки в общий список планов; прошедшие недели не сохраняются. */
+  _keepPlan() { if (!this.isPastWeek(this.week.start)) this.plans[this.week.start] = this.plan; }
 
   setWeek(start) {
     this.week = new Week(start, this.calendar);
@@ -73,7 +91,7 @@ class App {
 
   // --- действия ---
   switchWeek(start) {
-    this.plans[this.week.start] = this.plan;
+    this._keepPlan();
     this.setWeek(start);
     this.plan = this.planFor(start);
     this.render();
@@ -90,10 +108,11 @@ class App {
       throw new Error('В ответе сервера не хватает полей, перезапустите программу (python run.py)');
     }
     const prevRoster = this.data.roster;
-    const prevPlans = { ...this.plans, [this.week.start]: this.plan };
+    this._keepPlan();
+    const prevPlans = { ...this.plans };
     this.data.apply(d);
     this._pickWeeks();
-    const { plans, report } = PlanMerger.merge(prevPlans, prevRoster, this.data, this.calendar);
+    const { plans, report } = PlanMerger.merge(prevPlans, prevRoster, this.data, this.calendar, this.today);
     this.plans = plans;
     this.setWeek(this.weeks.includes(this.week.start) ? this.week.start : this.defaultWeekStart());
     this.plan = this.planFor(this.week.start);
@@ -104,18 +123,24 @@ class App {
     return report;
   }
 
-  /** id игроков, запланированных к добавлению на всех неделях. */
+  /** id игроков, запланированных к добавлению на всех не закончившихся неделях. */
   plannedIds() {
     const ids = new Set();
-    [...Object.values(this.plans), this.plan].forEach(w => (w && w.players || [])
+    this._keepPlan();
+    Object.keys(this.plans).filter(w => !this.isPastWeek(w)).map(w => this.plans[w]).forEach(w => (w && w.players || [])
       .forEach(p => { if (p.added && !p.dropped && p.id) ids.add(p.id); }));
     return [...ids];
+  }
+
+  /** С какой даты просить у сервера историю: начало первой (прошедшей) вкладки. */
+  historyStart() {
+    return this.weeks[0];
   }
 
   async liveSync(auto) {
     this.syncPanel.setBusy(true);
     try {
-      this.applySyncData(await this.liveApi.fetchData(this.plannedIds()), auto);
+      this.applySyncData(await this.liveApi.fetchData(this.plannedIds(), this.historyStart()), auto);
     } catch (e) {
       this.syncPanel.showError(e.message);
     } finally {
@@ -138,6 +163,7 @@ class App {
   render() {
     Html.byId('title').textContent = this.week.title;
     Html.byId('teamName').textContent = this.data.teamName;
+    Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // прошедшую неделю сбрасывать нечего
     this.weekTabs.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
     this.tiles.render(summary);
@@ -181,7 +207,7 @@ class App {
 
   save() {
     if (!this.data.roster.length) return;   // данных ещё нет: пустой план не сохраняем
-    this.plans[this.week.start] = this.plan;
+    this._keepPlan();
     this.planRepo.save(this.plans);
     this.planSync.push();
   }

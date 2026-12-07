@@ -11,7 +11,7 @@ class RosterTable {
 
     let h = `<thead><tr><th class="name">Игрок</th><th>Поз</th><th>Ком.</th>` +
       days.map(d => {
-        const off = a.data.isOffDay(d.iso, a.weeks[0]);
+        const off = a.data.isOffDay(d.iso, a.defaultWeekStart());
         const open = a.dayPanel.has(d.iso) ? ' open' : '';
         return `<th class="dh${past(d.iso) ? " past" : ""}${off ? ' off' : ''}${open}" data-date="${d.iso}" title="Игроки и статистика за ${d.dom} ${MONTHS[d.month]}">${d.wd}<small>${d.dom}</small>${off ? '<small>пауза</small>' : ''}</th>`;
       }).join('') + `<th>Игр</th><th>Вклад</th><th></th></tr></thead><tbody>` + a.dayPanel.html(P);

@@ -9,9 +9,11 @@ class LiveApi {
     } catch (e) { return false; }
   }
 
-  /** @param plannedIds id игроков, запланированных к добавлению: сервер проверит, свободны ли они ещё. */
-  async fetchData(plannedIds = []) {
-    const r = await fetch('/api/data' + (plannedIds.length ? '?want=' + plannedIds.join(',') : ''));
+  /** @param plannedIds id игроков, запланированных к добавлению: сервер проверит, свободны ли они ещё.
+   *  @param from с какой даты нужна история (начало прошлой недели). */
+  async fetchData(plannedIds = [], from = '') {
+    const q = [plannedIds.length ? 'want=' + plannedIds.join(',') : '', from ? 'from=' + from : ''].filter(Boolean);
+    const r = await fetch('/api/data' + (q.length ? '?' + q.join('&') : ''));
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || ('ответ ' + r.status));
     return d;

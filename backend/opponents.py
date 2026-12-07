@@ -6,7 +6,10 @@ INJURY = {'OUT': 'OUT', 'INJURY_RESERVE': 'IR', 'DAY_TO_DAY': 'DTD', 'SUSPENSION
 
 
 class Opponents:
-    MATCHUPS_AHEAD = 3     # текущий матч и два следующих, как вкладки недель на странице
+    # прошлый матч, текущий и два следующих, как вкладки недель на странице. Номер текущего матча ESPN
+    # меняет только утром по ET, поэтому берём с запасом: соседний матч лишним не будет
+    MATCHUPS_BEFORE = 1
+    MATCHUPS_AHEAD = 3
 
     def __init__(self, settings, client):
         self.s = settings
@@ -14,10 +17,10 @@ class Opponents:
 
     def build(self, current, history_lineups):
         """{'m': {матч: id соперника}, 't': {id: {'n': название, 'r': состав}}, 'p': {дата: {id: расстановка}}}.
-        history_lineups(ids) возвращает расстановки за прошедшие дни недели для этих команд."""
+        history_lineups(ids) возвращает расстановки за прошедшие дни для этих команд."""
         if not current:
             return {}
-        wanted = range(current, current + self.MATCHUPS_AHEAD)
+        wanted = range(current - self.MATCHUPS_BEFORE, current + self.MATCHUPS_AHEAD)
         opp = {}
         for m in self.client.matchups().get('schedule', []):
             mp = m.get('matchupPeriodId')
@@ -34,7 +37,8 @@ class Opponents:
             if t.get('id') in need:
                 name = t.get('name') or ('%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
                 teams[str(t['id'])] = {'n': name.strip(), 'r': [self.roster_row(e) for e in (t.get('roster') or {}).get('entries', [])]}
-        ids = [self.s.team_id] + ([opp[str(current)]] if str(current) in opp else [])
+        # расстановки за прошедшие дни: свои и соперников (в боксскор дня попадает только тот, с кем играли)
+        ids = [self.s.team_id] + sorted(set(opp.values()))
         return {'m': opp, 't': teams, 'p': history_lineups(ids)}
 
     @staticmethod

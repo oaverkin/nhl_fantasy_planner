@@ -5,13 +5,13 @@ class AcquisitionLimit {
     this.data = data;
   }
 
-  /** Сколько дней матча имеют игры (за пределами данных считаем день игровым). */
+  /** Сколько дней матча имеют игры (вне расписания из данных считаем день игровым). */
   gameDays(weekStart) {
     let count = 0;
     const n = this.calendar.lengthOf(weekStart);
     for (let i = 0; i < n; i++) {
       const d = DateUtil.addDays(weekStart, i);
-      if (d > this.data.dataEnd || this.data.schedule.hasAnyGame(d)) count++;
+      if (!this.data.hasSchedule(d) || this.data.schedule.hasAnyGame(d)) count++;
     }
     return count;
   }

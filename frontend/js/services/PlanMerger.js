@@ -5,9 +5,10 @@ class PlanMerger {
    * @param prevRoster состав до обновления
    * @param data LeagueData уже с новыми данными
    * @param calendar LeagueCalendar (нужен, чтобы найти убранных игроков недели)
+   * @param today сегодня (ET): планы закончившихся недель переносятся как есть, без проверок
    * @returns { plans, report: Set<string> }
    */
-  static merge(prevPlans, prevRoster, data, calendar) {
+  static merge(prevPlans, prevRoster, data, calendar, today) {
     const report = new Set();
     const nowRoster = new Set(data.roster.map(r => r.name));
     const oldNames = new Set(prevRoster.map(r => r.name));
@@ -17,6 +18,7 @@ class PlanMerger {
     for (const w in prevPlans) {
       const old = prevPlans[w];
       if (!old || !old.players) continue;
+      if (today && calendar.isPast(w, today)) { plans[w] = old; continue; }
       const next = WeekPlan.fresh(data.roster, w, data.dropsFor(w, calendar.end(w)));
       old.players.forEach(p => {
         if (p.added) {

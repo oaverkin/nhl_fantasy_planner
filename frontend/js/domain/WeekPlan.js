@@ -12,6 +12,35 @@ class WeekPlan {
     return { ...p, ir0: p.ir, from: (p.acq && p.acq > weekStart) ? p.acq : undefined, added: false, dropped: false };
   }
 
+  /** Прошедшая неделя как она была на ESPN: состав по дням из боксскоров (lineups: { дата: строки
+   *  [имя, поз, команда, слот, сыграл] }). Пришедшие и ушедшие за неделю игроки получают «с дня» и
+   *  «убран с дня», смена IR — irAt. Все строки locked: менять прошлое нельзя. null, если данных нет. */
+  static fromLineups(week, lineups) {
+    const byName = new Map();
+    week.days.forEach(({ iso }) => (lineups[iso] || []).forEach(([name, pos, team, slot]) => {
+      if (!byName.has(name)) byName.set(name, { name, pos: +pos, team: +team, days: [] });
+      byName.get(name).days.push({ iso, ir: slot === IR_SLOT_ID });
+    }));
+    if (!byName.size) return null;
+    return new WeekPlan([...byName.values()].map(({ name, pos, team, days }) => {
+      const first = days[0], last = days[days.length - 1];
+      const p = { name, pos, team, ir: last.ir, ir0: first.ir, added: false, dropped: false, locked: true };
+      if (first.iso > week.firstIso) p.from = first.iso;
+      if (last.iso < week.lastIso) { p.dropped = true; p.dropFrom = DateUtil.addDays(last.iso, 1); }
+      if (p.ir !== p.ir0) {
+        let k = days.length - 1;
+        while (k > 0 && days[k - 1].ir === p.ir) k--;
+        p.irAt = days[k].iso;
+      }
+      return p;
+    }));
+  }
+
+  /** Копия плана, в которой ничего нельзя менять (для прошедшей недели без данных из боксскоров). */
+  locked() {
+    return new WeekPlan(this.players.map(p => { const q = { ...p, locked: true }; delete q.edit; return q; }));
+  }
+
   /** Добавляет в сохранённый план убранных игроков, которых в нём ещё нет. */
   withDrops(drops) {
     drops.forEach(g => { if (!this.players.some(p => p.name === g.name)) this.players.push({ ...g }); });

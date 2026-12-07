@@ -16,11 +16,18 @@ class LeagueCalendar {
 
   rangeLabel(weekStart) { return DateUtil.formatRange(weekStart, this.end(weekStart)); }
 
-  /** Начала матчей, которые показываем: с текущего, не дальше конца данных. */
-  weeksFrom(today, count, dataEnd) {
+  /** Начала матчей, которые показываем: past прошедших, текущий и следующие (всего count с текущим),
+   *  не дальше конца данных. */
+  weeksFrom(today, count, dataEnd, past = 0) {
     let i = this.matchups.findIndex(m => today <= m[2]);
     if (i < 0) i = Math.max(0, this.matchups.length - count);
-    return this.matchups.slice(i, i + count).filter(m => m[2] <= dataEnd).map(m => m[1]);
+    return this.matchups.slice(Math.max(0, i - past), i + count).filter(m => m[2] <= dataEnd).map(m => m[1]);
+  }
+
+  /** Матч уже закончился (или такой недели в календаре нет). */
+  isPast(weekStart, today) {
+    const m = this.byStart[weekStart];
+    return !m || m.end < today;
   }
 
   /** Неделя из списка, в которую попадает дата. */

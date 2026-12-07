@@ -11,7 +11,8 @@ const SLOT_LIMITS = { F: 9, D: 6, U: 2, G: 2, IR: 2, ACTIVE: 24 };
 // Лимит добавлений: 5/7 на каждый игровой день матча (matchupLimitPerScoringPeriod в настройках лиги)
 const ADDS_PER_GAME_DAY = 5 / 7;
 
-const WEEKS_SHOWN = 3;            // сколько недель показывать во вкладках
+const WEEKS_SHOWN = 3;            // сколько недель показывать во вкладках: текущая и следующие
+const WEEKS_PAST = 1;             // и сколько прошедших перед ними (только просмотр: статистика и история)
 const FORECAST_DAYS = 60;         // на сколько дней вперёд есть расписание в данных
 const DEFAULT_DATA_END = '2027-01-28';
 const AUTO_SYNC_MS = 5 * 60 * 1000;

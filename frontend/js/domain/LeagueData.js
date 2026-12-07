@@ -16,6 +16,7 @@ class LeagueData {
     this.opp = { m: {}, t: {}, p: {} };   // соперники: { m: {матч: id}, t: {id: {n, r}}, p: {дата: {id: расстановка}} }
     this.games = {};        // { команда: { дата: [соперник, дома, id игры, состояние, голы свои, чужие, OT/SO] } }
     this.dataEnd = DEFAULT_DATA_END;
+    this.histStart = null;  // с какой даты есть расписание и история (обычно начало прошлого матча)
     this.timestamp = null;
     this.teamName = 'Ваша команда';   // после синхронизации заменяется названием из ESPN
     this.teamId = null;
@@ -50,6 +51,7 @@ class LeagueData {
     this.planned = (d.pa || []).map(agent);
     this.taken = d.pt || {};
     this.dataEnd = DateUtil.addDays(d.start, FORECAST_DAYS - 1);
+    this.histStart = d.hs || d.start;
     if (d.acq && d.acq.cur != null) this.acq = { cur: d.acq.cur, used: d.acq.used || {} };
     this.drops = (d.dr || []).map(a => ({ name: a[0], pos: +a[1], team: +a[2], date: a[3] }));
     this.dayStats = d.ds || {};
@@ -102,8 +104,20 @@ class LeagueData {
     return [...this.skaters, ...this.goalies, ...this.planned].find(x => x.name === name);
   }
 
+  /** Есть ли расписание на эту дату (fallbackStart — начало, если сервер его не прислал). */
+  hasSchedule(iso, fallbackStart = '') {
+    return iso <= this.dataEnd && iso >= (this.histStart || fallbackStart);
+  }
+
   /** День без игр у всех команд внутри периода, для которого есть расписание (праздник). */
-  isOffDay(iso, firstWeekStart) {
-    return iso <= this.dataEnd && iso >= firstWeekStart && !this.schedule.hasAnyGame(iso);
+  isOffDay(iso, fallbackStart) {
+    return this.hasSchedule(iso, fallbackStart) && !this.schedule.hasAnyGame(iso);
+  }
+
+  /** Расстановки своей команды по дням из боксскоров: { дата: [[имя, поз, команда, слот, сыграл]] }. */
+  myLineups() {
+    const me = String(this.teamId), out = {};
+    Object.keys(this.opp.p || {}).forEach(iso => { if (this.opp.p[iso][me]) out[iso] = this.opp.p[iso][me]; });
+    return out;
   }
 }

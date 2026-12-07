@@ -27,7 +27,8 @@ NOW_MS = int(time.time() * 1000)
 
 
 class FakeClient:
-    def team_roster(self):
+    def team_roster(self, scoring_period=None):
+        self.roster_period = scoring_period
         return {'status': {'currentMatchupPeriod': 10, 'latestScoringPeriod': 64}, 'teams': [
             {'id': 7, 'roster': {'entries': []}},
             {'id': 8, 'transactionCounter': {'matchupAcquisitionTotals': {'10': 4}}, 'roster': {'entries': [
@@ -110,7 +111,7 @@ class FakeBoard:
 
 
 class FailingClient(FakeClient):
-    def team_roster(self):
+    def team_roster(self, scoring_period=None):
         raise EspnError('тест ошибки')
 
 
@@ -165,6 +166,40 @@ class BuilderTest(unittest.TestCase):
         g = d['gm']['9'][today]
         self.assertEqual(g, ['FA', 0, 777, 2, 1, 4, 'OT'])    # гости DAL проиграли 1-4 в овертайме
 
+    def test_roster_for_today_period(self):
+        # ESPN ещё на периоде 63, а по ET уже 64: состав просим на сегодня, иначе пропадут добавленные с сегодняшнего дня
+        client = FakeClient()
+        PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())).build()
+        self.assertEqual(client.roster_period, 64)
+
+    def test_history_from_previous_week(self):
+        class Client(FakeClient):
+            asked = []
+
+            def box_score(self, sp):
+                Client.asked.append(('box', sp))
+                return FakeClient.box_score(self, sp)
+
+            def transactions(self, sp):
+                Client.asked.append(('tr', sp))
+                return FakeClient.transactions(self, sp)
+
+        today = datetime.now(tz=ET).date()
+        start = today - timedelta(days=today.weekday())
+        prev = start - timedelta(days=7)
+        b = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard()))
+        d = b.build(hist_start=prev)
+        self.assertEqual((d['start'], d['hs']), (start.isoformat(), prev.isoformat()))
+        n = (today - prev).days + 1                  # дней с начала прошлой недели по сегодня
+        self.assertEqual(len([x for x in Client.asked if x[0] == 'box']), n)
+        Client.asked.clear()
+        b.build(hist_start=prev)
+        # завершённые дни (раньше периода 64) берутся из кэша, заново только сегодняшний
+        self.assertEqual(sorted(Client.asked), [('box', 64), ('tr', 64)])
+        # слишком ранняя или пустая дата: история с понедельника
+        self.assertEqual(b.build(hist_start=start - timedelta(days=60))['hs'], start.isoformat())
+        self.assertEqual(b.build()['hs'], start.isoformat())
+
     def test_planned_players(self):
         class Client(FakeClient):
             def players_by_ids(self, ids):
@@ -199,12 +234,12 @@ class OpponentsTest(unittest.TestCase):
     def test_build(self):
         asked = []
         op = Opponents(Settings(), FakeClient()).build(10, lambda ids: asked.append(ids) or {'2026-12-01': {}})
-        self.assertEqual(op['m'], {'10': 7, '11': 3})          # текущий и два следующих матча, 13-й дальше
+        self.assertEqual(op['m'], {'9': 5, '10': 7, '11': 3})  # прошлый, текущий и два следующих матча, 13-й дальше
         self.assertEqual(op['t']['7'], {'n': 'Eagles', 'r': [['Op One', 2, 9, 3, ''], ['Op Hurt', 4, 9, 7, 'OUT']]})
         self.assertEqual(op['t']['3']['n'], 'Gilead Bumblers')
         self.assertEqual(op['t']['3']['r'][0][4], 'SUSP')
-        self.assertNotIn('5', op['t'])                          # соперник прошлого матча не нужен
-        self.assertEqual(asked, [[8, 7]])                        # расстановки: свои и текущего соперника
+        self.assertEqual(op['t']['5']['n'], 'Old')              # соперник прошлого матча: для вкладки прошлой недели
+        self.assertEqual(asked, [[8, 3, 5, 7]])                  # расстановки: свои и всех этих соперников
         self.assertEqual(op['p'], {'2026-12-01': {}})
         self.assertEqual(Opponents(Settings(), FakeClient()).build(None, lambda ids: {}), {})
 
@@ -239,7 +274,7 @@ class OpponentsTest(unittest.TestCase):
 
     def test_payload_has_opponents(self):
         d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
-        self.assertEqual(d['op']['m'], {'10': 7, '11': 3})
+        self.assertEqual(d['op']['m'], {'9': 5, '10': 7, '11': 3})
 
 
 class ConfigStoreTest(unittest.TestCase):
@@ -358,6 +393,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(json.load(get('/api/ping')), {'live': True})
         self.assertIn('roster', json.load(get('/api/data')))
         self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])
+        self.assertIn('hs', json.load(get('/api/data?from=bad')))
         self.assertEqual(len(json.load(get('/api/search?q=st%20a'))['p']), 2)
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             get('/api/search?q=ab')                                    # слишком коротко: ESPN не спрашиваем

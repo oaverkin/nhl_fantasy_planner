@@ -45,7 +45,7 @@ nhl_fantasy_planner/
 │   ├── stats_packer.py          StatsPacker: статистика игрока в порядке колонок ESPN
 │   ├── utils.py                 вспомогательные функции (дата по ET)
 │   ├── scoring_periods.py       ScoringPeriods: соответствие даты и игрового периода ESPN
-│   ├── week_history.py          WeekHistory: статистика по дням и убранные игроки за неделю
+│   ├── week_history.py          WeekHistory: статистика по дням, расстановки и убранные игроки с начала прошлой недели
 │   ├── game_results.py          Scoreboard, GameResults: соперники и счета матчей по дням
 │   ├── opponents.py             Opponents: соперники по матчам лиги и их составы
 │   ├── plan_store.py            PlanStore: чтение и запись планов в espn_plans.json
@@ -104,7 +104,10 @@ nhl_fantasy_planner/
   DTD считаются играющими. Во вкладках недель видно соперника и общий счёт игр на текущую и две следующие недели.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает игроков с играми в этот день: соперник, счёт, статистика
   матча (для будущих дней — сезонная), строка «Общая (TOTALS)» как в ESPN, отдельно для вратарей. Игроки на IR не
-  учитываются. Показываются три недели.
+  учитываются. Показываются три недели и прошлая.
+- **Вкладка «Прошлая»**: закончившийся матч только для просмотра. Состав по дням берётся из боксскоров ESPN (кто был
+  в составе, кто пришёл и ушёл, IR), панель дня — со статистикой и счётом матчей, панель «Против соперника» — как было.
+  Планы прошлой недели не меняются и не переносятся на текущую.
 - **Сортировка свободных агентов и вейверов** по сезонной статистике (GP, G, A, PTS … DEF; у вратарей GS … SV%).
 - **Игроки других команд в поиске.** Список агентов включает 300 полевых и 50 вратарей с наибольшим % владения. Если
   набрать в поиске от 3 букв фамилии, страница через полсекунды спрашивает ESPN (`/api/search`) и показывает всех подходящих
@@ -191,7 +194,7 @@ nhl_fantasy_planner/
 │   ├── stats_packer.py          StatsPacker: player stats in ESPN column order
 │   ├── utils.py                 helpers (ET date)
 │   ├── scoring_periods.py       ScoringPeriods: maps dates to ESPN scoring periods
-│   ├── week_history.py          WeekHistory: per-day stats and dropped players for the week
+│   ├── week_history.py          WeekHistory: per-day stats, lineups and dropped players since the previous week
 │   ├── game_results.py          Scoreboard, GameResults: opponents and scores of games by day
 │   ├── opponents.py             Opponents: league matchup opponents and their rosters
 │   ├── plan_store.py            PlanStore: reads and writes plans in espn_plans.json
@@ -249,7 +252,10 @@ nhl_fantasy_planner/
   DTD players count as playing. Week tabs show the opponent and the total game count for the current and next two weeks.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list the players with games that day: opponent, score,
   game stats (season stats for future days), and an ESPN-style "TOTALS" row, with goalies separate. IR players are
-  excluded. Three weeks are shown.
+  excluded. Three weeks are shown, plus the previous one.
+- **"Previous" tab**: the finished matchup, read-only. The daily roster comes from ESPN box scores (who was on the
+  roster, who came and left, IR); the day panel has game stats and scores, the vs-opponent panel shows what happened.
+  Past plans are not edited and are not carried into the current week.
 - **Free agent / waiver sorting** by season stats (GP, G, A, PTS … DEF; goalies GS … SV%).
 - **Other teams' players in search.** The list holds the 300 most-owned skaters and 50 goalies. Typing 3+ letters in
   the search box queries ESPN (`/api/search`) after a short pause and shows every matching player in the league except

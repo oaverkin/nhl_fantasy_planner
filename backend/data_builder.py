@@ -20,19 +20,28 @@ class PlannerDataBuilder:
         self.client = client
         self.packer = StatsPacker(settings.season)
         self.game_results = game_results or GameResults()
+        self.past = {}        # боксскоры и транзакции завершённых дней: не меняются, повторно не запрашиваем
 
-    def build(self, want_ids=()):
-        """want_ids: id игроков, запланированных к добавлению; для них проверяется, свободны ли они ещё."""
+    # насколько раньше текущего понедельника можно просить историю: прошлый матч длиной до 14 дней
+    MAX_HISTORY_DAYS = 21
+
+    def build(self, want_ids=(), hist_start=None):
+        """want_ids: id игроков, запланированных к добавлению; для них проверяется, свободны ли они ещё.
+        hist_start: с какой даты нужна история (статистика по дням, расстановки, сбросы, счёт матчей),
+        обычно начало прошлого матча; по умолчанию с понедельника текущей недели."""
         today = datetime.now(tz=ET).date()
         start = today - timedelta(days=today.weekday())       # неделя начинается с понедельника по ET
         end = start + timedelta(days=FORECAST_DAYS - 1)
+        hs = hist_start if hist_start and start - timedelta(days=self.MAX_HISTORY_DAYS) <= hist_start <= start else start
         stats = {}
-        roster_resp = self.client.team_roster()
         schedule = self.client.pro_schedule()
-        history = WeekHistory(self.s, self.client, self.packer, ScoringPeriods(schedule))
+        periods = ScoringPeriods(schedule)
+        roster_resp = self.client.team_roster(periods.period_of(today))
         latest = (roster_resp.get('status') or {}).get('latestScoringPeriod')
+        history = WeekHistory(self.s, self.client, self.packer, periods, self._past_cache(periods, hs, latest))
         data = {
             'start': start.isoformat(),
+            'hs': hs.isoformat(),
             'ts': datetime.now(timezone.utc).isoformat(),
             'tid': self.s.team_id,
             'tn': self._team_name(roster_resp),
@@ -40,18 +49,26 @@ class PlannerDataBuilder:
             'roster': self._roster(roster_resp, stats),
             'sk': self._free_agents(self.SKATER_SLOTS, self.SKATERS_LIMIT, stats),
             'g': self._free_agents(self.GOALIE_SLOTS, self.GOALIES_LIMIT, stats),
-            'teams': self._schedule(schedule, start, end),
+            'teams': self._schedule(schedule, hs, end),
             'st': stats,
         }
-        # история недели не критична: при сбое страница работает без неё
-        data['dr'] = self._safely(lambda: history.drops(latest, start, today, self._roster_ids(roster_resp), stats), [])
-        data['ds'] = self._safely(lambda: history.day_stats(latest, start, today), {})
-        data['gm'] = self._safely(lambda: self.game_results.build(schedule, start, end, today), {})
+        # история не критична: при сбое страница работает без неё
+        data['dr'] = self._safely(lambda: history.drops(latest, hs, today, self._roster_ids(roster_resp), stats), [])
+        data['ds'] = self._safely(lambda: history.day_stats(latest, hs, today), {})
+        data['gm'] = self._safely(lambda: self.game_results.build(schedule, hs, end, today), {})
         cur = data['acq']['cur']
         data['op'] = self._safely(lambda: Opponents(self.s, self.client).build(
-            cur, lambda ids: history.lineups(latest, start, today, ids)), {})
+            cur, lambda ids: history.lineups(latest, hs, today, ids)), {})
         data['pa'], data['pt'] = self._safely(lambda: self._planned(want_ids, data, stats), ([], {}))
         return data
+
+    def _past_cache(self, periods, hs, latest):
+        """Кэш завершённых дней (период меньше latestScoringPeriod ESPN); дни раньше hs из него убираются."""
+        first = periods.period_of(hs)
+        if first is not None:
+            for k in [k for k in self.past if k[1] < first]:
+                del self.past[k]
+        return self.past if latest else None
 
     @staticmethod
     def _safely(fn, default):
