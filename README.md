@@ -4,6 +4,8 @@
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
 
+![Планировщик: плитки недели, вкладки недель, панель «Против соперника», состав по дням и свободные агенты](docs/screenshot.png)
+
 ## Запуск
 
 Нужен Python 3.8+ (сторонние пакеты не требуются). Для тестов интерфейса дополнительно нужен Node.js.
@@ -152,6 +154,8 @@ services, ui и в конце app и main.js.
 A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Configured for the league Radio Tkachiki 66; for another league give your team link on the first run.
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program **only reads** ESPN data and never changes anything on the site.
+
+![The planner: week tiles, week tabs, the vs-opponent panel, the daily roster and free agents](docs/screenshot.png)
 
 ## Running the app
 
