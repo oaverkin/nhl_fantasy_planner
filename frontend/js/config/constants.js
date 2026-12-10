@@ -31,3 +31,7 @@ const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync' };
 // Колонки статистики (порядок как в таблице ESPN)
 const SKATER_STAT_LABELS = ['GP', 'G', 'A', 'PTS', '+/-', 'PIM', 'PPP', 'SHP', 'GWG', 'SHFT', 'ATOI', 'HAT', 'SOG', 'HIT', 'BLK', 'DEF'];
 const GOALIE_STAT_LABELS = ['GS', 'W', 'GA', 'SV', 'SO', 'MIN', 'GAA', 'SV%'];
+
+// Категории счёта матча (H2H): порядок как в таблице счёта ESPN, сначала полевые, потом вратари
+const MATCHUP_SKATER_LABELS = ['G', 'A', 'PTS', '+/-', 'PIM', 'PPP', 'SHP', 'GWG', 'SHFT', 'ATOI', 'HAT', 'SOG', 'HIT', 'BLK', 'DEF'];
+const MATCHUP_GOALIE_LABELS = ['W', 'SV', 'SO', 'GAA', 'SV%'];

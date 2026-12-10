@@ -11,6 +11,7 @@ class EventBinder {
       const b = e.target.closest('button[data-w]');
       if (b && b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
+    Html.byId('scoreCard').addEventListener('click', () => a.scoreCard.toggle());
     ['kind', 'posf', 'sort', 'q', 'hideInj'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());

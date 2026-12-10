@@ -13,6 +13,7 @@ from backend.data_builder import PlannerDataBuilder  # noqa: E402
 from backend.espn_client import EspnError  # noqa: E402
 from backend.game_results import GameResults  # noqa: E402
 from backend.http_server import make_server  # noqa: E402
+from backend.matchup_score import MatchupScore  # noqa: E402
 from backend.opponents import Opponents  # noqa: E402
 from backend.plan_store import PlanStore  # noqa: E402
 from backend.scoring_periods import ScoringPeriods  # noqa: E402
@@ -81,6 +82,17 @@ class FakeClient:
             {'matchupPeriodId': 10, 'home': {'teamId': 1}, 'away': {'teamId': 2}},
             {'matchupPeriodId': 11, 'home': {'teamId': 3}, 'away': {'teamId': 8}},
             {'matchupPeriodId': 13, 'home': {'teamId': 8}, 'away': {'teamId': 4}}]}
+
+    def matchup_scores(self, periods):
+        self.score_periods = periods
+        side = lambda tid, w, l, t, stats: {'teamId': tid, 'cumulativeScore': {
+            'wins': w, 'losses': l, 'ties': t, 'scoreByStat': {k: {'score': v, 'result': r} for k, (v, r) in stats.items()}}}
+        return {'schedule': [
+            {'matchupPeriodId': 10, 'home': side(7, 9, 5, 6, {'13': (7.0, 'WIN')}), 'away': side(8, 5, 9, 6, {'13': (3.0, 'LOSS'), '27': (1178.38, None)})},
+            {'matchupPeriodId': 10, 'home': side(1, 1, 0, 0, {'13': (1.0, 'WIN')}), 'away': side(2, 0, 1, 0, {})},
+            {'matchupPeriodId': 9, 'home': {'teamId': 8, 'cumulativeScore': {}}, 'away': {'teamId': 5}}],
+            'teams': [{'id': 8, 'name': 'Me ', 'playoffSeed': 2, 'record': {'overall': {'wins': 7, 'losses': 3, 'ties': 0}}},
+                      {'id': 7, 'location': 'Wash', 'nickname': 'Eagles', 'record': {'overall': {'wins': 7, 'losses': 2, 'ties': 1}}}]}
 
     def league_rosters(self):
         player = lambda name, pos, slot, inj: {'lineupSlotId': slot, 'playerPoolEntry': {'player': {
@@ -275,6 +287,27 @@ class OpponentsTest(unittest.TestCase):
     def test_payload_has_opponents(self):
         d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
         self.assertEqual(d['op']['m'], {'9': 5, '10': 7, '11': 3})
+
+
+class MatchupScoreTest(unittest.TestCase):
+    def test_build(self):
+        client = FakeClient()
+        sc = MatchupScore(Settings(), client).build(10)
+        self.assertEqual(client.score_periods, [9, 10])          # прошлый и текущий матч
+        self.assertEqual(list(sc['m']), ['10'])                   # у 9-го нет счёта по категориям
+        m = sc['m']['10']
+        self.assertEqual(m['t'], [8, 7])                          # своя команда всегда первая
+        self.assertEqual(m['w'], [[5, 9, 6], [9, 5, 6]])
+        self.assertEqual(len(m['v'][0]), 20)
+        self.assertEqual((m['v'][0][0], m['v'][1][0], m['r'][0]), (3.0, 7.0, -1))   # G: проиграли
+        self.assertEqual((m['v'][0][9], m['r'][9]), (1178.38, None))                   # ATOI без итога
+        self.assertIsNone(m['v'][1][9])
+        self.assertEqual(sc['rec'], {'8': ['Me', 7, 3, 0, 2], '7': ['Wash Eagles', 7, 2, 1, 0]})
+        self.assertEqual(MatchupScore(Settings(), client).build(None), {})
+
+    def test_payload_has_score(self):
+        d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
+        self.assertEqual(d['sc']['m']['10']['t'], [8, 7])
 
 
 class ConfigStoreTest(unittest.TestCase):

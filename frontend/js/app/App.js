@@ -19,6 +19,7 @@ class App {
     this.warnings = new WarningsBox();
     this.roster = new RosterTable(this);
     this.matchupPanel = new MatchupPanel(this);
+    this.scoreCard = new ScoreCard(this);
     this.agents = new FreeAgentList(this);
     this.syncPanel = new SyncPanel(this);
 
@@ -165,6 +166,7 @@ class App {
     Html.byId('teamName').textContent = this.data.teamName;
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // прошедшую неделю сбрасывать нечего
     this.weekTabs.render();
+    this.scoreCard.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
     this.tiles.render(summary);
     this.warnings.render(summary, this.data.roster.length === 0);

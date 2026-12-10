@@ -52,3 +52,27 @@ th.off small{color:#fff}
 .vs-panel .legend{font-size:12px;color:#55FFFF;margin:8px 0 0}
 .vs-panel .legend i{display:inline-block;width:12px;height:10px;margin:0 4px 0 12px;vertical-align:middle}
 .weeks button small.vs{color:#0000AA}
+/* Карточка счёта матча рядом с вкладками недель и раскрывающаяся таблица категорий */
+.weekbar{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:0 0 14px}
+.weekbar .weeks{margin:0}
+button.score-card{display:flex;flex-direction:column;gap:1px;padding:3px 12px;text-align:left;line-height:1.25;min-width:300px;background:#000;color:#fff;box-shadow:2px 2px 0 #000;border:2px solid #55FFFF}
+button.score-card[hidden],.score-panel[hidden]{display:none}
+button.score-card:hover{border-color:#FFFF55}
+button.score-card[aria-expanded="true"]{border-color:#FFFF55}
+.score-card .sch{font-size:12px;color:#55FFFF;display:flex;justify-content:space-between;gap:12px}
+.score-card .arr{color:#FFFF55}
+.score-card .scr{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.score-card .scr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score-card .scr.me .nm{color:#FFFF55}
+.score-card .scr small{font-size:12px;color:#AAAAAA}
+.score-card .scr b{font-size:16px;font-variant-numeric:tabular-nums}
+.score-card .scr b.lead{color:#55FF55}
+.score-panel{margin-bottom:16px}
+table.sct{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.sct th,table.sct td{padding:2px 7px;text-align:center;border-bottom:1px solid #5555FF;white-space:nowrap}
+table.sct th{color:#55FFFF;font-weight:400}
+table.sct th.grp{color:#000;background:#AAAAAA}
+table.sct .gk{border-left:2px solid #55FFFF}
+table.sct td.tn{text-align:left;color:#fff}
+table.sct tr.me td.tn{color:#FFFF55}
+table.sct td.win{background:#00AA00;color:#fff}
