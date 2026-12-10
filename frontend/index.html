@@ -22,8 +22,17 @@
 </div>
 <div style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="add" id="syncBtn" type="button">Обновить данные с ESPN</button><span class="note" style="margin:0" id="synced">Данные сняты с ESPN 1 декабря, 10:45 по Киеву</span><span class="note" style="margin:0" id="plansInfo"></span></div>
 <div class="warnbox" id="syncReport" style="background:var(--amber-soft);color:var(--amber);border-color:rgba(255,200,87,.35);margin-bottom:12px"></div>
-<div class="tools weeks" id="weeks" role="tablist" aria-label="Неделя"></div>
+<div class="weekbar">
+  <div class="tools weeks" id="weeks" role="tablist" aria-label="Неделя"></div>
+  <button type="button" class="score-card" id="scoreCard" aria-expanded="false" aria-controls="scoreDetail" hidden></button>
+</div>
 <div class="warnbox" id="warn"></div>
+
+<section class="panel score-panel" id="scoreDetail" hidden>
+  <h2>Счёт по категориям</h2>
+  <div class="scroll"><table class="sct" id="scoreTable"></table></div>
+  <p class="note">Как в таблице матча на ESPN: зелёным — категории, которые сейчас выигрывает команда. Равные категории не подсвечены.</p>
+</section>
 
 <section class="panel vs-panel" id="vsPanel" style="display:none">
   <h2 id="vsTitle">Против соперника</h2>
@@ -76,6 +85,7 @@
 <script src="js/domain/PlanSummary.js"></script>
 <script src="js/domain/DayTotals.js"></script>
 <script src="js/domain/MatchupCompare.js"></script>
+<script src="js/domain/MatchupScore.js"></script>
 <script src="js/services/LocalStore.js"></script>
 <script src="js/services/Repositories.js"></script>
 <script src="js/services/LiveApi.js"></script>
@@ -87,6 +97,7 @@
 <script src="js/ui/SummaryTiles.js"></script>
 <script src="js/ui/DayPanel.js"></script>
 <script src="js/ui/MatchupPanel.js"></script>
+<script src="js/ui/ScoreCard.js"></script>
 <script src="js/ui/RosterTable.js"></script>
 <script src="js/ui/FreeAgentList.js"></script>
 <script src="js/ui/SyncPanel.js"></script>

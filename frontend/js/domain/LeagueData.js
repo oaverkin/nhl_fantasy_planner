@@ -14,6 +14,7 @@ class LeagueData {
     this.drops = [];        // убранные на этой неделе: { name, pos, team, date }
     this.dayStats = {};     // { дата: { имя: [статы за день..., слот] } }
     this.opp = { m: {}, t: {}, p: {} };   // соперники: { m: {матч: id}, t: {id: {n, r}}, p: {дата: {id: расстановка}} }
+    this.score = { m: {}, rec: {} };   // счёт матчей: { m: {матч: {t, w, v, r}}, rec: {id: [название, В, П, Н, место]} }
     this.games = {};        // { команда: { дата: [соперник, дома, id игры, состояние, голы свои, чужие, OT/SO] } }
     this.dataEnd = DEFAULT_DATA_END;
     this.histStart = null;  // с какой даты есть расписание и история (обычно начало прошлого матча)
@@ -57,6 +58,7 @@ class LeagueData {
     this.dayStats = d.ds || {};
     this.games = d.gm || {};
     this.opp = { m: {}, t: {}, p: {}, ...(d.op || {}) };
+    this.score = { m: {}, rec: {}, ...(d.sc || {}) };
     this.timestamp = d.ts || null;
     if (d.tn) this.teamName = d.tn;
     if (d.tid) this.teamId = d.tid;

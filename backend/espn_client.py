@@ -69,6 +69,11 @@ class EspnClient:
         """Расписание матчей лиги: кто с кем играет в каждом матче."""
         return self.get('%s?view=mMatchupScore' % self.league)
 
+    def matchup_scores(self, periods):
+        """Матчи лиги в периодах periods: счёт по категориям (scoreByStat) и рекорды команд."""
+        f = {'schedule': {'filterMatchupPeriodIds': {'value': list(periods)}}}
+        return self.get('%s?view=mMatchup&view=mTeam' % self.league, filt=f)
+
     def league_rosters(self):
         """Составы всех команд лиги с текущей расстановкой и травмами."""
         return self.get('%s?view=mRoster&view=mTeam' % self.league)

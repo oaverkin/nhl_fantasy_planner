@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,StatsToggle,PlayerStatsView,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, StatsToggle, PlayerStatsView, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,StatsToggle,PlayerStatsView,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, StatsToggle, PlayerStatsView, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -288,6 +288,45 @@ test('история с прошлой недели: расписание ест
   d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', teams: {} });   // старый ответ сервера без hs
   assert.strictEqual(d.histStart, '2026-12-07');
   assert.strictEqual(new AcquisitionLimit(cal, d).gameDays('2026-11-30'), 7);   // нет данных — считаем игровыми
+});
+
+const scoreData = () => {
+  const d = new LeagueData();
+  d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', teams: {}, tn: 'Black Sea Rangers', tid: 8,
+    sc: { m: { 11: { t: [8, 1], w: [[5, 9, 6], [9, 5, 6]],
+      v: [[7, 11, 18, -9, 11, 9, 0, 1, 483, 1178.38095238, 0, 46, 11, 12, 5, 2, 37, 1, 0.5, 0.97368421],
+        [7, 12, 19, -13, 12, 9, 0, 1, 593, 1179.88, 0, 54, 25, 19, 3, 2, 39, 0, 2.50173732, 0.88636364]],
+      r: [0, -1, -1, 1, -1, 0, 0, 0, -1, -1, 0, -1, -1, -1, 1, 0, -1, 1, 1, 1] } },
+    rec: { 1: ['Gilead Billy-Bumblers', 7, 2, 1, 1], 8: ['Black Sea Rangers', 7, 3, 0, 2] } } });
+  return d;
+};
+
+test('MatchupScore: счёт матча недели, как на ESPN', () => {
+  const s = MatchupScore.of(scoreData(), cal, '2026-12-07');
+  assert.deepStrictEqual([s.me.name, MatchupScore.wltText(s.me.wlt), MatchupScore.recordText(s.me)], ['Black Sea Rangers', '5-9-6', '7-3-0, 2nd']);
+  assert.deepStrictEqual([s.op.name, MatchupScore.wltText(s.op.wlt), MatchupScore.recordText(s.op)], ['Gilead Billy-Bumblers', '9-5-6', '7-2-1, 1st']);
+  assert.ok(MatchupScore.won(s, 'me', 3) && !MatchupScore.won(s, 'op', 3));   // +/-: -9 лучше -13
+  assert.ok(MatchupScore.won(s, 'op', 1) && !MatchupScore.won(s, 'me', 0) && !MatchupScore.won(s, 'op', 0));  // ничья не подсвечена
+  assert.strictEqual(MatchupScore.of(scoreData(), cal, '2026-12-14'), null);
+  assert.strictEqual(MatchupScore.of(new LeagueData(), cal, '2026-12-07'), null);
+});
+
+test('MatchupScore: значения категорий в формате ESPN', () => {
+  assert.strictEqual(MatchupScore.format('ATOI', 1178.38095238), '19:38');   // доли отбрасываются
+  assert.strictEqual(MatchupScore.format('ATOI', 1179.88), '19:39');
+  assert.strictEqual(MatchupScore.format('GAA', 2.50173732), '2.502');
+  assert.strictEqual(MatchupScore.format('GAA', 0.5), '0.500');
+  assert.strictEqual(MatchupScore.format('SV%', 0.88636364), '.8864');
+  assert.strictEqual(MatchupScore.format('+/-', -13), '-13');
+  assert.strictEqual(MatchupScore.format('SHFT', 593), '593');
+  assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(MatchupScore.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
+});
+
+test('MatchupScore: на будущей неделе карточка показывает текущий матч', () => {
+  const d = scoreData();
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', '2026-12-10').start, '2026-12-07');
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-07', '2026-12-10').score.period, 11);
+  assert.strictEqual(MatchupScore.pick(new LeagueData(), cal, '2026-12-14', '2026-12-10'), null);
 });
 
 console.log('\nПройдено тестов: ' + passed);
