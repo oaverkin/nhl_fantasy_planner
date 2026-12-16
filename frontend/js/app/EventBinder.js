@@ -12,7 +12,7 @@ class EventBinder {
       if (b && b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
     Html.byId('scoreCard').addEventListener('click', () => a.scoreCard.toggle());
-    ['kind', 'posf', 'sort', 'q', 'hideInj'].forEach(id =>
+    ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
     Html.byId('openRoster').addEventListener('click', () => { a.statsToggle.toggleAll(a.rosterShown, 'r'); a.render(); });
@@ -27,6 +27,7 @@ class EventBinder {
     if (!b) return;
     const a = this.app, action = b.dataset.a, i = +b.dataset.i;
     if (action === 'stat') { a.statsToggle.toggle(b.dataset.name, b.dataset.c); a.render(); return; }
+    if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
     if (action === 'add') {
       a.plan.add(a.data.findPlayer(b.dataset.name), a.week, a.today);

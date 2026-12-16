@@ -7,6 +7,9 @@ class App {
     this.limits = new AcquisitionLimit(this.calendar, this.data);
     this.planRepo = new PlanRepository();
     this.syncRepo = new SyncRepository();
+    this.favRepo = new FavoritesRepository();
+    this.favorites = this.favRepo.load();
+    this.favNotice = '';     // сообщение под фильтрами списка агентов (например, о лимите избранных)
     this.liveApi = new LiveApi();
     this.planSync = new PlanSync(this);
     this.dayPanel = new DayPanel(this);
@@ -68,6 +71,24 @@ class App {
   replacePlans(plans) {
     this.plans = plans;
     this.plan = this.planFor(this.week.start);
+  }
+
+  /** Подменяет избранных (прочитанных из файла). */
+  replaceFavorites(favs) {
+    this.favorites = favs;
+    this.favRepo.save(favs);
+  }
+
+  /** Отмечает игрока избранным или снимает отметку; при лимите показывает сообщение. */
+  toggleFavorite(name) {
+    const r = this.favorites.toggle(name);
+    this.favNotice = r === 'full'
+      ? `В избранном уже ${FAVORITES_MAX} игроков — это максимум. Уберите кого-нибудь (нажмите ★), чтобы добавить нового.` : '';
+    if (r !== 'full') {
+      this.favRepo.save(this.favorites);
+      this.planSync.push();
+    }
+    this.renderAgents();
   }
 
   /** Сравнение с соперником по дням недели (по её плану) или null, если соперник неизвестен. */

@@ -26,7 +26,12 @@ const IR_SLOT_ID = 8;
 // Статусы травм (метки сервера), с которыми игрок не играет: на странице он считается сидящим на скамейке
 const NOT_PLAYING_INJURIES = ['OUT', 'IR', 'SUSP'];
 
-const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync' };
+const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', favorites: 'bsr-favs' };
+
+// Избранные свободные агенты: сколько можно отметить и под каким ключом они лежат в espn_plans.json
+// (ключ не похож на дату недели, поэтому PlanRepository его пропускает)
+const FAVORITES_MAX = 50;
+const FAVORITES_FILE_KEY = '_fav';
 
 // Колонки статистики (порядок как в таблице ESPN)
 const SKATER_STAT_LABELS = ['GP', 'G', 'A', 'PTS', '+/-', 'PIM', 'PPP', 'SHP', 'GWG', 'SHFT', 'ATOI', 'HAT', 'SOG', 'HIT', 'BLK', 'DEF'];

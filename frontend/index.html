@@ -61,10 +61,13 @@
       <select id="sort" aria-label="Сортировка"><option value="delta">По приросту игр</option><option value="games">По числу игр</option><option value="own">По % владения</option></select>
       <input type="search" id="q" placeholder="Поиск по фамилии" aria-label="Поиск">
     </div>
-    <label class="chk"><input type="checkbox" id="hideInj" checked> Скрыть травмированных (OUT / IR)</label>
+    <div class="chks">
+      <label class="chk"><input type="checkbox" id="hideInj" checked> Скрыть травмированных (OUT / IR)</label>
+      <label class="chk"><input type="checkbox" id="favOnly"> Только избранные <span id="favCount"></span></label>
+    </div>
     <button id="openFA" type="button" class="sx" style="margin:4px 0 6px">Раскрыть статы всех</button>
     <div class="list" id="fa"></div>
-    <p class="note">«+N» — на сколько игр в слотах вырастет неделя, если добавить игрока в текущий состав. Игроки с пометкой «вейверы» заявляются через заявку, а не мгновенно.</p>
+    <p class="note">«+N» — на сколько игр в слотах вырастет неделя, если добавить игрока в текущий состав. Игроки с пометкой «вейверы» заявляются через заявку, а не мгновенно. Звёздочка ☆/★ добавляет игрока в избранное или убирает из него (до 50 игроков); избранное хранится в espn_plans.json вместе с планами.</p>
   </section>
 </div>
 
@@ -86,6 +89,7 @@
 <script src="js/domain/DayTotals.js"></script>
 <script src="js/domain/MatchupCompare.js"></script>
 <script src="js/domain/MatchupScore.js"></script>
+<script src="js/domain/Favorites.js"></script>
 <script src="js/services/LocalStore.js"></script>
 <script src="js/services/Repositories.js"></script>
 <script src="js/services/LiveApi.js"></script>

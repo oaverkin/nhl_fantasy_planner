@@ -76,3 +76,11 @@ table.sct .gk{border-left:2px solid #55FFFF}
 table.sct td.tn{text-align:left;color:#fff}
 table.sct tr.me td.tn{color:#FFFF55}
 table.sct td.win{background:#00AA00;color:#fff}
+/* Избранные свободные агенты: звёздочка в строке, фильтр и сообщение о лимите */
+.chks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.chk #favCount{color:#AAAAAA}
+button.fav{background:none;box-shadow:none;color:#AAAAAA;padding:0 4px 0 0;font-size:15px;line-height:1}
+button.fav:hover{color:#FFFF55}
+button.fav.on{color:#FFFF55}
+.fa.gone .n{color:#AAAAAA}
+.favnote{background:#AA0000;color:#fff;border:1px solid #fff;padding:3px 8px;margin:0 0 6px;font-size:13px}
