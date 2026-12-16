@@ -17,6 +17,12 @@ class PlanRepository {
   save(plans) { LocalStore.write(STORAGE_KEYS.plans, plans); }
 }
 
+class FavoritesRepository {
+  load() { return new Favorites(LocalStore.read(STORAGE_KEYS.favorites, [])); }
+
+  save(favs) { LocalStore.write(STORAGE_KEYS.favorites, favs); }
+}
+
 class SyncRepository {
   load() {
     const d = LocalStore.read(STORAGE_KEYS.sync, null);

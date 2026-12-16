@@ -15,7 +15,8 @@ class PlanSync {
     if (!initial && !(j.mt > this.mtime)) return false;
     if (j.plans && Object.keys(j.plans).length) {
       this.app.replacePlans(PlanRepository.fromRaw(j.plans));
-      this.last = JSON.stringify(this.app.plans);
+      if (Array.isArray(j.plans[FAVORITES_FILE_KEY])) this.app.replaceFavorites(new Favorites(j.plans[FAVORITES_FILE_KEY]));
+      this.last = this.body();
       this.mtime = j.mt || 0;
     }
     this.ready = true;
@@ -26,7 +27,7 @@ class PlanSync {
   /** Записывает планы в файл после изменений (с небольшой задержкой, без записи, если ничего не изменилось). */
   push() {
     if (!this.app.live || !this.ready) return;
-    const body = JSON.stringify(this.app.plans);
+    const body = this.body();
     if (body === this.last) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(async () => {
@@ -40,6 +41,9 @@ class PlanSync {
       }
     }, 400);
   }
+
+  /** Содержимое файла: планы по неделям и избранные игроки. */
+  body() { return JSON.stringify({ ...this.app.plans, [FAVORITES_FILE_KEY]: this.app.favorites }); }
 
   /** При возврате в окно подхватывает изменения, сделанные на другом компьютере. */
   watch() {

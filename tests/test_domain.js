@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,StatsToggle,PlayerStatsView,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, StatsToggle, PlayerStatsView, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,StatsToggle,PlayerStatsView,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, StatsToggle, PlayerStatsView, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -327,6 +327,34 @@ test('MatchupScore: на будущей неделе карточка показ
   assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', '2026-12-10').start, '2026-12-07');
   assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-07', '2026-12-10').score.period, 11);
   assert.strictEqual(MatchupScore.pick(new LeagueData(), cal, '2026-12-14', '2026-12-10'), null);
+});
+
+test('Favorites: добавить, убрать и лимит 50', () => {
+  const f = new Favorites();
+  assert.strictEqual(f.toggle('A'), 'added');
+  assert.ok(f.has('A'));
+  assert.strictEqual(f.toggle('A'), 'removed');
+  assert.ok(!f.has('A'));
+  for (let i = 0; i < FAVORITES_MAX; i++) f.toggle('P' + i);
+  assert.strictEqual(FAVORITES_MAX, 50);
+  assert.ok(f.full);
+  assert.strictEqual(f.toggle('Extra'), 'full');
+  assert.ok(!f.has('Extra') && f.size === 50);
+  assert.strictEqual(f.toggle('P0'), 'removed');            // убрать можно и при полном списке
+  assert.strictEqual(f.toggle('Extra'), 'added');
+});
+
+test('Favorites: из файла без мусора и дублей, не больше лимита', () => {
+  const many = Array.from({ length: 60 }, (_, i) => 'N' + i);
+  assert.strictEqual(new Favorites(many).size, 50);
+  assert.deepStrictEqual(new Favorites(['A', 'A', '', 5, null, 'B']).names, ['A', 'B']);
+  assert.deepStrictEqual(new Favorites({ players: [] }).names, []);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify({ _fav: new Favorites(['A']) })), { _fav: ['A'] });
+});
+
+test('избранное в файле планов не превращается в неделю', () => {
+  const plans = PlanRepository.fromRaw({ '2026-12-14': { players: [] }, _fav: ['A'] });
+  assert.deepStrictEqual(Object.keys(plans), ['2026-12-14']);
 });
 
 console.log('\nПройдено тестов: ' + passed);

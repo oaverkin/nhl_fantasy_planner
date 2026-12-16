@@ -74,7 +74,8 @@ nhl_fantasy_planner/
 │       │   ├── PlanSummary      итоговые числа и предупреждения
 │       │   ├── DayTotals        итог за день как строка TOTALS в ESPN
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
-│       │   └── MatchupScore     счёт матча по категориям, как на ESPN
+│       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
+│       │   └── Favorites        избранные свободные агенты (до 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
@@ -120,6 +121,9 @@ nhl_fantasy_planner/
   набрать в поиске от 3 букв фамилии, страница через полсекунды спрашивает ESPN (`/api/search`) и показывает всех подходящих
   игроков лиги, кроме ваших, с меткой «у «Команда»». Такого игрока можно добавить в план, чтобы прикинуть обмен:
   лимит добавлений он не тратит и при обновлении данных остаётся в плане, пока числится за другой командой.
+- **Избранные агенты.** Звёздочка ☆ у игрока в списке свободных агентов добавляет его в избранное (★ убирает).
+  Фильтр «Только избранные» показывает только их, в том числе тех, кого уже нет среди свободных. Не больше 50 игроков:
+  при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится в `espn_plans.json` (ключ `_fav`).
 - **Раздельное раскрытие статов** в составе и в списке агентов.
 - **Убранные игроки** показываются зачёркнутыми «убран с …».
 - **Планы в файле `espn_plans.json`** для переноса между компьютерами.
@@ -230,7 +234,8 @@ nhl_fantasy_planner/
 │       │   ├── PlanSummary      totals and warnings
 │       │   ├── DayTotals        day totals like ESPN's TOTALS row
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
-│       │   └── MatchupScore     matchup score by category, as on ESPN
+│       │   ├── MatchupScore     matchup score by category, as on ESPN
+│       │   └── Favorites        favorite free agents (up to 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
@@ -275,6 +280,9 @@ nhl_fantasy_planner/
   the search box queries ESPN (`/api/search`) after a short pause and shows every matching player in the league except
   yours, tagged with the owning team. You can add such a player to the plan to try out a trade: it doesn't use the
   acquisition limit and stays in the plan on refresh while another team owns it.
+- **Favorite free agents.** The ☆ next to a free agent adds them to favorites (★ removes). The "Только избранные"
+  (favorites only) filter shows just them, including those no longer available. Up to 50 players: trying to add a 51st
+  shows a limit message. Favorites are stored in `espn_plans.json` (key `_fav`).
 - **Separate stats expansion** for the roster and the free-agent list.
 - **Dropped players** are shown struck through ("убран с …", i.e. "dropped from …").
 - **Plans in `espn_plans.json`** for syncing between computers.
