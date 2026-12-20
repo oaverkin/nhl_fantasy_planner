@@ -19,10 +19,8 @@
   // and the Worker creates its table on the first request
   "d1_databases": [{ "binding": "DB", "database_name": "nhl-fantasy-planner" }],
   // previews of pull request branches (Workers Builds runs `wrangler preview` there): the same league,
-  // safe because ESPN is only read; plans go to a database of their own, so a preview never touches the real ones
-  "previews": {
-    "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" },
-    "d1_databases": [{ "binding": "DB", "database_name": "nhl-fantasy-planner-preview" }]
-  },
+  // safe because ESPN is only read. No database: `wrangler preview` cannot create one (it wants a database_id),
+  // and a preview must not touch the real plans; there /api/plans answers an error and the page saves nothing
+  "previews": { "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" } },
   "observability": { "enabled": true }
 }
