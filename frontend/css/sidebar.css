@@ -53,4 +53,3 @@ button.wide{width:100%;margin-top:10px}
   #faTop .mini:nth-child(n+4){display:none}   /* three are enough in the row */
 }
 @media (max-width:900px){.aside{grid-template-columns:minmax(0,1fr)}}
-.view[data-view="agents"] .card{max-width:980px}

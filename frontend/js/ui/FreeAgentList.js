@@ -1,6 +1,16 @@
 // List of free agents and waivers with the gain in games in slots.
 class FreeAgentList {
-  constructor(app) { this.app = app; }
+  constructor(app) {
+    this.app = app;
+    this.reversed = false;   // a second click on the sorted column header turns the order around
+  }
+
+  /** A click on a column header: sort by it, or turn the order around if it is sorted by it already. */
+  sortBy(key) {
+    const sel = Html.byId('sort');
+    if (sel.value === key) this.reversed = !this.reversed;
+    else { sel.value = key; this.reversed = false; }
+  }
 
   /** Filter values from the panel. */
   filters() {
@@ -50,6 +60,11 @@ class FreeAgentList {
   static lowerIsBetter(label) { return label === 'GAA' || label === 'GA'; }
 
   comparator(f) {
+    const c = this.baseComparator(f);
+    return this.reversed ? (x, y) => c(y, x) : c;
+  }
+
+  baseComparator(f) {
     const stats = this.app.data.stats, idx = FreeAgentList.statIndex(f.sort);
     if (idx >= 0) {
       const asc = FreeAgentList.lowerIsBetter(FreeAgentList.labels(f.kind)[idx]);
@@ -84,8 +99,11 @@ class FreeAgentList {
     const list = this.entries(f), limitReached = this.limitReached();
     Html.byId('favCount').textContent = `(${a.favorites.size}/${FAVORITES_MAX})`;
     const missing = f.favOnly ? this.missingFavorites(f) : [];
+    const labels = FreeAgentList.labels(f.kind);
     Html.byId('fa').innerHTML = this.noticeHtml() + (list.length || missing.length
-      ? list.map(e => this.rowHtml(e, limitReached, f)).join('') + missing.map(n => this.missingHtml(n)).join('')
+      ? `<div class="scroll"><table class="fat">${this.headHtml(labels, f)}<tbody>` +
+        list.map(e => this.rowHtml(e, limitReached, f, labels)).join('') +
+        missing.map(n => this.missingHtml(n, labels.length)).join('') + '</tbody></table></div>'
       : `<p class="note">${f.favOnly && !a.favorites.size ? 'В избранном пока никого: нажмите ☆ у игрока.' : 'Никого не найдено по этим фильтрам.'}</p>`)
       + this.searchNoteHtml(f);
     return list.map(x => x.p.name);
@@ -124,8 +142,18 @@ class FreeAgentList {
       && (!f.query || n.toLowerCase().includes(f.query)));
   }
 
-  missingHtml(name) {
-    return `<div class="fa gone"><div><div class="n">${this.starHtml(name)}${Html.text(name)}</div><div class="m">сейчас нет среди свободных агентов</div></div></div>`;
+  missingHtml(name, nStats) {
+    return `<tr class="gone"><td class="pl"><div class="n">${this.starHtml(name)}${Html.text(name)}</div><div class="m">сейчас нет среди свободных агентов</div></td>` +
+      `<td colspan="${nStats + 2}"></td></tr>`;
+  }
+
+  /** Header: the season stats and the gain; a click on a column sorts by it. */
+  headHtml(labels, f) {
+    const arrow = key => f.sort === key ? (this.reversed ? ' ↑' : ' ↓') : '';
+    const th = (key, text, cls, title) => `<th class="${cls}${f.sort === key ? ' on' : ''}"><button type="button" data-a="sort" data-sort="${key}" title="${title}">${text}${arrow(key)}</button></th>`;
+    return '<thead><tr><th class="pl">Игрок</th>' +
+      labels.map((l, i) => th('s' + i, l, 'st', 'Сортировать по ' + l)).join('') +
+      th('delta', 'Прирост', 'dl', 'На сколько игр в слотах вырастет неделя') + '<th class="ad"></th></tr></thead>';
   }
 
   /** Favorite button: ★ favorite, ☆ not. */
@@ -141,15 +169,7 @@ class FreeAgentList {
     return `<p class="note">${s.error ? 'Поиск на ESPN не удался: ' + Html.text(s.error) : 'Ищу игроков других команд на ESPN…'}</p>`;
   }
 
-  /** Value of the stat selected for sorting: " · PTS 24". */
-  statValueHtml(p, f) {
-    const idx = FreeAgentList.statIndex(f.sort);
-    if (idx < 0) return '';
-    const label = FreeAgentList.labels(f.kind)[idx], a = this.app.data.stats[p.name];
-    return ` · <b class="sv">${label} ${a ? PlayerStatsView.format(label, a[idx]) : '—'}</b>`;
-  }
-
-  rowHtml({ p, delta, games }, limitReached, f) {
+  rowHtml({ p, delta, games }, limitReached, f, labels) {
     const a = this.app, g = a.calc.gameIndexes(p);
     const dots = `<span class="dots">` + a.week.days.map((x, d) =>
       `<i class="${g.includes(d) ? 'on' : ''}" title="${x.wd}, ${x.dom} ${MONTHS[x.month]}${g.includes(d) ? ' — игра' : ''}"></i>`).join('') + `</span>`;
@@ -158,7 +178,10 @@ class FreeAgentList {
     const past = a.isPastWeek(a.week.start);
     const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
       : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
-    const stats = a.statsToggle.has(p.name, 'f') ? `<div class="fstat">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</div>` : '';
-    return `<div class="fa"><div><div class="n">${this.starHtml(p.name)}${a.statsToggle.buttonHtml(p.name, 'f')}${p.name}${tags}</div><div class="m">${RosterTable.metaHtml(p, a.data, ` · ${games} игр · ${p.own}%`)}${this.statValueHtml(p, f)}${dots}</div></div><div class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</div><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>${stats}</div>`;
+    const st = a.data.stats[p.name], idx = FreeAgentList.statIndex(f.sort);
+    const cells = labels.map((l, i) => `<td class="st${i === idx ? ' on' : ''}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
+    return `<tr><td class="pl"><div class="n">${this.starHtml(p.name)}${p.name}${tags}</div><div class="m">${RosterTable.metaHtml(p, a.data, ` · ${games} игр · ${p.own}%`)}${dots}</div></td>` +
+      cells + `<td class="dl${f.sort === 'delta' ? ' on' : ''}"><span class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</span></td>` +
+      `<td class="ad"><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button></td></tr>`;
   }
 }

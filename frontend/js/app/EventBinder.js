@@ -17,11 +17,11 @@ class EventBinder {
       const b = e.target.closest('button[data-sec]');
       if (b) a.nav.show(b.dataset.sec);
     });
+    ['sort', 'kind'].forEach(id => Html.byId(id).addEventListener('change', () => { a.agents.reversed = false; }));
     ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
     Html.byId('openRoster').addEventListener('click', () => { a.statsToggle.toggleAll(a.rosterShown, 'r'); a.render(); });
-    Html.byId('openFA').addEventListener('click', () => { a.statsToggle.toggleAll(a.agentsShown, 'f'); a.render(); });
     Html.byId('reset').addEventListener('click', () => a.resetPlan());
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
   }
@@ -32,6 +32,7 @@ class EventBinder {
     if (!b) return;
     const a = this.app, action = b.dataset.a, i = +b.dataset.i;
     if (action === 'stat') { a.statsToggle.toggle(b.dataset.name, b.dataset.c); a.render(); return; }
+    if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }
     if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
     if (action === 'add') {

@@ -1,5 +1,5 @@
 // Which players are expanded (the stats row is shown) and the "+" / "−" buttons.
-// Expansion is kept apart for the roster ('r') and the free agents ('f'): the same player
+// Expansion is kept per list ('r' is the roster; the free agents show stats in columns): the same player
 // can be in both lists, and expanding him in one must not open the other.
 class StatsToggle {
   constructor() { this.open = new Set(); }
