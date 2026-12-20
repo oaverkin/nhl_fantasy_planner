@@ -22,7 +22,7 @@ class PlannerDataBuilder:
         self.packer = StatsPacker(settings.season)
         self.game_results = game_results or GameResults()
         self.past = {}        # боксскоры и транзакции завершённых дней: не меняются, повторно не запрашиваем
-        self.scores = {}      # счёт закончившихся матчей: не меняется, повторно не запрашиваем
+        self.opp_rosters = {} # opponents' rosters: the current one is re-read every build, the others on the button
         self.acq_rule = None  # правило лимита добавлений из настроек лиги: перечитывается не при автообновлении
 
     # насколько раньше текущего понедельника можно просить историю: прошлый матч длиной до 14 дней
@@ -69,9 +69,11 @@ class PlannerDataBuilder:
             self.acq_rule = self._safely(self._acquisition_rule, None) or self.acq_rule
         data['acq'].update(self.acq_rule or {})
         cur = data['acq']['cur']
-        data['op'] = self._safely(lambda: Opponents(self.s, self.client).build(
-            cur, lambda ids: history.lineups(latest, hs, today, ids)), {})
-        data['sc'] = self._safely(lambda: MatchupScore(self.s, self.client, self.scores).build(cur), {})
+        # one request for the matchups of the week tabs: opponents and the category score both come from it
+        schedule = self._safely(lambda: self.client.matchups(Opponents.periods(cur)), {}) if cur else {}
+        data['op'] = self._safely(lambda: Opponents(self.s, self.client, self.opp_rosters).build(
+            cur, lambda ids: history.lineups(latest, hs, today, ids), schedule, refresh_all=not auto), {})
+        data['sc'] = self._safely(lambda: MatchupScore(self.s).build(cur, schedule), {})
         data['pa'], data['pt'] = self._safely(lambda: self._planned(want_ids, data, stats), ([], {}))
         return data
 

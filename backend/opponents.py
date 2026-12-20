@@ -11,18 +11,27 @@ class Opponents:
     MATCHUPS_BEFORE = 1
     MATCHUPS_AHEAD = 3
 
-    def __init__(self, settings, client):
+    def __init__(self, settings, client, rosters=None):
         self.s = settings
         self.client = client
+        # {team id: {'n': name, 'r': roster rows}}: opponents' rosters kept between builds
+        self.rosters = {} if rosters is None else rosters
 
-    def build(self, current, history_lineups):
-        """{'m': {матч: id соперника}, 't': {id: {'n': название, 'r': состав}}, 'p': {дата: {id: расстановка}}}.
-        history_lineups(ids) возвращает расстановки за прошедшие дни для этих команд."""
+    @classmethod
+    def periods(cls, current):
+        """Matchup periods shown as week tabs: the previous one, the current one and the next ones."""
+        return list(range(max(1, current - cls.MATCHUPS_BEFORE), current + cls.MATCHUPS_AHEAD))
+
+    def build(self, current, history_lineups, schedule, refresh_all=True):
+        """{'m': {matchup: opponent id}, 't': {id: {'n': name, 'r': roster}}, 'p': {date: {id: lineup}}}.
+        schedule: ESPN matchups response for periods(current). history_lineups(ids) returns past days' lineups.
+        The current opponent's roster is read on every build, the others only when refresh_all
+        (refresh button, server start) or when they are not in memory yet."""
         if not current:
             return {}
-        wanted = range(current - self.MATCHUPS_BEFORE, current + self.MATCHUPS_AHEAD)
+        wanted = self.periods(current)
         opp = {}
-        for m in self.client.matchups().get('schedule', []):
+        for m in schedule.get('schedule', []):
             mp = m.get('matchupPeriodId')
             if mp not in wanted:
                 continue
@@ -31,15 +40,26 @@ class Opponents:
                 other = next((i for i in ids if i != self.s.team_id), None)
                 if other:
                     opp[str(mp)] = other
-        teams = {}
-        need = set(opp.values())
-        for t in self.client.league_rosters().get('teams', []):
-            if t.get('id') in need:
-                name = t.get('name') or ('%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
-                teams[str(t['id'])] = {'n': name.strip(), 'r': [self.roster_row(e) for e in (t.get('roster') or {}).get('entries', [])]}
-        # расстановки за прошедшие дни: свои и соперников (в боксскор дня попадает только тот, с кем играли)
-        ids = [self.s.team_id] + sorted(set(opp.values()))
+        need, now = set(opp.values()), opp.get(str(current))
+        for tid in [t for t in self.rosters if t not in need]:
+            del self.rosters[tid]
+        for tid in sorted(need):
+            if refresh_all or tid == now or tid not in self.rosters:
+                team = self._team(tid)
+                if team:
+                    self.rosters[tid] = team
+        teams = {str(t): self.rosters[t] for t in need if t in self.rosters}
+        # past days' lineups: mine and the opponents' (a day's box score only has the team I played)
+        ids = [self.s.team_id] + sorted(need)
         return {'m': opp, 't': teams, 'p': history_lineups(ids)}
+
+    def _team(self, team_id):
+        """{'n': name, 'r': roster rows} of one team, or None if ESPN did not return it."""
+        t = next((x for x in self.client.team_lineup(team_id).get('teams', []) if x.get('id') == team_id), None)
+        if not t:
+            return None
+        name = (t.get('name') or '%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
+        return {'n': name, 'r': [self.roster_row(e) for e in (t.get('roster') or {}).get('entries', [])]}
 
     @staticmethod
     def roster_row(entry):

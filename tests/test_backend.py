@@ -79,32 +79,31 @@ class FakeClient:
             {'status': 'EXECUTED', 'teamId': 8, 'processDate': NOW_MS, 'items': [{'type': 'DROP', 'fromTeamId': 8, 'playerId': 99}]},
             {'status': 'EXECUTED', 'teamId': 8, 'processDate': NOW_MS, 'items': [{'type': 'DROP', 'fromTeamId': 8, 'playerId': 1}]}]}
 
-    def matchups(self):
-        return {'schedule': [
-            {'matchupPeriodId': 9, 'home': {'teamId': 8}, 'away': {'teamId': 5}},
-            {'matchupPeriodId': 10, 'home': {'teamId': 8}, 'away': {'teamId': 7}},
-            {'matchupPeriodId': 10, 'home': {'teamId': 1}, 'away': {'teamId': 2}},
-            {'matchupPeriodId': 11, 'home': {'teamId': 3}, 'away': {'teamId': 8}},
-            {'matchupPeriodId': 13, 'home': {'teamId': 8}, 'away': {'teamId': 4}}]}
-
-    def matchup_scores(self, periods):
-        self.score_periods = periods
+    def matchups(self, periods):
+        # one ESPN answer for both opponents and the category score; only the asked periods come back
+        self.matchup_periods = list(periods)
         side = lambda tid, w, l, t, stats: {'teamId': tid, 'cumulativeScore': {
             'wins': w, 'losses': l, 'ties': t, 'scoreByStat': {k: {'score': v, 'result': r} for k, (v, r) in stats.items()}}}
-        return {'schedule': [
-            {'matchupPeriodId': 10, 'home': side(7, 9, 5, 6, {'13': (7.0, 'WIN')}), 'away': side(8, 5, 9, 6, {'13': (3.0, 'LOSS'), '27': (1178.38, None)})},
+        schedule = [
+            {'matchupPeriodId': 9, 'home': {'teamId': 8, 'cumulativeScore': {}}, 'away': {'teamId': 5}},
+            {'matchupPeriodId': 10, 'home': side(7, 9, 5, 6, {'13': (7.0, 'WIN')}),
+             'away': side(8, 5, 9, 6, {'13': (3.0, 'LOSS'), '27': (1178.38, None)})},
             {'matchupPeriodId': 10, 'home': side(1, 1, 0, 0, {'13': (1.0, 'WIN')}), 'away': side(2, 0, 1, 0, {})},
-            {'matchupPeriodId': 9, 'home': {'teamId': 8, 'cumulativeScore': {}}, 'away': {'teamId': 5}}],
-            'teams': [{'id': 8, 'name': 'Me ', 'playoffSeed': 2, 'record': {'overall': {'wins': 7, 'losses': 3, 'ties': 0}}},
-                      {'id': 7, 'location': 'Wash', 'nickname': 'Eagles', 'record': {'overall': {'wins': 7, 'losses': 2, 'ties': 1}}}]}
+            {'matchupPeriodId': 11, 'home': {'teamId': 3}, 'away': {'teamId': 8}},
+            {'matchupPeriodId': 13, 'home': {'teamId': 8}, 'away': {'teamId': 4}}]
+        return {'schedule': [m for m in schedule if m['matchupPeriodId'] in self.matchup_periods],
+                'teams': [{'id': 8, 'name': 'Me ', 'playoffSeed': 2, 'record': {'overall': {'wins': 7, 'losses': 3, 'ties': 0}}},
+                          {'id': 7, 'location': 'Wash', 'nickname': 'Eagles', 'record': {'overall': {'wins': 7, 'losses': 2, 'ties': 1}}}]}
 
-    def league_rosters(self):
+    def team_lineup(self, team_id):
+        self.lineups_asked = getattr(self, 'lineups_asked', []) + [team_id]
         player = lambda name, pos, slot, inj: {'lineupSlotId': slot, 'playerPoolEntry': {'player': {
             'fullName': name, 'defaultPositionId': pos, 'proTeamId': 9, 'injuryStatus': inj}}}
-        return {'teams': [
-            {'id': 7, 'name': 'Eagles', 'roster': {'entries': [player('Op One', 2, 3, 'ACTIVE'), player('Op Hurt', 4, 7, 'OUT')]}},
-            {'id': 3, 'location': 'Gilead', 'nickname': 'Bumblers', 'roster': {'entries': [player('Op G', 5, 5, 'SUSPENSION')]}},
-            {'id': 5, 'name': 'Old', 'roster': {'entries': []}}]}
+        teams = {
+            7: {'id': 7, 'name': 'Eagles', 'roster': {'entries': [player('Op One', 2, 3, 'ACTIVE'), player('Op Hurt', 4, 7, 'OUT')]}},
+            3: {'id': 3, 'location': 'Gilead', 'nickname': 'Bumblers', 'roster': {'entries': [player('Op G', 5, 5, 'SUSPENSION')]}},
+            5: {'id': 5, 'name': 'Old', 'roster': {'entries': []}}}
+        return {'teams': [teams[team_id]] if team_id in teams else []}
 
     def search_players(self, name, limit):
         self.searched = (name, limit)
@@ -353,18 +352,57 @@ class BuilderTest(unittest.TestCase):
             PlannerDataBuilder(s, FakeClient()).build()
 
 
+class EspnClientTest(unittest.TestCase):
+    def test_player_requests_ask_season_stats_only(self):
+        from backend.espn_client import EspnClient
+
+        class Recording(EspnClient):
+            filters = []
+
+            def get(self, url, filt=None):
+                Recording.filters.append(filt)
+                return {}
+
+        c = Recording(Settings(season=2027))
+        c.free_agents([0], 10)
+        c.search_players('kem', 5)
+        c.players_by_ids([1, 2])
+        for f in Recording.filters:
+            p = f['players']
+            self.assertEqual((p['filterStatsForExternalIds'], p['filterStatsForSourceIds'], p['filterStatsForSplitTypeIds']),
+                             ({'value': [2027]}, {'value': [0]}, {'value': [0]}))
+        self.assertEqual(len(Recording.filters), 3)
+
+
 class OpponentsTest(unittest.TestCase):
     def test_build(self):
-        asked = []
-        op = Opponents(Settings(), FakeClient()).build(10, lambda ids: asked.append(ids) or {'2026-12-01': {}})
-        self.assertEqual(op['m'], {'9': 5, '10': 7, '11': 3})  # прошлый, текущий и два следующих матча, 13-й дальше
+        asked, client = [], FakeClient()
+        self.assertEqual(Opponents.periods(10), [9, 10, 11, 12])   # прошлый, текущий и два следующих матча
+        op = Opponents(Settings(), client).build(10, lambda ids: asked.append(ids) or {'2026-12-01': {}},
+                                                 client.matchups(Opponents.periods(10)))
+        self.assertEqual(op['m'], {'9': 5, '10': 7, '11': 3})  # 13-й дальше вкладок
         self.assertEqual(op['t']['7'], {'n': 'Eagles', 'r': [['Op One', 2, 9, 3, ''], ['Op Hurt', 4, 9, 7, 'OUT']]})
         self.assertEqual(op['t']['3']['n'], 'Gilead Bumblers')
         self.assertEqual(op['t']['3']['r'][0][4], 'SUSP')
         self.assertEqual(op['t']['5']['n'], 'Old')              # соперник прошлого матча: для вкладки прошлой недели
         self.assertEqual(asked, [[8, 3, 5, 7]])                  # расстановки: свои и всех этих соперников
         self.assertEqual(op['p'], {'2026-12-01': {}})
-        self.assertEqual(Opponents(Settings(), FakeClient()).build(None, lambda ids: {}), {})
+        self.assertEqual(sorted(client.lineups_asked), [3, 5, 7])   # только соперники, а не вся лига
+        self.assertEqual(Opponents(Settings(), FakeClient()).build(None, lambda ids: {}, {}), {})
+
+    def test_only_current_opponent_on_auto_refresh(self):
+        client, kept = FakeClient(), {}
+        sched = client.matchups(Opponents.periods(10))
+        Opponents(Settings(), client, kept).build(10, lambda ids: {}, sched)
+        client.lineups_asked = []
+        op = Opponents(Settings(), client, kept).build(10, lambda ids: {}, sched, refresh_all=False)
+        self.assertEqual(client.lineups_asked, [7])              # текущий соперник, остальные из памяти
+        self.assertEqual(sorted(op['t']), ['3', '5', '7'])
+        client.lineups_asked = []
+        Opponents(Settings(), client, kept).build(10, lambda ids: {}, sched)   # кнопка «Обновить»: все
+        self.assertEqual(sorted(client.lineups_asked), [3, 5, 7])
+        Opponents(Settings(), client, kept).build(11, lambda ids: {}, client.matchups(Opponents.periods(11)))
+        self.assertNotIn(5, kept)                                 # соперник уже не на вкладках: забыт
 
     def test_lineups_from_box_scores(self):
         class Periods:
@@ -403,8 +441,7 @@ class OpponentsTest(unittest.TestCase):
 class MatchupScoreTest(unittest.TestCase):
     def test_build(self):
         client = FakeClient()
-        sc = MatchupScore(Settings(), client).build(10)
-        self.assertEqual(client.score_periods, [9, 10])          # прошлый и текущий матч
+        sc = MatchupScore(Settings()).build(10, client.matchups(Opponents.periods(10)))
         self.assertEqual(list(sc['m']), ['10'])                   # у 9-го нет счёта по категориям
         m = sc['m']['10']
         self.assertEqual(m['t'], [8, 7])                          # своя команда всегда первая
@@ -414,28 +451,20 @@ class MatchupScoreTest(unittest.TestCase):
         self.assertEqual((m['v'][0][9], m['r'][9]), (1178.38, None))                   # ATOI без итога
         self.assertIsNone(m['v'][1][9])
         self.assertEqual(sc['rec'], {'8': ['Me', 7, 3, 0, 2], '7': ['Wash Eagles', 7, 2, 1, 0]})
-        self.assertEqual(MatchupScore(Settings(), client).build(None), {})
+        self.assertEqual(MatchupScore(Settings()).build(None, {}), {})
+        self.assertEqual(MatchupScore(Settings()).build(10, {}), {})   # расписание не пришло
 
-    def test_finished_matchup_asked_once(self):
+    def test_one_matchups_request_per_build(self):
         class Client(FakeClient):
-            def matchup_scores(self, periods):
-                resp = super().matchup_scores(periods)
-                for m in resp['schedule']:
-                    if m['matchupPeriodId'] == 9:     # у прошлого матча тоже есть итог по категориям
-                        m['home']['cumulativeScore'] = {'wins': 11, 'losses': 8, 'ties': 1, 'scoreByStat': {'13': {'score': 9.0, 'result': 'WIN'}}}
-                        m['away']['cumulativeScore'] = {'wins': 8, 'losses': 11, 'ties': 1, 'scoreByStat': {'13': {'score': 4.0, 'result': 'LOSS'}}}
-                resp['schedule'] = [m for m in resp['schedule'] if m['matchupPeriodId'] in periods]
-                return resp
+            calls = 0
 
-        client, finished = Client(), {}
-        first = MatchupScore(Settings(), client, finished).build(10)
-        self.assertEqual(client.score_periods, [9, 10])
-        second = MatchupScore(Settings(), client, finished).build(10)
-        self.assertEqual(client.score_periods, [10])              # закончившийся матч взят из памяти
-        self.assertEqual(second, first)
-        self.assertEqual(second['m']['9']['w'], [[11, 8, 1], [8, 11, 1]])
-        MatchupScore(Settings(), client, finished).build(12)      # прошло две недели: старый итог не нужен
-        self.assertNotIn('9', finished)
+            def matchups(self, periods):
+                Client.calls += 1
+                return super().matchups(periods)
+
+        d = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard())).build()
+        self.assertEqual(Client.calls, 1)                         # соперники и счёт из одного ответа
+        self.assertEqual((d['op']['m']['10'], d['sc']['m']['10']['t']), (7, [8, 7]))
 
     def test_payload_has_score(self):
         d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
