@@ -32,6 +32,9 @@ node tests/test_domain.js                       # фронтенд: слоты, 
 node tests/test_worker.mjs                      # облачный сервер (Cloudflare Worker, в работе)
 ```
 
+Тест `tests/test_worker_parity.py` (запускается вместе с бэкендом, нужен Node.js) сверяет, что облачный
+сервер отдаёт странице тот же `/api/data`, что и Python-сервер.
+
 Оба набора не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
 (Python) и `Пройдено тестов: N` (Node).
 
@@ -41,7 +44,8 @@ node tests/test_worker.mjs                      # облачный сервер 
 nhl_fantasy_planner/
 ├── run.py                       точка входа
 ├── wrangler.jsonc               настройки облачной версии (Cloudflare Worker `nhl-fantasy-planner`)
-├── worker/src/index.js          облачный сервер на JS: пока только /api/ping, остальное переносится по шагам
+├── worker/src/                  облачный сервер на JS: /api/ping и /api/data (те же модули, что в backend/),
+│                                поиск, карточка игрока и планы переносятся по шагам
 ├── backend/                     серверная часть (Python, только стандартная библиотека)
 │   ├── settings.py              Settings (лига, команда, порт), константы, часовой пояс ET
 │   ├── config_store.py          ConfigStore: чтение и запись ключей и настроек espn_config.json
@@ -225,6 +229,9 @@ node tests/test_domain.js                       # frontend: slots, acquisition l
 node tests/test_worker.mjs                      # cloud server (Cloudflare Worker, work in progress)
 ```
 
+The `tests/test_worker_parity.py` test (runs with the backend suite, needs Node.js) checks that the cloud
+server gives the page the same `/api/data` as the Python server.
+
 Neither suite touches the network or needs ESPN keys. A passing run ends with `OK` (Python) and
 `Пройдено тестов: N` ("tests passed: N", Node).
 
@@ -234,7 +241,8 @@ Neither suite touches the network or needs ESPN keys. A passing run ends with `O
 nhl_fantasy_planner/
 ├── run.py                       entry point
 ├── wrangler.jsonc               cloud version settings (Cloudflare Worker `nhl-fantasy-planner`)
-├── worker/src/index.js          cloud server in JS: only /api/ping so far, the rest is being ported step by step
+├── worker/src/                  cloud server in JS: /api/ping and /api/data (the same modules as backend/),
+│                                search, the player card and plans are being ported step by step
 ├── backend/                     server side (Python, standard library only)
 │   ├── settings.py              Settings (league, team, port), constants, ET time zone
 │   ├── config_store.py          ConfigStore: reads and writes the keys and settings in espn_config.json
