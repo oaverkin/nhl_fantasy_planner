@@ -137,16 +137,17 @@ class FreeAgentList {
   }
 
   missingHtml(name, nStats) {
-    return `<tr class="gone"><td class="pl"><div class="n">${this.starHtml(name)}${Html.text(name)}</div><div class="m">сейчас нет среди свободных агентов</div></td>` +
-      `<td colspan="${nStats + 2}"></td></tr>`;
+    return `<tr class="gone"><td class="pl">${this.starHtml(name)}<span class="pn">${Html.text(name)}</span><span class="meta">сейчас нет среди свободных агентов</span></td>` +
+      `<td colspan="${nStats + 5}"></td></tr>`;
   }
 
-  /** Header: the season stats and the gain; a click on a column sorts by it. */
+  /** Header: the season stats, games, ownership and the gain; a click on a column sorts by it. */
   headHtml(labels, f) {
     const arrow = key => f.sort === key ? (this.reversed ? ' ↑' : ' ↓') : '';
     const th = (key, text, cls, title) => `<th class="${cls}${f.sort === key ? ' on' : ''}"${key[0] === 's' ? ` data-c="${key.slice(1)}"` : ''}><button type="button" data-a="sort" data-sort="${key}" title="${title}">${text}${arrow(key)}</button></th>`;
-    return '<thead><tr><th class="pl">Игрок</th>' +
-      labels.map((l, i) => th('s' + i, l, 'st', 'Сортировать по ' + l)).join('') +
+    return '<thead><tr><th class="pl">Игрок</th><th class="dw">Дни</th>' +
+      labels.map((l, i) => th('s' + i, l, 'st' + (i ? '' : ' s0'), 'Сортировать по ' + l)).join('') +
+      th('games', 'Игр', 'gm', 'Игр на этой неделе с дня добавления') + th('own', '%', 'ow', '% владения в лигах ESPN') +
       th('delta', 'Прирост', 'dl', 'На сколько игр в слотах вырастет неделя') + '<th class="ad"></th></tr></thead>';
   }
 
@@ -173,9 +174,11 @@ class FreeAgentList {
     const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
       : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
     const st = a.data.stats[p.name], idx = FreeAgentList.statIndex(f.sort);
-    const cells = labels.map((l, i) => `<td class="st${i === idx ? ' on' : ''}" data-c="${i}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
-    return `<tr><td class="pl"><div class="n">${this.starHtml(p.name)}${p.name}${tags}</div><div class="m">${RosterTable.metaHtml(p, a.data, ` · ${games} игр · ${p.own}%`)}${dots}</div></td>` +
-      cells + `<td class="dl${f.sort === 'delta' ? ' on' : ''}"><span class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</span></td>` +
+    const cells = labels.map((l, i) => `<td class="st${i ? '' : ' s0'}${i === idx ? ' on' : ''}" data-c="${i}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
+    // one line, as in the roster: star, name, «NYR F», tags; then the week's game days in their own column
+    return `<tr><td class="pl">${this.starHtml(p.name)}<span class="pn">${p.name}${RosterTable.metaHtml(p, a.data)}</span>${tags}</td><td class="dw">${dots}</td>` +
+      cells + `<td class="gm${f.sort === 'games' ? ' on' : ''}">${games}</td><td class="ow${f.sort === 'own' ? ' on' : ''}">${p.own}</td>` +
+      `<td class="dl"><span class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</span></td>` +
       `<td class="ad"><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button></td></tr>`;
   }
 }
