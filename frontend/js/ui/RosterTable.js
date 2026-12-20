@@ -2,14 +2,26 @@
 class RosterTable {
   constructor(app) { this.app = app; }
 
+  /** Columns of the table: player, season stats, days, games, gain, actions (the day panel spans them all). */
+  static colCount(days) { return 1 + SKATER_STAT_LABELS.length + days.length + 3; }
+
+  /** Season stat cells next to the name: skaters 16, goalies 8 (the rest stay empty). */
+  static statCells(stats, p) {
+    const labels = p.pos === GOALIE_ID ? GOALIE_STAT_LABELS : SKATER_STAT_LABELS, s = stats[p.name];
+    return labels.map((l, i) => `<td class="st${i === 0 ? ' s0' : ''}">${s ? PlayerStatsView.format(l, s[i]) : '-'}</td>`).join('') +
+      (SKATER_STAT_LABELS.length > labels.length ? `<td class="st" colspan="${SKATER_STAT_LABELS.length - labels.length}"></td>` : '');
+  }
+
   /** Draws the table, returns the names of all players shown. */
   render(summary) {
     const a = this.app, P = a.plan.players, days = a.week.days, today = a.today;
-    const cols = days.length + 4;
+    const cols = RosterTable.colCount(days), nSt = SKATER_STAT_LABELS.length;
     const past = iso => iso < today;
     const sections = [['F', 'Нападающие'], ['D', 'Защитники'], ['G', 'Вратари']];
 
-    let h = `<thead><tr><th class="name">Игрок</th>` +
+    const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}">${l}</th>`).join('') +
+      (nSt > labels.length ? `<th colspan="${nSt - labels.length}"></th>` : '');
+    let h = `<thead><tr><th class="name">Игрок</th>${statHead(SKATER_STAT_LABELS)}` +
       days.map(d => {
         const off = a.data.isOffDay(d.iso, a.defaultWeekStart());
         const open = a.dayPanel.has(d.iso) ? ' open' : '';
@@ -17,13 +29,16 @@ class RosterTable {
       }).join('') + `<th>Игр</th><th>Вклад</th><th></th></tr></thead><tbody>` + a.dayPanel.html(P);
 
     sections.forEach(([g, label]) => {
-      h += `<tr class="sect"><td colspan="${cols}">${label}</td></tr>`;
-      P.filter(p => PlayerRules.group(p) === g && !p.ir).forEach(p => { h += this.rowHtml(p, P.indexOf(p)); });
+      // goalies have their own stats: their section row carries the column names
+      h += g === 'G'
+        ? `<tr class="sect sh"><td>${label}</td>${statHead(GOALIE_STAT_LABELS)}<td colspan="${cols - 1 - nSt}"></td></tr>`
+        : `<tr class="sect"><td colspan="${cols}">${label}</td></tr>`;
+      P.filter(p => PlayerRules.group(p) === g && !p.ir).forEach((p, n) => { h += this.rowHtml(p, P.indexOf(p), n); });
     });
     const irRows = P.filter(p => p.ir);
     if (irRows.length) {
       h += `<tr class="sect"><td colspan="${cols}">IR</td></tr>`;
-      irRows.forEach(p => { h += this.rowHtml(p, P.indexOf(p)); });
+      irRows.forEach((p, n) => { h += this.rowHtml(p, P.indexOf(p), n); });
     }
     h += `</tbody><tfoot>` + this.footerHtml(summary) + `</tfoot>`;
     Html.byId('grid').innerHTML = h;
@@ -34,7 +49,8 @@ class RosterTable {
     const a = this.app, days = a.week.days, today = a.today, P = a.plan.players;
     const calcs = a.calc.days(P);
     const past = d => days[d].iso < today ? ' past' : '';
-    const line = (label, fn, cls) => `<tr class="sum"><td class="name">${label}</td>` +
+    const gap = `<td colspan="${SKATER_STAT_LABELS.length}"></td>`;
+    const line = (label, fn, cls) => `<tr class="sum"><td class="name">${label}</td>${gap}` +
       calcs.map((c, d) => `<td class="${cls ? cls(c) : ''}${past(d)}">${fn(c)}</td>`).join('') + `<td></td><td></td><td></td></tr>`;
     let h = '';
     h += line('F играют (из 9)', c => c.F);
@@ -44,15 +60,16 @@ class RosterTable {
     h += line('Свободно слотов (F/D/UTIL)', c => c.freeSk, c => c.freeSk ? 'ok' : '');
     h += line('Свободно G', c => c.freeG, c => c.freeG ? 'ok' : '');
     h += line('Скамейка (игроков с игрой)', c => c.benchSk + c.benchG, c => (c.benchSk + c.benchG) ? 'bad' : '');
-    h += `<tr class="sum"><td class="name">Игр в слотах за день</td>` +
+    h += `<tr class="sum"><td class="name">Игр в слотах за день</td>${gap}` +
       calcs.map((c, d) => `<td class="${past(d).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;
     const left = calcs.map((c, d) => days[d].iso < today ? 0 : c.played);
-    h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td>` +
+    h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td>${gap}` +
       left.map((v, d) => `<td class="${past(d).trim()}"><b>${v}</b></td>`).join('') + `<td><b>${left.reduce((x, y) => x + y, 0)}</b></td><td></td><td></td></tr>`;
     return h;
   }
 
-  rowHtml(p, i) {
+  /** n: the row's number in its section; every other row is shaded, starting with the first (as on ESPN). */
+  rowHtml(p, i, n = 0) {
     const a = this.app, days = a.week.days, first = a.week.firstIso, g = a.calc.gameIndexes(p);
     const contrib = (!p.dropped && !p.ir)
       ? (v => `<span class="num ${v === 0 ? 'neg' : ''}">${v}</span>`)(a.calc.contribution(a.plan.players, p))
@@ -65,15 +82,13 @@ class RosterTable {
       return `<td class="${cls}" data-i="${i}" ${edit}>${plays ? 1 : ''}</td>`;
     }).join('');
     const counted = g.filter(d => PlayerRules.presentOn(p, days[d].iso, first) && !PlayerRules.isIR(p, days[d].iso)).length;
-    const cls = [p.dropped ? 'dropped' : '', p.added ? 'added' : '', p.ir ? 'ir' : ''].join(' ');
+    const cls = [p.dropped ? 'dropped' : '', p.added ? 'added' : '', p.ir ? 'ir' : '', n % 2 ? '' : 'z'].join(' ');
     const btnDrop = p.dropped
       ? `<button type="button" data-a="undrop" data-i="${i}">Вернуть</button>`
       : `<button type="button" data-a="${p.added ? 'remove' : 'drop'}" data-i="${i}">${p.added ? 'Отменить' : 'Убрать'}</button>`;
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
-    const main = `<tr class="${cls}"><td class="name"><span class="pn">${a.statsToggle.buttonHtml(p.name, 'r')}${p.name}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
-    return a.statsToggle.has(p.name, 'r')
-      ? main + `<tr class="statrow"><td colspan="${days.length + 4}">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</td></tr>`
-      : main;
+    return `<tr class="${cls}"><td class="name"><span class="pn">${p.name}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>` +
+      RosterTable.statCells(a.data.stats, p) + `${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
   }
 
   /**

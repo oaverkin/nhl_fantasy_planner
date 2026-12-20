@@ -14,7 +14,6 @@ class App {
     this.planSync = new PlanSync(this);
     this.dayPanel = new DayPanel(this);
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
-    this.statsToggle = new StatsToggle();
     this.live = false;
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
@@ -234,7 +233,6 @@ class App {
     this.agentsShown = this.agents.render();
     this.agents.renderTop();
     this.nav.render();
-    this.statsToggle.updateAllButtons(this.rosterShown, this.agentsShown);
     this.save();
   }
 
@@ -265,7 +263,6 @@ class App {
   /** Redraws only the agent list (filters). */
   renderAgents() {
     this.agentsShown = this.agents.render();
-    this.statsToggle.updateAllButtons(this.rosterShown, this.agentsShown);
   }
 
   save() {

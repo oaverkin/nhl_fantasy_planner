@@ -29,11 +29,13 @@
 .lead{color:var(--mut);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 14px}
 .lead b{color:var(--ink)}
 .lead b.bad{color:var(--bad)}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+/* the plan: a row of three cards (score, to do, top agents) above the roster table, which needs the full width */
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 
-.tablecard{overflow:hidden}
-.aside{display:flex;flex-direction:column;position:sticky;top:16px}
-.aside .card+.card{margin-top:14px}
+.tablecard{overflow:hidden;width:fit-content;max-width:100%}
+.aside{order:-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;max-width:1100px}
+.aside button.score-card{margin:0}
+#faTop .mini:nth-child(n+4){display:none}   /* three are enough in the row */
 .todo{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
 .todo:first-child{border-top:0;padding-top:0}
 .todo .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;flex:none;font-weight:700}
@@ -44,13 +46,5 @@
 .mini button.add{padding:1px 8px}
 button.wide{width:100%;margin-top:10px}
 @media (max-width:900px){.app{flex-direction:column}.side{width:auto;height:auto;position:static}}
-/* on narrower screens the side column becomes a row of three cards above the table, so the table keeps its width */
-@media (max-width:1380px){
-  .cols{grid-template-columns:minmax(0,1fr)}
-  .aside{order:-1;position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
-  .aside .card+.card{margin-top:0}
-  .aside button.score-card{margin:0}
-  #faTop .mini:nth-child(n+4){display:none}   /* three are enough in the row */
-}
 @media (max-width:900px){.aside{grid-template-columns:minmax(0,1fr)}}
 .view[data-view="agents"] > .card{width:fit-content;max-width:100%;min-width:min(760px,100%)}   /* the card hugs the table */

@@ -81,7 +81,7 @@ nhl_fantasy_planner/
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerStatsView, StatsToggle, SyncPanel
+│       │                        FreeAgentList, PlayerStatsView, SyncPanel
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -148,7 +148,8 @@ nhl_fantasy_planner/
 - **Избранные агенты.** Звёздочка ☆ у игрока в списке свободных агентов добавляет его в избранное (★ убирает).
   Фильтр «Только избранные» показывает только их, в том числе тех, кого уже нет среди свободных. Не больше 50 игроков:
   при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится в `espn_plans.json` (ключ `_fav`).
-- **Раздельное раскрытие статов** в составе и в списке агентов.
+- **Статистика сезона в колонках** и в составе, и в списке агентов, без раскрытия. Строки игроков чередуются серым
+  и белым, как на ESPN.
 - **Убранные игроки** показываются зачёркнутыми «убран с …».
 - **Планы в файле `espn_plans.json`** для переноса между компьютерами.
 - Исправлено смещение дат игровых периодов, статистика за вчерашние матчи больше не пропадает.
@@ -265,7 +266,7 @@ nhl_fantasy_planner/
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerStatsView, StatsToggle, SyncPanel
+│       │                        FreeAgentList, PlayerStatsView, SyncPanel
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -330,7 +331,8 @@ nhl_fantasy_planner/
 - **Favorite free agents.** The ☆ next to a free agent adds them to favorites (★ removes). The "Только избранные"
   (favorites only) filter shows just them, including those no longer available. Up to 50 players: trying to add a 51st
   shows a limit message. Favorites are stored in `espn_plans.json` (key `_fav`).
-- **Separate stats expansion** for the roster and the free-agent list.
+- **Season stats in columns** in both the roster and the free-agent list, no expanding. Player rows alternate grey
+  and white, as on ESPN.
 - **Dropped players** are shown struck through ("убран с …", i.e. "dropped from …").
 - **Plans in `espn_plans.json`** for syncing between computers.
 - Fixed the scoring-period date offset, so stats for yesterday's games no longer go missing.

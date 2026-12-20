@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,StatsToggle,PlayerStatsView,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, StatsToggle, PlayerStatsView, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -466,10 +466,9 @@ test('статы запланированного игрока другой ко
   const d = new LeagueData();
   d.apply(payload);
   assert.deepStrictEqual(d.searches, {});
-  const html = PlayerStatsView.html(d.stats, 'Adrian Kempe', 3);
-  assert.ok(html.includes('<table') && !html.includes('Статов нет'));
+  assert.deepStrictEqual(d.stats['Adrian Kempe'], row);
   d.apply({ ...payload, st: {} });                                  // the server sent no stats: as it was before the fix
-  assert.ok(PlayerStatsView.html(d.stats, 'Adrian Kempe', 3).includes('Статов нет'));
+  assert.strictEqual(d.stats['Adrian Kempe'], undefined);
 });
 
 console.log('\nПройдено тестов: ' + passed);

@@ -21,17 +21,15 @@ class EventBinder {
     ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
-    Html.byId('openRoster').addEventListener('click', () => { a.statsToggle.toggleAll(a.rosterShown, 'r'); a.render(); });
     Html.byId('reset').addEventListener('click', () => a.resetPlan());
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
   }
 
-  /** Row buttons: "+", "Drop", "IR", "Cancel", "Restore", stats "+/−". */
+  /** Row buttons: add, drop, IR, cancel, restore, favorite, column sort. */
   onButton(e) {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const a = this.app, action = b.dataset.a, i = +b.dataset.i;
-    if (action === 'stat') { a.statsToggle.toggle(b.dataset.name, b.dataset.c); a.render(); return; }
     if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }
     if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }

@@ -64,13 +64,13 @@ class DayPanel {
     let h = `<table class="st day"><tr><th class="l">${goalie ? 'Вратари' : 'Игроки'}</th><th class="l">Соп</th><th class="l">Счёт</th><th></th>` +
       labels.map(l => '<th>' + l + '</th>').join('') + '</tr>';
     const day = a.data.dayStats[iso];
-    list.forEach(p => {
+    list.forEach((p, n) => {
       const { cells, tag } = this.statsFor(p, iso, goalie);
       const raw = day && day[p.name];
       const bench = raw && DayTotals.slotOf(raw) === BENCH_SLOT_ID;
       const dim = p.dropped && iso >= (p.dropFrom || '9') ? ' dm' : '';
       const note = tag === 'не играл' ? 'в протоколе матча статистики нет' : 'нажмите «Обновить данные»';
-      h += `<tr class="${dim}"><td class="l">${p.name} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
+      h += `<tr class="${dim}${n % 2 ? '' : ' z'}"><td class="l">${p.name} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
         `${bench ? ' <span class="bn" title="На скамейке: в общий итог не входит">Б</span>' : ''}</td>${this.gameCells(p.team, iso)}` +
         `<td class="tg ${tag === 'матч' ? 'm' : ''}">${tag}</td>` +
         (cells ? labels.map((l, i) => '<td>' + PlayerStatsView.format(l, cells[i]) + '</td>').join('')
@@ -93,7 +93,7 @@ class DayPanel {
       ? '<div class="stwrap">' + this.groupTable(iso, rows, false) + this.groupTable(iso, rows, true) + '</div>'
       : '<div class="stwrap dim">В этот день у ваших игроков нет игр.</div>';
     const note = iso >= a.today ? 'Статистика сезона, матч ещё не сыгран.' : 'Статистика за матч; «сезон» — если игрок в этот день ещё не играл.';
-    return `<tr class="dayrow"><td colspan="${a.week.days.length + 4}"><div class="dayhead"><b>${DayPanel.dayLong(iso)}</b> · игроков с играми: ${rows.length} ` +
+    return `<tr class="dayrow"><td colspan="${RosterTable.colCount(a.week.days)}"><div class="dayhead"><b>${DayPanel.dayLong(iso)}</b> · игроков с играми: ${rows.length} ` +
       `(${rows.length - goalies} Полевые / ${goalies} Вратари) <span class="dim">· ${note}</span> ` +
       `<button type="button" class="sx" data-a="closeday" data-date="${iso}">×</button></div>${body}</td></tr>`;
   }

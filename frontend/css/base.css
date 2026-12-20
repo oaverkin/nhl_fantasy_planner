@@ -1,6 +1,6 @@
 /* Light, calm look: warm off-white background, white cards, one teal accent; red only for problems */
 :root{
-  --bg:#fbfaf7; --side:#f2f0ea; --card:#fff; --ink:#1f1d1a; --mut:#7c776d; --line:#e8e4da; --line2:#f3f0ea;
+  --bg:#fbfaf7; --side:#f2f0ea; --card:#fff; --ink:#1f1d1a; --mut:#7c776d; --line:#e8e4da; --line2:#f3f0ea; --zebra:#f3f2ed;
   --acc:#0f766e; --acc-s:#e3f2ef; --acc-h:#0b5d57;
   --bad:#c2410c; --bad-s:#fdeee4; --good:#15803d; --good-s:#e6f4ea; --amb:#a16207; --amb-s:#fff3d6;
   --past:#efede7; --past-ink:#a8a294;

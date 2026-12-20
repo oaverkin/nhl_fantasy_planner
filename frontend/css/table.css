@@ -4,8 +4,21 @@ th{color:var(--mut);font-weight:500;font-size:12px;padding:9px 6px;border-bottom
 th small{display:block;color:var(--ink);font-size:13px;font-weight:600}
 th.past,th.past small{color:var(--past-ink)}
 td.name,th.name{text-align:left;padding-left:14px}
-td.name{min-width:250px;white-space:normal;font-weight:550}
-tbody tr:hover td{background:#fcfbf8}
+td.name{min-width:240px;white-space:normal;font-weight:550}
+/* every other player row is shaded, as on ESPN, so the rows don't run together (all tables) */
+tr.z td,table.fat tbody tr:nth-child(odd) td,table.sct tr.me td:not(.win){background:var(--zebra)}
+tbody tr:hover td{background:#fcfbf8}   /* the row under the cursor, as before */
+/* the roster: as wide as its content; season stats right after the name */
+#grid{width:auto}
+#grid th,#grid td{padding-left:4px;padding-right:4px}
+#grid td.name,#grid th.name{padding-left:14px;padding-right:12px}
+#grid th.st{font-size:11px}
+#grid td.st{font-size:12px;color:var(--ink);font-weight:400}
+#grid .s0{padding-left:10px}
+#grid th.dh,#grid td.g,#grid td.gx{min-width:46px}
+#grid td.past.st{color:var(--ink)}
+tr.sect.sh td{padding-top:14px}
+tr.sect.sh th{background:none;border-bottom:0;padding:14px 4px 4px;font-size:11px;color:var(--mut);font-weight:500;text-transform:none;letter-spacing:0}
 tr.sect td{background:none;color:var(--mut);padding:14px 14px 4px;font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.08em;font-weight:600;border-bottom:0}
 tbody tr.sect:hover td{background:none}
 /* a day with a game: a small "игра" pill instead of the bare 1 */
