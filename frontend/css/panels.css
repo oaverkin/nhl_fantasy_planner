@@ -21,7 +21,10 @@ table.fat tr.gone .pl{color:var(--mut)}
 table.fat .dl{padding-left:12px}
 table.fat .dw{text-align:left;padding-right:8px}
 table.fat .dw .dots{margin-left:0}
-table.fat button.add{padding:1px 9px}
+table.fat button.add{padding:1px 9px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+table.fat button.add:hover:not(:disabled){border-color:var(--acc);color:var(--acc);background:var(--card)}
+table.fat th.dl button,table.fat th.dl.on button{color:var(--mut)}   /* only the +N numbers are green */
+table.fat th.dl button:hover{color:var(--ink)}
 .dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:10px}
 .dots i{width:10px;height:6px;border-radius:2px;background:var(--past)}
 .dots i.on{background:var(--acc)}
