@@ -122,7 +122,7 @@ class FakeClient:
 
 class FakeBoard:
     def fetch(self, day):
-        return {'777': [2, 4, 1, 'OT']}
+        return {'777': [2, {'home': [4, 1], 'away': [1, 0], '0': [4, 1], '9': [1, 0]}, 'OT']}
 
 
 class FailingClient(FakeClient):
@@ -180,6 +180,19 @@ class BuilderTest(unittest.TestCase):
         self.assertNotIn('C D', d['ds'][today])               # no day stats: did not play
         g = d['gm']['9'][today]
         self.assertEqual(g, ['FA', 0, 777, 2, 1, 4, 'OT'])    # visiting DAL lost 1-4 in overtime
+
+    def test_game_side_comes_from_the_scoreboard(self):
+        # ESPN's fantasy schedule listed OTT at home, the scoreboard has OTT away winning 5-2: the scoreboard wins
+        sched = {'settings': {'proTeams': [{'id': 14, 'abbrev': 'OTT', 'proGamesByScoringPeriod': {'1': [
+            {'date': NOW_MS, 'id': 401, 'homeProTeamId': 14, 'awayProTeamId': 4}]}},
+            {'id': 4, 'abbrev': 'CHI', 'proGamesByScoringPeriod': {}}]}}
+
+        class Board:
+            def fetch(self, day):
+                return {'401': [2, {'home': [2, 1], 'away': [5, 0], '4': [2, 1], '14': [5, 0]}, '']}
+        today = datetime.now(tz=ET).date()
+        g = GameResults(Board()).build(sched, today, today, today)['14'][today.isoformat()]
+        self.assertEqual(g, ['CHI', 0, 401, 2, 5, 2, ''])
 
     def test_roster_for_today_period(self):
         # ESPN is still on period 63 while ET is already on 64: the roster is asked for today, or today's adds would be lost
