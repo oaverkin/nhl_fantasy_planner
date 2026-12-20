@@ -432,4 +432,17 @@ test('слияние: завтрашние ходы ESPN в отчёте', () =>
   assert.ok(report.has('Kadri: убран на ESPN, в составе до 20 декабря включительно'));
 });
 
+test('статы запланированного игрока другой команды есть после перезагрузки страницы', () => {
+  // после перезагрузки нет результатов поиска: статы приходят только с данными сервера (st)
+  const row = [32, 10, 17, 27, -4, 32, 11, 0, 0, 738, 1176, 1, 99, 34, 9, 0];
+  const payload = { roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, pt: { 3114802: 'Gilead Billy-Bumblers' }, st: { 'Adrian Kempe': row } };
+  const d = new LeagueData();
+  d.apply(payload);
+  assert.deepStrictEqual(d.searches, {});
+  const html = PlayerStatsView.html(d.stats, 'Adrian Kempe', 3);
+  assert.ok(html.includes('<table') && !html.includes('Статов нет'));
+  d.apply({ ...payload, st: {} });                                  // сервер статов не прислал — так было до исправления
+  assert.ok(PlayerStatsView.html(d.stats, 'Adrian Kempe', 3).includes('Статов нет'));
+});
+
 console.log('\nПройдено тестов: ' + passed);

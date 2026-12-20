@@ -252,7 +252,9 @@ class BuilderTest(unittest.TestCase):
                 return {'players': [
                     {'id': 21, 'status': 'FREEAGENT', 'onTeamId': 0, 'player': {
                         'fullName': 'Free Guy', 'defaultPositionId': 2, 'proTeamId': 9}},
-                    {'id': 22, 'status': 'ONTEAM', 'onTeamId': 3, 'player': {'fullName': 'Taken Guy'}},
+                    {'id': 22, 'status': 'ONTEAM', 'onTeamId': 3, 'player': {
+                        'fullName': 'Taken Guy', 'defaultPositionId': 3, 'proTeamId': 26,
+                        'stats': [{'id': '002027', 'stats': {'30': 32, '13': 10, '14': 17}}]}},
                     {'id': 23, 'status': 'ONTEAM', 'onTeamId': 8, 'player': {'fullName': 'My Guy'}}]}
 
             def teams(self):
@@ -264,6 +266,46 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([r[0] for r in d['pa']], ['Free Guy'])
         self.assertEqual(d['pa'][0][6], 21)
         self.assertEqual(d['pt'], {'22': 'Wolves'})                 # свой игрок не считается забранным
+        self.assertEqual(d['st']['Taken Guy'][:3], [32, 10, 17])    # статы игрока другой команды (обмен) тоже нужны
+
+    def test_every_shown_player_has_stats(self):
+        """Общее правило: у каждого игрока, которого может показать страница, есть статы, если ESPN их прислал.
+        Новый источник игроков без _put_stats уронит этот тест."""
+        def with_stats(resp):
+            # ко всем игрокам ответа ESPN добавляет сезонную статистику
+            if isinstance(resp, dict):
+                if 'fullName' in resp and not resp.get('stats'):
+                    resp['stats'] = [{'id': '002027', 'stats': {'30': 1, '0': 1}}]
+                for v in resp.values():
+                    with_stats(v)
+            elif isinstance(resp, list):
+                for v in resp:
+                    with_stats(v)
+            return resp
+
+        class Client(FakeClient):
+            def team_roster(self, scoring_period=None):
+                resp = super().team_roster(scoring_period)
+                if scoring_period == 65:     # завтра приходит новый игрок
+                    resp['teams'][1]['roster']['entries'].append({'lineupSlotId': 7, 'playerId': 5, 'playerPoolEntry': {
+                        'player': {'fullName': 'Tomorrow Guy', 'defaultPositionId': 2, 'proTeamId': 4}}})
+                return with_stats(resp)
+
+            def free_agents(self, slots, limit, statuses=('FREEAGENT', 'WAIVERS')):
+                return with_stats(super().free_agents(slots, limit, statuses))
+
+            def players_by_ids(self, ids):
+                pool = {99: {'id': 99, 'player': {'fullName': 'Dropped Guy', 'defaultPositionId': 3, 'proTeamId': 29}},
+                        21: {'id': 21, 'status': 'FREEAGENT', 'onTeamId': 0, 'player': {
+                            'fullName': 'Free Guy', 'defaultPositionId': 2, 'proTeamId': 9}},
+                        22: {'id': 22, 'status': 'ONTEAM', 'onTeamId': 3, 'player': {
+                            'fullName': 'Taken Guy', 'defaultPositionId': 3, 'proTeamId': 26}}}
+                return with_stats({'players': [pool[i] for i in ids if i in pool]})
+
+        d = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard())).build(want_ids=[21, 22])
+        shown = {r[0] for r in d['roster'] + d['sk'] + d['g'] + d['pa'] + d['dr']} | {'Taken Guy'}
+        self.assertEqual(shown, {'A B', 'C D', 'Tomorrow Guy', 'E F', 'Low Owned', 'Free Guy', 'Dropped Guy', 'Taken Guy'})
+        self.assertEqual(sorted(n for n in shown if n not in d['st']), [])
 
     def test_no_planned_players_no_extra_requests(self):
         d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()

@@ -184,6 +184,8 @@ class PlannerDataBuilder:
                 free.append(self._agent_row(e, stats))
             elif e.get('onTeamId') and e['onTeamId'] != self.s.team_id:
                 taken[str(e.get('id'))] = e['onTeamId']
+                # игрок другой команды остаётся в плане (обмен): без статов страница показала бы «Статов нет»
+                self._put_stats(stats, e.get('player') or {})
         if taken:
             taken = {k: self._team_label(v) for k, v in taken.items()}
         return free, taken
