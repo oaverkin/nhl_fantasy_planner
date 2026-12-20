@@ -200,7 +200,8 @@ class App {
     this.live = true;
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Файл планов недоступен: ' + e.message, true); }
     this.render();
-    this.liveSync(false);
+    // on page load the server may hand back data another tab got less than 5 minutes ago (auto = reuse allowed)
+    this.liveSync(true);
     setInterval(() => this.autoSync(), AUTO_SYNC_CHECK_MS);
     document.addEventListener('visibilitychange', () => this.autoSync());
     this.planSync.watch();
