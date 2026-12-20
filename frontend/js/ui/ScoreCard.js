@@ -29,12 +29,18 @@ class ScoreCard {
 
   tableHtml(s) {
     const sk = MATCHUP_SKATER_LABELS, gl = MATCHUP_GOALIE_LABELS, all = sk.concat(gl);
-    const head = `<tr><th></th><th colspan="${sk.length}" class="grp">Полевые</th><th colspan="${gl.length}" class="grp gk">Вратари</th></tr>` +
-      '<tr><th></th>' + all.map((l, i) => `<th class="${i === sk.length ? 'gk' : ''}">${l}</th>`).join('') + '</tr>';
-    const row = (side, who) => `<tr class="${who}"><td class="tn">${Html.text(side.name)}</td>` + all.map((l, i) => {
+    const head = `<tr><th></th><th></th><th colspan="${sk.length}" class="grp">Полевые</th><th colspan="${gl.length}" class="grp gk">Вратари</th></tr>` +
+      '<tr><th></th><th class="wl">Счёт</th>' + all.map((l, i) => `<th class="${i === sk.length ? 'gk' : ''}">${l}</th>`).join('') + '</tr>';
+    // as on ESPN: the team with its season record and standing, then the overall score of the matchup
+    const row = (side, who) => {
+      const rec = MatchupScore.recordText(side);
+      return `<tr class="${who}"><td class="tn">${Html.text(side.name)}${rec ? `<small>(${rec})</small>` : ''}</td>` +
+        `<td class="wl">${MatchupScore.wltText(side.wlt)}</td>` + cells(side, who) + '</tr>';
+    };
+    const cells = (side, who) => all.map((l, i) => {
       const cls = [i === sk.length ? 'gk' : '', MatchupScore.won(s, who, i) ? 'win' : ''].filter(Boolean).join(' ');
       return `<td class="${cls}">${MatchupScore.format(l, side.vals[i])}</td>`;
-    }).join('') + '</tr>';
-    return head + row(s.op, 'op') + row(s.me, 'me');
+    }).join('');
+    return head + row(s.me, 'me') + row(s.op, 'op');
   }
 }

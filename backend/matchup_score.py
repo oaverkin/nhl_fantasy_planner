@@ -29,7 +29,7 @@ class MatchupScore:
                 continue
             if ids[0] != self.s.team_id:
                 sides.reverse()
-            mine, theirs = (x.get('cumulativeScore') or {} for x in sides)
+            mine, theirs = (self._score(x) for x in sides)
             if not mine.get('scoreByStat'):
                 continue
             out[str(mp)] = {
@@ -39,6 +39,13 @@ class MatchupScore:
                 'r': [RESULT.get(((mine['scoreByStat'].get(str(k)) or {}).get('result'))) for k in CATEGORY_IDS],
             }
         return {'m': out, 'rec': self._records(schedule.get('teams', []))} if out else {}
+
+    @staticmethod
+    def _score(side):
+        """The live score, as the ESPN site shows it: with today's games, finished and in progress.
+        cumulativeScore counts finished days only; the live one comes in the same answer."""
+        live = side.get('cumulativeScoreLive') or {}
+        return live if live.get('scoreByStat') else (side.get('cumulativeScore') or {})
 
     @staticmethod
     def _values(score):

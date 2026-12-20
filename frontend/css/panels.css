@@ -58,4 +58,7 @@ table.sct th.grp{color:var(--ink);font-weight:600}
 table.sct .gk{border-left:1px solid var(--line)}
 table.sct td.tn{text-align:left;font-weight:600}
 table.sct tr.me td.tn{color:var(--acc)}
+table.sct td.tn small{display:block;font-weight:400;font-size:11.5px;color:var(--mut)}
+table.sct .wl{border-right:1px solid var(--line);padding-right:14px;white-space:nowrap}
+table.sct td.wl{font-size:17px;font-weight:700;color:var(--ink)}
 table.sct td.win{background:var(--good-s);color:var(--good);font-weight:700}

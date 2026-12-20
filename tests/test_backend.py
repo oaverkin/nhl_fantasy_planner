@@ -525,6 +525,19 @@ class MatchupScoreTest(unittest.TestCase):
         self.assertEqual(MatchupScore(Settings()).build(None, {}), {})
         self.assertEqual(MatchupScore(Settings()).build(10, {}), {})   # the schedule did not come
 
+    def test_live_score_wins_over_finished_days(self):
+        # in a game day ESPN's cumulativeScore lags behind the site: the live one has today's games
+        sb = lambda v, r: {'scoreByStat': {'6': {'score': v, 'result': r}}}
+        side = lambda tid, done, live: {'teamId': tid, 'cumulativeScore': {'wins': done[0], 'losses': done[1], 'ties': done[2], **sb(99.0, 'LOSS')},
+                                         'cumulativeScoreLive': {'wins': live[0], 'losses': live[1], 'ties': live[2], **sb(126.0, 'WIN')}}
+        answer = {'schedule': [{'matchupPeriodId': 12, 'home': side(12, (8, 8, 4), (8, 9, 3)), 'away': side(8, (8, 8, 4), (9, 8, 3))}]}
+        m = MatchupScore(Settings()).build(12, answer)['m']['12']
+        self.assertEqual(m['w'], [[9, 8, 3], [8, 9, 3]])
+        self.assertEqual((m['v'][0][16], m['r'][16]), (126.0, 1))    # SV
+        # without the live score the finished days are used
+        del answer['schedule'][0]['home']['cumulativeScoreLive'], answer['schedule'][0]['away']['cumulativeScoreLive']
+        self.assertEqual(MatchupScore(Settings()).build(12, answer)['m']['12']['w'], [[8, 8, 4], [8, 8, 4]])
+
     def test_one_matchups_request_per_build(self):
         class Client(FakeClient):
             calls = 0
