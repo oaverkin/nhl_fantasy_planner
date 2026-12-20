@@ -101,6 +101,17 @@ class App {
     return this.compare.days(cur ? this.week : new Week(start, this.calendar), cur ? this.plan : this.planFor(start));
   }
 
+  /** Who sat on the bench with a game on past days of the week: { iso: [names] }, from ESPN box scores. */
+  benchNames() {
+    const out = {};
+    (this.compareFor(this.week.start) || []).forEach(x => {
+      if (!x.past) return;
+      const names = x.me.names.filter(n => n.name).map(n => n.name);
+      if (names.length) out[x.iso] = names;
+    });
+    return out;
+  }
+
   _pickWeeks() { this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, this.data.dataEnd, WEEKS_PAST); }
 
   defaultWeekStart() {
@@ -216,7 +227,7 @@ class App {
     this.weekTabs.render();
     this.scoreCard.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
-    this.tiles.render(summary);
+    this.tiles.render(summary, this.benchNames());
     this.warnings.render(summary, this.data.roster.length === 0);
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);
