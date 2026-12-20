@@ -4,7 +4,7 @@
 
 ## В работе
 
-- **Перенос на Cloudflare Workers**, чтобы приложение работало в облаке на `nhl.averinteractive.com` для всех участников лиги. План и решения ниже, в разделе «Перенос на Cloudflare». Шаги 1, 2 и 4 сделаны: Worker `nhl-fantasy-planner` работает, весь `/api/*` на JS, планы и избранное в D1. Подключён Workers Paid. Дальше: проверить планы, поиск и карточку на `nhl.averinteractive.com` после выкладки; шаг 5 (пользователи через Access, выбор лиги и команды), слоты и календарь из `mSettings`.
+- **Перенос на Cloudflare Workers**, чтобы приложение работало в облаке на `nhl.averinteractive.com` для всех участников лиги. План и решения ниже, в разделе «Перенос на Cloudflare». Шаги 1, 2 и 4 сделаны: Worker `nhl-fantasy-planner` работает, весь `/api/*` на JS, планы и избранное в D1, на живом сайте проверено. Подключён Workers Paid. Access из шага 6 включён заранее (только для владельца, см. «Что есть на Cloudflare»), чтобы сайт не стоял открытым. Дальше: шаг 5 (почта из Access с проверкой подписи, выбор команды, перенос планов `owner` на почту владельца), потом слоты и календарь из `mSettings` и вторая лига.
 
 ## Дальше
 
@@ -25,7 +25,11 @@
 ### Что есть на Cloudflare у владельца
 
 - Домен `averinteractive.com`, Worker `averinteractive-site` (репозиторий `oaverkin/averinteractive-site`) — основной сайт, его не трогаем.
-- Адрес Workers для тестов: `averkinoa.workers.dev`. План бесплатный, Zero Trust (Access) не настроен.
+- Адрес Workers для тестов: `averkinoa.workers.dev`. План Workers Paid.
+- **Zero Trust Free** включён 20.12. Команда (team domain) `nameless-violet-629e.cloudflareaccess.com`.
+- **Access-приложение** на `nhl.averinteractive.com`: сессия 1 месяц, правило Allow по списку почт (пока только владелец), вход только по коду на почту (One-time PIN), instant authentication включена. **AUD tag:** `6980edf8853942416fa937bc8e781681d695b9ccee7ad461ac8da9fd5f12ca85` (не секрет; нужен Worker для проверки заголовка `Cf-Access-Jwt-Assertion`, ключи берутся с `https://nameless-violet-629e.cloudflareaccess.com/cdn-cgi/access/certs`).
+- Адрес `nhl-fantasy-planner.averkinoa.workers.dev` отключён (Domains → Worker URL → Production), чтобы Access нельзя было обойти. Превью PR (`*-nhl-fantasy-planner.averkinoa.workers.dev`) открыты: базы планов у них нет, данные лиги на ESPN публичные. Закрыть их можно кнопкой «Enable Access» там же.
+- Участник добавляется так: Zero Trust → Access controls → Policies (или приложение → Policies) → правило Allow → Include → Emails → добавить почту.
 - Пробный Worker `espn-check` после проверки удаляется вместе с секретами.
 
 ### Решения
@@ -55,11 +59,13 @@
 3. Перенос тестов бэкенда на JS.
 4. Планы и избранное в D1 (`/api/plans`), поиск `/api/search`, карточка `/api/player`. Сделано: база `nhl-fantasy-planner` создаётся при выкладке (`wrangler deploy`), таблица `plans` (по строке на пользователя, пока один `owner`) при первом запросе. У превью PR базы нет: `wrangler preview` не создаёт её сам и требует `database_id`, поэтому в превью планы не сохраняются.
 5. Пользователи: почта из Access, выбор лиги и команды, данные по пользователю и кэш по лиге.
-6. Access на `nhl.averinteractive.com`, доводка, документация (README в обе части).
+6. Access на `nhl.averinteractive.com`, доводка, документация (README в обе части). Access настроен 20.12 (см. выше); остались доводка и README.
 
 ## Сделано
 
 ### Декабрь 2026
+
+- **20.12** Настроен Cloudflare Access на `nhl.averinteractive.com`: вход по коду на почту, пока только владелец; адрес workers.dev отключён. Данные для шага 5 (team domain, AUD) записаны в «Что есть на Cloudflare».
 
 - **20.12, #30** В плане снова видны кнопки «Отменить» / «Убрать» / «IR». После редизайна (#20) они появлялись только при наведении, а на широкой неделе их столбец обрезался краем карточки. Теперь кнопки видны всегда, а их столбец прилипает к правому краю таблицы.
 
