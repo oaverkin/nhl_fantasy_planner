@@ -7,7 +7,6 @@ td.name,th.name{text-align:left;padding-left:14px}
 td.name{min-width:240px;white-space:normal;font-weight:550}
 /* every other player row is shaded, as on ESPN, so the rows don't run together (all tables) */
 tr.z td,table.fat tbody tr:nth-child(odd) td,table.sct tr.me td:not(.win){background:var(--zebra)}
-tbody tr:hover td{background:#fcfbf8}   /* the row under the cursor, as before */
 /* the stat column under the cursor; !important to win over the row shading and the sorted column */
 th.hc,td.hc{background:#e1eeeb!important}
 th.hc,th.hc button{color:var(--acc)}
@@ -24,7 +23,6 @@ th.hc,th.hc button{color:var(--acc)}
 tr.sect.sh td{padding-top:14px}
 tr.sect.sh th{background:none;border-bottom:0;padding:14px 4px 4px;font-size:11px;color:var(--mut);font-weight:500;text-transform:none;letter-spacing:0}
 tr.sect td{background:none;color:var(--mut);padding:14px 14px 4px;font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.08em;font-weight:600;border-bottom:0}
-tbody tr.sect:hover td{background:none}
 /* a day with a game: a small "игра" pill instead of the bare 1 */
 td.g,td.gx{font-size:0}
 td.g::before,td.gx::before{content:"игра";display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px}
