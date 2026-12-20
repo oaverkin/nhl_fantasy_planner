@@ -29,6 +29,7 @@ python3 run.py
 ```bash
 python3 -W ignore -m unittest discover tests   # бэкенд: сервер, сборка данных, планы, игровые периоды
 node tests/test_domain.js                       # фронтенд: слоты, лимит добавлений, итоги дня, слияние планов
+node tests/test_worker.mjs                      # облачный сервер (Cloudflare Worker, в работе)
 ```
 
 Оба набора не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
@@ -39,6 +40,8 @@ node tests/test_domain.js                       # фронтенд: слоты, 
 ```
 nhl_fantasy_planner/
 ├── run.py                       точка входа
+├── wrangler.jsonc               настройки облачной версии (Cloudflare Worker `nhl-fantasy`)
+├── worker/src/index.js          облачный сервер на JS: пока только /api/ping, остальное переносится по шагам
 ├── backend/                     серверная часть (Python, только стандартная библиотека)
 │   ├── settings.py              Settings (лига, команда, порт), константы, часовой пояс ET
 │   ├── config_store.py          ConfigStore: чтение и запись ключей и настроек espn_config.json
@@ -219,6 +222,7 @@ From the project root:
 ```bash
 python3 -W ignore -m unittest discover tests   # backend: server, data building, plans, scoring periods
 node tests/test_domain.js                       # frontend: slots, acquisition limit, day totals, plan merging
+node tests/test_worker.mjs                      # cloud server (Cloudflare Worker, work in progress)
 ```
 
 Neither suite touches the network or needs ESPN keys. A passing run ends with `OK` (Python) and
@@ -229,6 +233,8 @@ Neither suite touches the network or needs ESPN keys. A passing run ends with `O
 ```
 nhl_fantasy_planner/
 ├── run.py                       entry point
+├── wrangler.jsonc               cloud version settings (Cloudflare Worker `nhl-fantasy`)
+├── worker/src/index.js          cloud server in JS: only /api/ping so far, the rest is being ported step by step
 ├── backend/                     server side (Python, standard library only)
 │   ├── settings.py              Settings (league, team, port), constants, ET time zone
 │   ├── config_store.py          ConfigStore: reads and writes the keys and settings in espn_config.json

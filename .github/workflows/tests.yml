@@ -28,3 +28,5 @@ jobs:
           node-version: '22'
       - name: Run domain tests
         run: node tests/test_domain.js
+      - name: Run worker tests
+        run: node tests/test_worker.mjs
