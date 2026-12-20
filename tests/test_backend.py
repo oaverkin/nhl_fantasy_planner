@@ -325,6 +325,28 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(PlannerDataBuilder(Settings(), Broken(), GameResults(FakeBoard())).build()['acq'],
                          {'cur': 10, 'used': {'10': 4}})          # настройки не пришли: данные всё равно собираются
 
+    def test_league_settings_not_reread_on_auto_refresh(self):
+        class Client(FakeClient):
+            calls = 0
+
+            def league_settings(self):
+                Client.calls += 1
+                return super().league_settings()
+
+        b = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard()))
+        self.assertEqual(b.build(auto=True)['acq']['pp'], 1)      # первый раз читаются и при автообновлении
+        self.assertEqual(b.build(auto=True)['acq']['rate'], 0.7142857142857143)
+        self.assertEqual(Client.calls, 1)
+        b.build()                                                  # кнопка «Обновить» перечитывает
+        self.assertEqual(Client.calls, 2)
+
+        class Broken(Client):
+            def league_settings(self):
+                raise EspnError('нет связи')
+
+        b.client = Broken()
+        self.assertEqual(b.build()['acq']['pp'], 1)                # сбой: остаётся прежнее правило
+
     def test_unknown_team(self):
         s = Settings(team_id=99)
         with self.assertRaises(EspnError):
@@ -393,6 +415,27 @@ class MatchupScoreTest(unittest.TestCase):
         self.assertIsNone(m['v'][1][9])
         self.assertEqual(sc['rec'], {'8': ['Me', 7, 3, 0, 2], '7': ['Wash Eagles', 7, 2, 1, 0]})
         self.assertEqual(MatchupScore(Settings(), client).build(None), {})
+
+    def test_finished_matchup_asked_once(self):
+        class Client(FakeClient):
+            def matchup_scores(self, periods):
+                resp = super().matchup_scores(periods)
+                for m in resp['schedule']:
+                    if m['matchupPeriodId'] == 9:     # у прошлого матча тоже есть итог по категориям
+                        m['home']['cumulativeScore'] = {'wins': 11, 'losses': 8, 'ties': 1, 'scoreByStat': {'13': {'score': 9.0, 'result': 'WIN'}}}
+                        m['away']['cumulativeScore'] = {'wins': 8, 'losses': 11, 'ties': 1, 'scoreByStat': {'13': {'score': 4.0, 'result': 'LOSS'}}}
+                resp['schedule'] = [m for m in resp['schedule'] if m['matchupPeriodId'] in periods]
+                return resp
+
+        client, finished = Client(), {}
+        first = MatchupScore(Settings(), client, finished).build(10)
+        self.assertEqual(client.score_periods, [9, 10])
+        second = MatchupScore(Settings(), client, finished).build(10)
+        self.assertEqual(client.score_periods, [10])              # закончившийся матч взят из памяти
+        self.assertEqual(second, first)
+        self.assertEqual(second['m']['9']['w'], [[11, 8, 1], [8, 11, 1]])
+        MatchupScore(Settings(), client, finished).build(12)      # прошло две недели: старый итог не нужен
+        self.assertNotIn('9', finished)
 
     def test_payload_has_score(self):
         d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
@@ -516,6 +559,7 @@ class ServerTest(unittest.TestCase):
         self.assertIn('roster', json.load(get('/api/data')))
         self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])
         self.assertIn('hs', json.load(get('/api/data?from=bad')))
+        self.assertIn('acq', json.load(get('/api/data?auto=1')))            # автообновление страницы
         self.assertEqual(len(json.load(get('/api/search?q=st%20a'))['p']), 2)
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             get('/api/search?q=ab')                                    # слишком коротко: ESPN не спрашиваем

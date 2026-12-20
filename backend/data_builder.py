@@ -22,14 +22,17 @@ class PlannerDataBuilder:
         self.packer = StatsPacker(settings.season)
         self.game_results = game_results or GameResults()
         self.past = {}        # боксскоры и транзакции завершённых дней: не меняются, повторно не запрашиваем
+        self.scores = {}      # счёт закончившихся матчей: не меняется, повторно не запрашиваем
+        self.acq_rule = None  # правило лимита добавлений из настроек лиги: перечитывается не при автообновлении
 
     # насколько раньше текущего понедельника можно просить историю: прошлый матч длиной до 14 дней
     MAX_HISTORY_DAYS = 21
 
-    def build(self, want_ids=(), hist_start=None):
+    def build(self, want_ids=(), hist_start=None, auto=False):
         """want_ids: id игроков, запланированных к добавлению; для них проверяется, свободны ли они ещё.
         hist_start: с какой даты нужна история (статистика по дням, расстановки, сбросы, счёт матчей),
-        обычно начало прошлого матча; по умолчанию с понедельника текущей недели."""
+        обычно начало прошлого матча; по умолчанию с понедельника текущей недели.
+        auto: автообновление страницы — настройки лиги берутся из памяти, если уже читались."""
         today = datetime.now(tz=ET).date()
         start = today - timedelta(days=today.weekday())       # неделя начинается с понедельника по ET
         end = start + timedelta(days=FORECAST_DAYS - 1)
@@ -60,12 +63,15 @@ class PlannerDataBuilder:
         data['dr'] = self._safely(lambda: history.drops(latest, hs, today, self._roster_ids(roster_resp), stats), [])
         data['ds'] = self._safely(lambda: history.day_stats(latest, hs, today), {})
         data['gm'] = self._safely(lambda: self.game_results.build(schedule, hs, end, today), {})
-        # лимит добавлений проверяется при каждом обновлении: лига может поменять его в настройках
-        data['acq'].update(self._safely(self._acquisition_rule, {}))
+        # правило лимита добавлений перечитывается при запуске сервера и по кнопке «Обновить»;
+        # при неудаче остаётся прежнее. Сам лимит недели страница считает по свежему расписанию.
+        if not auto or self.acq_rule is None:
+            self.acq_rule = self._safely(self._acquisition_rule, None) or self.acq_rule
+        data['acq'].update(self.acq_rule or {})
         cur = data['acq']['cur']
         data['op'] = self._safely(lambda: Opponents(self.s, self.client).build(
             cur, lambda ids: history.lineups(latest, hs, today, ids)), {})
-        data['sc'] = self._safely(lambda: MatchupScore(self.s, self.client).build(cur), {})
+        data['sc'] = self._safely(lambda: MatchupScore(self.s, self.client, self.scores).build(cur), {})
         data['pa'], data['pt'] = self._safely(lambda: self._planned(want_ids, data, stats), ([], {}))
         return data
 
