@@ -211,7 +211,7 @@ class App {
   async detectLive() {
     if (!(await this.liveApi.isAvailable())) return;
     this.live = true;
-    try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Файл планов недоступен: ' + e.message, true); }
+    try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
     this.render();
     // on page load the server may hand back data another tab got less than 5 minutes ago (auto = reuse allowed)
     this.liveSync(true);

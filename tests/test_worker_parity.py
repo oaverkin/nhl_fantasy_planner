@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from backend.data_builder import PlannerDataBuilder
 from backend.game_results import GameResults
 from backend.settings import ET, Settings
-from tests.test_backend import NOW_MS, FakeBoard, FakeClient
+from tests.test_backend import NOW_MS, CardClient, FakeBoard, FakeClient, card_schedule
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NODE = shutil.which('node')
@@ -86,6 +86,25 @@ class LiveScore(Planned):
         return m
 
 
+class Card(CardClient):
+    """The player card's schedule: games of his team before, today and after, one with his old team."""
+
+    def pro_schedule(self):
+        today = datetime.now(tz=ET).date()
+        return card_schedule(int(datetime(today.year, today.month, today.day, 12, tzinfo=ET).timestamp() * 1000))
+
+
+class GoalieCard(Card):
+    def player_card(self, player_id, scoring_period=None):
+        return {'players': [{'id': player_id, 'status': 'WAIVERS', 'player': {
+            'id': player_id, 'fullName': 'Brandon Bussi', 'jersey': '', 'defaultPositionId': 5, 'proTeamId': 9,
+            'injuryStatus': 'DAY_TO_DAY', 'ownership': {'percentOwned': 0.25, 'percentChange': -0.35}, 'stats': [
+                {'id': '002027', 'stats': {'0': 14, '1': 9, '4': 31, '6': 310, '7': 1, '8': 47640, '10': 2.345, '11': 0.90625}},
+                {'id': '012027', 'stats': {}},
+                {'id': '051', 'externalId': '1', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 5,
+                 'stats': {'0': 1, '1': 0, '4': 1, '6': 27, '8': 3480, '10': 1.03, '11': 0.964}}]}}]}
+
+
 @unittest.skipIf(NODE is None, 'Node.js is not installed')
 class WorkerParityTest(unittest.TestCase):
     def scenario(self, client_cls, runs):
@@ -95,10 +114,15 @@ class WorkerParityTest(unittest.TestCase):
         builder = PlannerDataBuilder(Settings(), client, GameResults(board))
         data = None
         for r in runs:
-            hist = datetime.strptime(r['from'], '%Y-%m-%d').date() if r['from'] else None
-            data = builder.build(want_ids=r['want'], hist_start=hist, auto=r['auto'])
+            if 'search' in r:
+                data = builder.search(r['search'])
+            elif 'card' in r:
+                data = builder.player_card(r['card'])
+            else:
+                hist = datetime.strptime(r['from'], '%Y-%m-%d').date() if r['from'] else None
+                data = builder.build(want_ids=r['want'], hist_start=hist, auto=r['auto'])
         data = _plain(data)
-        data.pop('ts')
+        data.pop('ts', None)
         return {'answers': answers, 'runs': runs}, data
 
     def test_same_payload_as_python(self):
@@ -109,6 +133,10 @@ class WorkerParityTest(unittest.TestCase):
             (FakeClient, [{'want': [], 'from': None, 'auto': False}]),
             (Planned, [{'want': [700, 701, 600, 12345], 'from': prev, 'auto': False}]),
             (LiveScore, [{'want': [700], 'from': prev, 'auto': False}, {'want': [700], 'from': prev, 'auto': True}]),
+            (FakeClient, [{'search': 'sta'}]),
+            (Card, [{'card': 4233875}]),
+            (Card, [{'want': [], 'from': None, 'auto': False}, {'card': 4233875}, {'card': 4233875}]),
+            (GoalieCard, [{'card': 8}]),
         ]
         scenarios, expected = [], []
         for cls, runs in cases:

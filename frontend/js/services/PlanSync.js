@@ -1,5 +1,6 @@
 // Plans in espn_plans.json next to the program (works when the page is opened through the local server).
 // The file can live in OneDrive: then the plans are the same on every computer.
+// The cloud version keeps them in its database; its /api/plans answers file: null.
 class PlanSync {
   constructor(app) {
     this.app = app;
@@ -7,11 +8,16 @@ class PlanSync {
     this.mtime = 0;          // file modification time as of the last read or write
     this.last = '';          // the last written version of the plans
     this.timer = null;
+    this.where = PlanSync.FILE;   // where the plans live, for the messages
   }
+
+  static FILE = { in: 'в espn_plans.json', to: 'в файл' };
+  static CLOUD = { in: 'в облаке', to: 'в облако' };
 
   /** Reads the file. Without initial takes it only if it is newer than our version. Returns true if the plans were replaced. */
   async load(initial) {
     const j = await this.app.liveApi.fetchPlans();
+    this.where = j.file === null ? PlanSync.CLOUD : PlanSync.FILE;
     if (!initial && !(j.mt > this.mtime)) return false;
     if (j.plans && Object.keys(j.plans).length) {
       this.app.replacePlans(PlanRepository.fromRaw(j.plans));
@@ -20,7 +26,7 @@ class PlanSync {
       this.mtime = j.mt || 0;
     }
     this.ready = true;
-    this.app.syncPanel.showPlansInfo('Планы хранятся в espn_plans.json');
+    this.app.syncPanel.showPlansInfo('Планы хранятся ' + this.where.in);
     return true;
   }
 
@@ -35,9 +41,9 @@ class PlanSync {
         const j = await this.app.liveApi.savePlans(body);
         this.mtime = j.mt || this.mtime;
         this.last = body;
-        this.app.syncPanel.showPlansInfo('Планы сохранены в espn_plans.json');
+        this.app.syncPanel.showPlansInfo('Планы сохранены ' + this.where.in);
       } catch (e) {
-        this.app.syncPanel.showPlansInfo('Планы не сохранились в файл: ' + e.message, true);
+        this.app.syncPanel.showPlansInfo('Планы не сохранились ' + this.where.to + ': ' + e.message, true);
       }
     }, 400);
   }
