@@ -19,7 +19,7 @@ class PlanMerger {
       const old = prevPlans[w];
       if (!old || !old.players) continue;
       if (today && calendar.isPast(w, today)) { plans[w] = old; continue; }
-      const next = WeekPlan.fresh(data.roster, w, data.dropsFor(w, calendar.end(w)));
+      const next = WeekPlan.fresh(data.roster, w, data.dropsFor(w, calendar.end(w)), calendar.end(w));
       old.players.forEach(p => {
         if (p.added) {
           PlanMerger._carryAdded(p, next, data, nowRoster, plannedAdds, report);
@@ -34,6 +34,8 @@ class PlanMerger {
 
     prevRoster.forEach(r => { if (!nowRoster.has(r.name)) report.add(r.name + ': больше не в вашем составе'); });
     data.roster.forEach(r => { if (!oldNames.has(r.name) && !plannedAdds.has(r.name)) report.add(r.name + ': появился в вашем составе'); });
+    const wasOut = new Set(prevRoster.filter(r => r.out).map(r => r.name));
+    data.roster.forEach(r => { if (r.out && !wasOut.has(r.name)) report.add(r.name + ': убран на ESPN, в составе до ' + DateUtil.formatDay(DateUtil.addDays(r.out, -1)) + ' включительно'); });
     return { plans, report };
   }
 

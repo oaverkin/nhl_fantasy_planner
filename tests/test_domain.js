@@ -381,4 +381,55 @@ test('избранное в файле планов не превращаетс�
   assert.deepStrictEqual(Object.keys(plans), ['2026-12-14']);
 });
 
+test('ходы, которые ESPN проведёт завтра: следующая неделя по новому составу, текущая без изменений', () => {
+  const roster = [
+    { name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
+    { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },        // сброшен сегодня, уходит завтра
+    { name: 'Nichushkin', pos: 3, team: 1, ir: false, acq: '2026-12-21', out: '' },   // добавлен сегодня, приходит завтра
+  ];
+  const names = plan => plan.players.map(p => p.name);
+  const cur = WeekPlan.fresh(roster, '2026-12-14', [], '2026-12-20');
+  assert.deepStrictEqual(names(cur), ['Stay', 'Kadri']);                 // в текущей неделе Kadri играет до конца
+  assert.ok(!cur.players[1].dropped);
+  const next = WeekPlan.fresh(roster, '2026-12-21', [], '2026-12-27');
+  assert.deepStrictEqual(names(next), ['Stay', 'Nichushkin']);
+  assert.strictEqual(next.players[1].from, undefined);                   // со первого дня недели
+  // посреди недели: уходящий — «призрак» до завтра, пришедший — с завтра
+  const mid = WeekPlan.fresh(roster.map(r => ({ ...r, out: r.out && '2026-12-17', acq: r.acq && '2026-12-17' })), '2026-12-14', [], '2026-12-20');
+  assert.deepStrictEqual(mid.players.map(p => [p.name, !!p.dropped, p.dropFrom, p.from, !!p.locked]),
+    [['Stay', false, undefined, undefined, false], ['Kadri', true, '2026-12-17', undefined, true], ['Nichushkin', false, undefined, '2026-12-17', false]]);
+});
+
+test('сохранённый план следующей недели подхватывает завтрашние ходы ESPN', () => {
+  const roster = [
+    { name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
+    { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
+    { name: 'Nichushkin', pos: 3, team: 1, ir: false, acq: '2026-12-21', out: '' },
+  ];
+  const saved = new WeekPlan([
+    { name: 'Stay', pos: 2, team: 1, ir: false, added: false, dropped: false },
+    { name: 'Kadri', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-21' },   // был в плане
+    { name: 'Kempe', pos: 3, team: 1, ir: false, added: true, dropped: false, from: '2026-12-21' },
+  ]);
+  saved.carryFrom([], roster, '2026-12-21', '2026-12-27');
+  assert.deepStrictEqual(saved.players.map(p => p.name), ['Stay', 'Kempe', 'Nichushkin']);
+});
+
+test('LeagueData: дата ухода из строки состава', () => {
+  const d = new LeagueData();
+  d.apply({ roster: [['A', 1, 1, 0, '', '2026-12-21'], ['B', 1, 1, 0, '2026-12-21']], sk: [], g: [], start: '2026-12-14', teams: {} });
+  assert.deepStrictEqual(d.roster.map(r => [r.name, r.acq, r.out]), [['A', '', '2026-12-21'], ['B', '2026-12-21', '']]);
+});
+
+test('слияние: завтрашние ходы ESPN в отчёте', () => {
+  const d = mkData({ 1: ['AAA', dates] });
+  d.roster = [{ name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
+    { name: 'Nichushkin', pos: 3, team: 1, ir: false, acq: '2026-12-21', out: '' }];
+  const prev = [{ name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '' }];
+  const { plans, report } = PlanMerger.merge({ '2026-12-21': WeekPlan.fresh(prev, '2026-12-21') }, prev, d, cal, '2026-12-20');
+  assert.deepStrictEqual(plans['2026-12-21'].players.map(p => p.name), ['Nichushkin']);
+  assert.ok(report.has('Nichushkin: появился в вашем составе'));
+  assert.ok(report.has('Kadri: убран на ESPN, в составе до 20 декабря включительно'));
+});
+
 console.log('\nПройдено тестов: ' + passed);
