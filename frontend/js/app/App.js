@@ -27,6 +27,7 @@ class App {
     this.scoreCard = new ScoreCard(this);
     this.agents = new FreeAgentList(this);
     this.syncPanel = new SyncPanel(this);
+    this.nav = new SectionNav();
 
     this.weeks = [];
     this.rosterShown = [];
@@ -209,7 +210,7 @@ class App {
 
   // --- rendering ---
   render() {
-    Html.byId('title').textContent = this.week.title;
+    Html.byId('title').textContent = 'Неделя ' + this.week.rangeLabel;
     Html.byId('teamName').textContent = this.data.teamName;
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
     this.weekTabs.render();
@@ -220,6 +221,8 @@ class App {
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);
     this.agentsShown = this.agents.render();
+    this.agents.renderTop();
+    this.nav.render();
     this.statsToggle.updateAllButtons(this.rosterShown, this.agentsShown);
     this.save();
   }

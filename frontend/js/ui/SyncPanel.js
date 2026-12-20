@@ -1,4 +1,5 @@
 // ESPN sync block: the button, captions and the change report.
+const REPORT_OPEN_MAX = 5;   // reports up to this many lines are shown unfolded
 class SyncPanel {
   constructor(app) { this.app = app; }
 
@@ -43,7 +44,9 @@ class SyncPanel {
     const box = Html.byId('syncReport');
     if (report.size || !auto) {
       box.style.display = report.size ? 'block' : 'none';
-      box.innerHTML = report.size ? '<b>Изменения на ESPN с прошлого обновления</b><br>' + [...report].join('<br>') : '';
+      // a long report is folded into one line, a short one stays open
+      box.innerHTML = report.size ? `<details${report.size <= REPORT_OPEN_MAX ? ' open' : ''}><summary><b>Изменения на ESPN с прошлого обновления</b> · ${report.size}</summary>` +
+        [...report].join('<br>') + '</details>' : '';
     }
   }
 }

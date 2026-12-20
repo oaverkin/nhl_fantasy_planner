@@ -57,7 +57,7 @@ The page gets all ESPN data from `/api/data` and plans from `/api/plans` of the 
 - Plans are keyed by Monday ISO date and deserialize through `PlanRepository`/`WeekPlan.fromJSON`. Local storage keys are centralized in `STORAGE_KEYS`; live file sync is coordinated by `PlanSync`.
 - Plan synchronization must merge with fresh roster data rather than blindly replacing plans. Use `PlanMerger` and preserve its user-facing report set for removed, newly available, or dropped players.
 - `LeagueData.apply()` and `LeagueData.isValid()` define compatibility with snapshots and server payloads. Bump or validate these contracts together when payload shape changes.
-- Keep CSS changes in the existing CSS area: `css/base.css`, `layout.css`, `table.css`, `controls.css`, `panels.css`, `player-stats.css`, or `day-panel.css`.
+- Keep CSS changes in the existing CSS area: `css/base.css`, `layout.css`, `table.css`, `controls.css`, `panels.css`, `player-stats.css`, `day-panel.css`, or `sidebar.css` (page frame, side menu, sections).
 
 ## Tests
 

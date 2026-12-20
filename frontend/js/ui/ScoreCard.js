@@ -1,31 +1,29 @@
-// Matchup score card next to the week tabs; a click expands the category table below.
+// Matchup score card in the right column of the plan; a click opens the "score by category" section.
 class ScoreCard {
-  constructor(app) {
-    this.app = app;
-    this.open = false;
-  }
-
-  toggle() { this.open = !this.open; this.render(); }
+  constructor(app) { this.app = app; }
 
   render() {
     const a = this.app, card = Html.byId('scoreCard'), box = Html.byId('scoreDetail');
     const found = MatchupScore.pick(a.data, a.calendar, a.week.start, a.today);
-    card.hidden = !found;
-    box.hidden = !found || !this.open;
+    card.hidden = box.hidden = !found;
+    Html.byId('scoreEmpty').hidden = !!found;
     if (!found) return;
     const s = found.score, cur = a.today >= found.start && a.today <= a.calendar.end(found.start);
-    card.setAttribute('aria-expanded', String(this.open));
-    card.innerHTML = `<span class="sch">${cur ? 'Счёт матча' : 'Итог матча'} · ${a.calendar.rangeLabel(found.start)}` +
-      `<span class="arr">${this.open ? '▲' : '▼'}</span></span>` +
-      this.rowHtml(s.op, s.me) + this.rowHtml(s.me, s.op, true);
-    if (this.open) Html.byId('scoreTable').innerHTML = this.tableHtml(s);
+    const rec = MatchupScore.recordText(s.op);
+    card.innerHTML = `<h3>${cur ? 'Матч недели' : 'Итог матча'} · ${a.calendar.rangeLabel(found.start)}</h3>` +
+      `<span class="score"><b class="${s.me.wlt[0] > s.op.wlt[0] ? 'lead' : ''}">${MatchupScore.wltText(s.me.wlt)}</b>` +
+      `<span class="o">vs <b>${Html.text(s.op.name)}</b>${rec ? `<br>${rec}` : ''}</span></span>` + this.gamesHtml(found.start) +
+      '<span class="more">Счёт по категориям →</span>';
+    Html.byId('scoreTable').innerHTML = this.tableHtml(s);
   }
 
-  rowHtml(side, other, mine = false) {
-    const lead = side.wlt[0] > other.wlt[0] ? ' lead' : '';
-    const rec = MatchupScore.recordText(side);
-    return `<span class="scr${mine ? ' me' : ''}"><span class="nm">${Html.text(side.name)}` +
-      `${rec ? ` <small>(${rec})</small>` : ''}</span><b class="${lead}">${MatchupScore.wltText(side.wlt)}</b></span>`;
+  /** Games in slots for the week, mine against the opponent's, as a bar. */
+  gamesHtml(start) {
+    const days = this.app.compareFor(start);
+    if (!days) return '';
+    const t = MatchupCompare.totals(days), sum = t.me.sk + t.op.sk || 1;
+    return `<span class="meter"><i style="width:${(t.me.sk / sum * 100).toFixed(1)}%"></i></span>` +
+      `<span class="o">Игр в слотах: <b>${t.me.sk}</b> против ${t.op.sk}</span>`;
   }
 
   tableHtml(s) {

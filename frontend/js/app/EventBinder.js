@@ -11,7 +11,12 @@ class EventBinder {
       const b = e.target.closest('button[data-w]');
       if (b && b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
-    Html.byId('scoreCard').addEventListener('click', () => a.scoreCard.toggle());
+    Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
+    Html.byId('toAgents').addEventListener('click', () => a.nav.show('agents'));
+    Html.byId('nav').addEventListener('click', e => {
+      const b = e.target.closest('button[data-sec]');
+      if (b) a.nav.show(b.dataset.sec);
+    });
     ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());

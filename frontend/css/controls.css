@@ -1,14 +1,9 @@
-button{font:inherit;font-size:14px;cursor:pointer;border:0;background:#AAAAAA;color:#000;padding:1px 10px;box-shadow:2px 2px 0 #000}
-button:hover{background:#55FFFF}
-button:active{box-shadow:none;transform:translate(2px,2px)}
-button.add{background:#FFFF55;color:#000}
-button.add:hover{background:#55FFFF}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #FFFF55;outline-offset:1px}
-button:disabled{background:#555555;color:#AAAAAA;box-shadow:none;cursor:default}
-tfoot td,tr.sum td{background:#00AAAA;color:#000}
-td.bad,td.ok{background:#AA0000!important;color:#fff}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-input[type=search],select{font:inherit;font-size:14px;background:#000;color:#55FFFF;border:2px inset #AAAAAA;padding:2px 8px}
-input[type=search]{flex:1;min-width:120px}
-input[type=search]::placeholder{color:#00AAAA}
-select option{background:#000;color:#55FFFF}
+.chks{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 8px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.chk input{accent-color:var(--acc)}
+.chk #favCount{color:var(--past-ink)}
+#synced{color:var(--mut)}
+details.help{margin:12px 0 0;color:var(--mut);font-size:12.5px}
+details.help summary{cursor:pointer;color:var(--acc);width:max-content}
+details.help p{margin:6px 0 0;max-width:900px}
+.card details.help{padding:0 16px 14px}

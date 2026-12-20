@@ -1,18 +1,34 @@
-/* DOS-style look: blue screen, double borders, monospace font, grey buttons with a shadow */
+/* Light, calm look: warm off-white background, white cards, one teal accent; red only for problems */
 :root{
-  --bg:#0000AA; --panel:#0000AA; --ink:#FFFFFF; --muted:#55FFFF; --line:#5555FF;
-  --game:#00AA00; --chg:#AA5500; --amber:#FFFF55; --amber-soft:#AA5500;
-  --warn:#FFFFFF; --warn-soft:#AA0000; --good:#55FF55;
-  --sans:"Perfect DOS VGA 437","Px437 IBM VGA8",ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace; --mono:var(--sans);
-  color-scheme:dark;
+  --bg:#fbfaf7; --side:#f2f0ea; --card:#fff; --ink:#1f1d1a; --mut:#7c776d; --line:#e8e4da; --line2:#f3f0ea;
+  --acc:#0f766e; --acc-s:#e3f2ef; --acc-h:#0b5d57;
+  --bad:#c2410c; --bad-s:#fdeee4; --good:#15803d; --good-s:#e6f4ea; --amb:#a16207; --amb-s:#fff3d6;
+  --past:#efede7; --past-ink:#a8a294;
+  --sans:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,sans-serif; --mono:var(--sans);
+  color-scheme:light;
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-html,body{background:#0000AA}
-body{color:#fff;font:15px/1.3 var(--sans);-webkit-font-smoothing:none;padding:14px;min-height:100%}
-h1{font-size:20px;margin:0 0 4px;font-weight:700;letter-spacing:.02em;color:#FFFF55;text-transform:uppercase}
-h1::after{content:"_";animation:dosblink 1s steps(1) infinite}
-@keyframes dosblink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){h1::after{animation:none}}
-h2{font-size:14px;color:#000;background:#AAAAAA;display:inline-block;padding:0 10px;margin:-26px 0 12px;letter-spacing:.04em;font-weight:400;position:relative;text-transform:uppercase}
-.sub{color:#55FFFF;margin:0 0 14px}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:14px/1.45 var(--sans);min-height:100%}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 12px;font-weight:650}
+h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px;font-weight:600}
+button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px;border-radius:8px;line-height:1.3}
+button:hover{border-color:#cfc9bb;background:#faf9f6}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri:hover{background:var(--acc-h)}
+button.add{background:var(--acc-s);border-color:transparent;color:var(--acc);font-weight:700}
+button.add:hover{background:var(--acc);color:#fff}
+button.link{border:0;background:none;color:var(--acc);padding:0;font-size:12.5px}
+button.link:hover{text-decoration:underline;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button[hidden]{display:none}
+tfoot td,tr.sum td{background:#faf9f6;color:var(--mut);font-size:12.5px}
+td.bad,td.ok{background:var(--bad-s)!important;color:var(--bad)!important;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+input[type=search],select{font:inherit;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+input[type=search]{flex:1;min-width:160px}
+input[type=search]::placeholder{color:var(--past-ink)}
+::selection{background:var(--acc-s)}

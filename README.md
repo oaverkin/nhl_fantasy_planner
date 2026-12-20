@@ -4,7 +4,7 @@
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
 
-![Планировщик: плитки недели, вкладки недель, панель «Против соперника», состав по дням и свободные агенты](docs/screenshot.png)
+![Планировщик: меню разделов и недель слева, состав по дням, справа счёт матча, что сделать и лучшие агенты](docs/screenshot.png)
 
 ## Запуск
 
@@ -59,7 +59,7 @@ nhl_fantasy_planner/
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
-│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel
+│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
 │   └── js/
 │       ├── config/              constants.js (лимиты, названия), matchups.js (календарь матчей лиги)
 │       ├── utils/               DateUtil, Html, SnapshotParser
@@ -119,8 +119,14 @@ nhl_fantasy_planner/
 
 ## Что добавлено в последних версиях
 
-- **Счёт матча**: справа от вкладок недель — общий счёт по категориям (В-П-Н) соперника и вашей команды с рекордом
-  и местом в лиге, как на ESPN. Нажмите на карточку, чтобы раскрыть таблицу всех 20 категорий: зелёным — выигранные.
+- **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
+  агенты», «Счёт по категориям» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  (`#plan`, `#vs`, `#agents`, `#score`). Рядом с составом — счёт матча, блок «Что сделать» (предупреждения плана и
+  игры на скамейке) и пять лучших агентов по приросту игр. Под строкой недели — её итоги одной строкой. Кнопки
+  «Убрать» и «IR» появляются при наведении на строку, пояснения спрятаны под «Как читать таблицу». На экранах уже
+  1380 пикселей карточки встают в ряд над таблицей. Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
+- **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
+  местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий: зелёным — выигранные.
   На прошлой неделе показан итог прошлого матча, на будущих — счёт текущего.
 - **Панель «Против соперника»**: по каждому дню недели — сколько ваших игроков играет в слотах и сколько у
   соперника, разница, вратари и скамейка (с фамилиями: травма без IR, не влез, лишний вратарь, не поставили).
@@ -180,7 +186,7 @@ A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Co
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program **only reads** ESPN data and never changes anything on the site.
 
-![The planner: week tiles, week tabs, the vs-opponent panel, the daily roster and free agents](docs/screenshot.png)
+![The planner: section and week menu on the left, the daily roster, the matchup score, to-dos and top agents on the right](docs/screenshot.png)
 
 ## Running the app
 
@@ -235,7 +241,7 @@ nhl_fantasy_planner/
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
-│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel
+│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
 │   └── js/
 │       ├── config/              constants.js (limits, names), matchups.js (league matchup calendar)
 │       ├── utils/               DateUtil, Html, SnapshotParser
@@ -293,8 +299,14 @@ nhl_fantasy_planner/
 
 ## Recent features
 
-- **Matchup score**: next to the week tabs, the opponent's and your category score (W-L-T) with season record and
-  standing, as on ESPN. Click the card to expand all 20 categories; won categories are green. The previous-week tab
+- **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score"
+  and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
+  (`#plan`, `#vs`, `#agents`, `#score`). Next to the roster: the matchup score, a "To do" block (plan warnings and
+  benched games) and the five best agents by game gain. The week's totals fit in one line under its title. The
+  "Drop" and "IR" buttons appear on row hover, explanations are folded under "How to read the table". On screens
+  narrower than 1380 px the cards line up above the table. A long ESPN change report is folded into one line.
+- **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season
+  record and standing, as on ESPN. Click the card to open all 20 categories; won categories are green. The previous-week tab
   shows the final score of the last matchup, future tabs show the current one.
 - **"Vs opponent" panel**: for each day of the week, how many of your players play in slots versus the opponent's,
   the difference, goalies and the bench (with names: injured but not on IR, no room, extra goalie, not started).

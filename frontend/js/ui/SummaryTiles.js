@@ -1,21 +1,23 @@
-// Top tiles: games in slots, remaining, bench, acquisitions, roster. Plus the warnings block.
+// The week in one line under the title: games in slots, remaining, bench, acquisitions, roster.
+// Plus the "what to do" block with the plan's warnings.
 class SummaryTiles {
   render(s) {
+    const v = (value, bad) => `<b class="${bad ? 'bad' : ''}">${value}</b>`;
     Html.byId('stats').innerHTML =
-      `<div class="stat"><b>${s.total}</b><span>игр в слотах</span></div>` +
-      `<div class="stat"><b>${s.remaining}</b><span>игр осталось</span></div>` +
-      `<div class="stat ${s.bench ? 'bad' : ''}"><b>${s.bench}</b><span>игр на скамейке</span></div>` +
-      `<div class="stat ${s.addsOver ? 'bad' : ''}"><b>${s.adds}/${s.limit}</b><span>добавлений (${s.used} сделано + ${s.planned} в плане)</span></div>` +
-      `<div class="stat ${s.activeOver ? 'bad' : ''}"><b>${s.activeCount}/${SLOT_LIMITS.ACTIVE}</b><span>в составе (без IR)</span></div>`;
+      `<span>${v(s.total)} игр в слотах</span><span>осталось ${v(s.remaining)}</span>` +
+      `<span>на скамейке ${v(s.bench, s.bench)}</span>` +
+      `<span title="${s.used} сделано + ${s.planned} в плане">добавлений ${v(s.adds + '/' + s.limit, s.addsOver)}</span>` +
+      `<span>в составе ${v(s.activeCount + '/' + SLOT_LIMITS.ACTIVE, s.activeOver)}</span>`;
   }
 }
 
 class WarningsBox {
   render(summary, noData) {
     const msgs = summary.warnings();
+    if (summary.bench) msgs.push(`${summary.bench} ${summary.bench === 1 ? 'игра уходит' : 'игр уходят'} на скамейку: в эти дни слотов не хватает. Нажмите на дату в шапке таблицы, чтобы увидеть, кто сидит.`);
     if (noData) msgs.unshift('Данных ещё нет: нажмите «Обновить данные с ESPN», чтобы загрузить состав, вейверы и статистику.');
-    const box = Html.byId('warn');
-    box.style.display = msgs.length ? 'block' : 'none';
-    box.innerHTML = msgs.join('<br>');
+    Html.byId('warn').innerHTML = msgs.length
+      ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${m}</div></div>`).join('')
+      : '<div class="todo"><span class="ic a">✓</span><div>Замечаний к плану нет</div></div>';
   }
 }
