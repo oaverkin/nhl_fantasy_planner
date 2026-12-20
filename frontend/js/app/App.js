@@ -130,11 +130,14 @@ class App {
       throw new Error('В ответе сервера не хватает полей, перезапустите программу (python run.py)');
     }
     const prevRoster = this.data.roster;
+    const upcoming = this.weeks.filter(w => !this.isPastWeek(w));
+    const prevLimits = this.limits.limitsOf(upcoming);
     this._keepPlan();
     const prevPlans = { ...this.plans };
     this.data.apply(d);
     this._pickWeeks();
     const { plans, report } = PlanMerger.merge(prevPlans, prevRoster, this.data, this.calendar, this.today);
+    this.limitChanges(prevLimits).forEach(m => report.add(m));
     this.plans = plans;
     this.setWeek(this.weeks.includes(this.week.start) ? this.week.start : this.defaultWeekStart());
     this.plan = this.planFor(this.week.start);
@@ -143,6 +146,14 @@ class App {
     this.syncPanel.showSynced(d.ts);
     this.render();
     return report;
+  }
+
+  /** Сообщения о неделях, у которых после обновления с ESPN изменился лимит добавлений
+   *  (поменялось расписание, правило лиги или способ расчёта). */
+  limitChanges(prevLimits) {
+    const now = this.limits.limitsOf(Object.keys(prevLimits));
+    return Object.keys(prevLimits).filter(w => now[w] !== prevLimits[w]).map(w =>
+      `Лимит добавлений на ${this.calendar.rangeLabel(w)}: ${now[w]} (было ${prevLimits[w]}), ${this.limits.gameDays(w)} игр. дн.`);
   }
 
   /** id игроков, запланированных к добавлению на всех не закончившихся неделях. */

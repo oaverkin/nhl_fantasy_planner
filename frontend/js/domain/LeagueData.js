@@ -53,7 +53,10 @@ class LeagueData {
     this.taken = d.pt || {};
     this.dataEnd = DateUtil.addDays(d.start, FORECAST_DAYS - 1);
     this.histStart = d.hs || d.start;
-    if (d.acq && d.acq.cur != null) this.acq = { cur: d.acq.cur, used: d.acq.used || {} };
+    if (d.acq && d.acq.cur != null) {
+      this.acq = { cur: d.acq.cur, used: d.acq.used || {} };
+      if (typeof d.acq.rate === 'number') this.acq = { ...this.acq, rate: d.acq.rate, pp: d.acq.pp };
+    }
     this.drops = (d.dr || []).map(a => ({ name: a[0], pos: +a[1], team: +a[2], date: a[3] }));
     this.dayStats = d.ds || {};
     this.games = d.gm || {};
