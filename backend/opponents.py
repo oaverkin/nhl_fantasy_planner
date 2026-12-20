@@ -1,5 +1,6 @@
 """Соперники по матчам и их составы: для сравнения числа играющих по дням."""
 from .settings import GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT
+from .utils import team_name
 
 # статус травмы ESPN -> короткая метка; OUT, IR и SUSP на странице считаются неиграющими, DTD играющим
 INJURY = {'OUT': 'OUT', 'INJURY_RESERVE': 'IR', 'DAY_TO_DAY': 'DTD', 'SUSPENSION': 'SUSP'}
@@ -58,8 +59,7 @@ class Opponents:
         t = next((x for x in self.client.team_lineup(team_id).get('teams', []) if x.get('id') == team_id), None)
         if not t:
             return None
-        name = (t.get('name') or '%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
-        return {'n': name, 'r': [self.roster_row(e) for e in (t.get('roster') or {}).get('entries', [])]}
+        return {'n': team_name(t), 'r': [self.roster_row(e) for e in (t.get('roster') or {}).get('entries', [])]}
 
     @staticmethod
     def roster_row(entry):

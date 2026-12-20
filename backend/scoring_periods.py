@@ -9,6 +9,7 @@ class ScoringPeriods:
     ночью ESPN ещё считает вчерашний день текущим периодом."""
 
     def __init__(self, pro_schedule):
+        self.schedule = pro_schedule
         counts = {}
         for t in pro_schedule['settings']['proTeams']:
             for sp, games in (t.get('proGamesByScoringPeriod') or {}).items():
@@ -20,6 +21,20 @@ class ScoringPeriods:
     def period_of(self, day):
         """Номер игрового периода для даты или None, если расписания нет."""
         return None if self.offset is None else day.toordinal() - self.offset
+
+    def game_days(self, start, end):
+        """{NHL team id: [abbreviation, [ET dates with a game from start to end]]}; teams without games are left out."""
+        teams = {}
+        for t in self.schedule['settings']['proTeams']:
+            days = set()
+            for games in (t.get('proGamesByScoringPeriod') or {}).values():
+                for g in games:
+                    d = et_date(g['date'])
+                    if start <= d <= end:
+                        days.add(d.isoformat())
+            if days:
+                teams[str(t['id'])] = [t['abbrev'], sorted(days)]
+        return teams
 
     def week_periods(self, latest, start, today):
         """[(период, дата)] от понедельника до сегодня, но не дальше latestScoringPeriod ESPN."""

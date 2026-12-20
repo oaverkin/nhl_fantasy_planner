@@ -1,7 +1,9 @@
 name: Tests
 
+# a PR gets one run (pull_request); push runs only for main, after the merge
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:

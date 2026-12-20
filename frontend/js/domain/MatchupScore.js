@@ -50,10 +50,7 @@ class MatchupScore {
   /** Значение категории в виде, как на сайте ESPN. */
   static format(label, v) {
     if (v == null) return '-';
-    if (label === 'ATOI') {
-      const s = Math.floor(v);   // ESPN отбрасывает доли секунды
-      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    }
+    if (label === 'ATOI') return DateUtil.minSec(v);
     if (label === 'GAA') return (+v).toFixed(3);
     if (label === 'SV%') return (+v).toFixed(4).replace(/^0/, '');
     return String(Math.round(v * 1000) / 1000);

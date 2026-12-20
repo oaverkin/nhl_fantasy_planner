@@ -1,4 +1,5 @@
 """Счёт матча по категориям (H2H most categories): общий W-L-T и значения каждой категории, как на ESPN."""
+from .utils import team_name
 
 # Категории лиги в порядке таблицы ESPN: G A PTS +/- PIM PPP SHP GWG SHFT ATOI HAT SOG HIT BLK DEF | W SV SO GAA SV%
 CATEGORY_IDS = (13, 14, 16, 15, 17, 38, 39, 22, 25, 27, 28, 29, 31, 32, 33, 1, 6, 7, 10, 11)
@@ -49,7 +50,7 @@ class MatchupScore:
         rec = {}
         for t in teams:
             o = (t.get('record') or {}).get('overall') or {}
-            name = (t.get('name') or '%s %s' % (t.get('location', ''), t.get('nickname', ''))).strip()
+            name = team_name(t)
             rec[str(t.get('id'))] = [name, o.get('wins') or 0, o.get('losses') or 0, o.get('ties') or 0,
                                      t.get('playoffSeed') or 0]
         return rec
