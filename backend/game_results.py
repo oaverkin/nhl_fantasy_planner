@@ -1,10 +1,13 @@
 """Игры команд NHL на ближайшие недели: соперник, место, счёт сыгранных матчей."""
 import json
+import logging
 import urllib.request
 from datetime import timedelta
 
 from .settings import BOARD_URL
 from .utils import et_date
+
+log = logging.getLogger(__name__)
 
 
 class Scoreboard:
@@ -14,7 +17,8 @@ class Scoreboard:
         try:
             with urllib.request.urlopen(BOARD_URL % day.strftime('%Y%m%d'), timeout=20) as r:
                 j = json.load(r)
-        except Exception:
+        except Exception as e:
+            log.warning('NHL scoreboard for %s not loaded: %s', day.isoformat(), e)
             return {}
         out = {}
         for e in j.get('events', []):

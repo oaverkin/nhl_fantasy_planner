@@ -1,4 +1,5 @@
 """Запуск приложения: ключи, сервер, открытие браузера."""
+import logging
 import sys
 import threading
 import webbrowser
@@ -27,6 +28,8 @@ def resolve_team(settings, client, store):
 
 
 def main():
+    # warnings about data parts that failed to load (see PlannerDataBuilder._safely), one line each
+    logging.basicConfig(level=logging.WARNING, format='%(asctime)s  %(message)s', datefmt='%H:%M:%S')
     store = ConfigStore()
     settings = store.load()
     client = EspnClient(settings)

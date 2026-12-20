@@ -352,6 +352,69 @@ class BuilderTest(unittest.TestCase):
             PlannerDataBuilder(s, FakeClient()).build()
 
 
+class BuildConcurrencyTest(unittest.TestCase):
+    class Counting(FakeClient):
+        def __init__(self):
+            self.rosters = 0
+
+        def team_roster(self, scoring_period=None):
+            self.rosters += 1
+            return super().team_roster(scoring_period)
+
+    def test_auto_refresh_reuses_recent_result(self):
+        c = self.Counting()
+        b = PlannerDataBuilder(Settings(), c, GameResults(FakeBoard()))
+        first = b.build(want_ids=[21], auto=True)
+        asked = c.rosters
+        self.assertIs(b.build(want_ids=[21], auto=True), first)   # вторая вкладка: готовый ответ, ESPN не спрашиваем
+        self.assertEqual(c.rosters, asked)
+        b.build(want_ids=[22], auto=True)                           # другой запрос: собирается заново
+        self.assertGreater(c.rosters, asked)
+        asked = c.rosters
+        b.build(want_ids=[22])                                      # кнопка «Обновить»: всегда свежие данные
+        self.assertGreater(c.rosters, asked)
+        b.REUSE_SECONDS = 0                                          # ответ устарел
+        asked = c.rosters
+        b.build(want_ids=[22], auto=True)
+        self.assertGreater(c.rosters, asked)
+
+    def test_builds_never_overlap(self):
+        class Slow(FakeClient):
+            running = peak = 0
+
+            def pro_schedule(self):
+                Slow.running += 1
+                Slow.peak = max(Slow.peak, Slow.running)
+                time.sleep(0.05)
+                Slow.running -= 1
+                return super().pro_schedule()
+
+        b = PlannerDataBuilder(Settings(), Slow(), GameResults(FakeBoard()))
+        threads = [threading.Thread(target=b.build) for _ in range(3)]   # три вкладки нажали «Обновить» разом
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(Slow.peak, 1)
+
+    def test_failed_part_is_logged_without_secrets(self):
+        class Broken(FakeClient):
+            def league_settings(self):
+                raise EspnError('ESPN ответил ошибкой 500.')
+
+            def matchups(self, periods):
+                raise KeyError('schedule')
+
+        s = Settings(espn_s2='SECRET-S2', swid='{SECRET-SWID}')
+        with self.assertLogs('backend', 'WARNING') as logs:
+            d = PlannerDataBuilder(s, Broken(), GameResults(FakeBoard())).build()
+        text = '\n'.join(logs.output)
+        self.assertIn('league settings not loaded: ESPN ответил ошибкой 500.', text)
+        self.assertIn("league matchups not loaded: KeyError: 'schedule'", text)
+        self.assertNotIn('SECRET', text)
+        self.assertEqual(d['sc'], {})                               # страница работает без этой части
+
+
 class EspnClientTest(unittest.TestCase):
     def test_player_requests_ask_season_stats_only(self):
         from backend.espn_client import EspnClient
