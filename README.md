@@ -4,7 +4,7 @@
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
 
-![Планировщик: плитки недели, вкладки недель, панель «Против соперника», состав по дням и свободные агенты](docs/screenshot.png)
+![Планировщик: меню разделов и недель слева, состав по дням, сверху счёт матча, сегодня и что сделать, ниже состав со статистикой](docs/screenshot.png)
 
 ## Запуск
 
@@ -59,7 +59,7 @@ nhl_fantasy_planner/
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
-│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel
+│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
 │   └── js/
 │       ├── config/              constants.js (лимиты, названия), matchups.js (календарь матчей лиги)
 │       ├── utils/               DateUtil, Html, SnapshotParser
@@ -81,7 +81,7 @@ nhl_fantasy_planner/
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerStatsView, StatsToggle, SyncPanel
+│       │                        FreeAgentList, PlayerStatsView, SyncPanel
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -119,9 +119,15 @@ nhl_fantasy_planner/
 
 ## Что добавлено в последних версиях
 
-- **Счёт матча**: справа от вкладок недель — общий счёт по категориям (В-П-Н) соперника и вашей команды с рекордом
-  и местом в лиге, как на ESPN. Нажмите на карточку, чтобы раскрыть таблицу всех 20 категорий: зелёным — выигранные.
-  На прошлой неделе показан итог прошлого матча, на будущих — счёт текущего.
+- **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
+  агенты», «Счёт по категориям» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  (`#plan`, `#vs`, `#agents`, `#score`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
+  сегодня у вас и у соперника, кто на скамейке) и блок «Что сделать» (предупреждения плана и игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
+  на строку, пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
+- **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
+  местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
+  Счёт живой, как на сайте ESPN: с сегодняшними играми, в том числе идущими.
+  На прошлой неделе показан итог прошлого матча, на будущих — матч с их соперником, который ещё не начался: 0-0-0 и нули.
 - **Панель «Против соперника»**: по каждому дню недели — сколько ваших игроков играет в слотах и сколько у
   соперника, разница, вратари и скамейка (с фамилиями: травма без IR, не влез, лишний вратарь, не поставили).
   Прошедшие дни — как было в ESPN, свои будущие — по плану, у соперника — его состав на сегодня. IR не учитывается,
@@ -132,7 +138,8 @@ nhl_fantasy_planner/
 - **Вкладка «Прошлая»**: закончившийся матч только для просмотра. Состав по дням берётся из боксскоров ESPN (кто был
   в составе, кто пришёл и ушёл, IR), панель дня — со статистикой и счётом матчей, панель «Против соперника» — как было.
   Планы прошлой недели не меняются и не переносятся на текущую.
-- **Сортировка свободных агентов и вейверов** по сезонной статистике (GP, G, A, PTS … DEF; у вратарей GS … SV%).
+- **Свободные агенты таблицей**: статистика сезона (GP, G, A, PTS … DEF; у вратарей GS … SV%) в колонках рядом с
+  игроком, без раскрытия. Нажмите на заголовок колонки, чтобы отсортировать по ней, ещё раз — в обратном порядке.
 - **Игроки других команд в поиске.** Список агентов включает 300 полевых и 50 вратарей с наибольшим % владения. Если
   набрать в поиске от 3 букв фамилии, страница через полсекунды спрашивает ESPN (`/api/search`) и показывает всех подходящих
   игроков лиги, кроме ваших, с меткой «у «Команда»». Такого игрока можно добавить в план, чтобы прикинуть обмен:
@@ -140,7 +147,8 @@ nhl_fantasy_planner/
 - **Избранные агенты.** Звёздочка ☆ у игрока в списке свободных агентов добавляет его в избранное (★ убирает).
   Фильтр «Только избранные» показывает только их, в том числе тех, кого уже нет среди свободных. Не больше 50 игроков:
   при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится в `espn_plans.json` (ключ `_fav`).
-- **Раздельное раскрытие статов** в составе и в списке агентов.
+- **Статистика сезона в колонках** и в составе, и в списке агентов, без раскрытия. Строки игроков чередуются серым
+  и белым, как на ESPN.
 - **Убранные игроки** показываются зачёркнутыми «убран с …».
 - **Планы в файле `espn_plans.json`** для переноса между компьютерами.
 - Исправлено смещение дат игровых периодов, статистика за вчерашние матчи больше не пропадает.
@@ -180,7 +188,7 @@ A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Co
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program **only reads** ESPN data and never changes anything on the site.
 
-![The planner: week tiles, week tabs, the vs-opponent panel, the daily roster and free agents](docs/screenshot.png)
+![The planner: section and week menu on the left, the daily roster, the matchup score, today and to-dos above the roster with its stats](docs/screenshot.png)
 
 ## Running the app
 
@@ -235,7 +243,7 @@ nhl_fantasy_planner/
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
-│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel
+│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
 │   └── js/
 │       ├── config/              constants.js (limits, names), matchups.js (league matchup calendar)
 │       ├── utils/               DateUtil, Html, SnapshotParser
@@ -257,7 +265,7 @@ nhl_fantasy_planner/
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerStatsView, StatsToggle, SyncPanel
+│       │                        FreeAgentList, PlayerStatsView, SyncPanel
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -293,9 +301,15 @@ nhl_fantasy_planner/
 
 ## Recent features
 
-- **Matchup score**: next to the week tabs, the opponent's and your category score (W-L-T) with season record and
-  standing, as on ESPN. Click the card to expand all 20 categories; won categories are green. The previous-week tab
-  shows the final score of the last matchup, future tabs show the current one.
+- **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score"
+  and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
+  (`#plan`, `#vs`, `#agents`, `#score`). Above the roster: the matchup score, a "Today" card (today's games in slots,
+  yours and the opponent's, and who is benched) and a "To do" block (plan warnings and benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
+  hover, explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
+- **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season
+  record and standing, as on ESPN. Click the card to open all 20 categories with each team's overall score; won categories are green.
+  The score is live, as on the ESPN site: it includes today's games, finished and in progress. The previous week
+  shows the final score of the last matchup; a future week shows its not-yet-started matchup: 0-0-0 and zeros.
 - **"Vs opponent" panel**: for each day of the week, how many of your players play in slots versus the opponent's,
   the difference, goalies and the bench (with names: injured but not on IR, no room, extra goalie, not started).
   Past days come from ESPN, your future days from the plan, the opponent's from their current roster. IR is ignored,
@@ -306,7 +320,8 @@ nhl_fantasy_planner/
 - **"Previous" tab**: the finished matchup, read-only. The daily roster comes from ESPN box scores (who was on the
   roster, who came and left, IR); the day panel has game stats and scores, the vs-opponent panel shows what happened.
   Past plans are not edited and are not carried into the current week.
-- **Free agent / waiver sorting** by season stats (GP, G, A, PTS … DEF; goalies GS … SV%).
+- **Free agents as a table**: season stats (GP, G, A, PTS … DEF; goalies GS … SV%) in columns next to the player,
+  no expanding. Click a column header to sort by it, again to reverse the order.
 - **Other teams' players in search.** The list holds the 300 most-owned skaters and 50 goalies. Typing 3+ letters in
   the search box queries ESPN (`/api/search`) after a short pause and shows every matching player in the league except
   yours, tagged with the owning team. You can add such a player to the plan to try out a trade: it doesn't use the
@@ -314,7 +329,8 @@ nhl_fantasy_planner/
 - **Favorite free agents.** The ☆ next to a free agent adds them to favorites (★ removes). The "Только избранные"
   (favorites only) filter shows just them, including those no longer available. Up to 50 players: trying to add a 51st
   shows a limit message. Favorites are stored in `espn_plans.json` (key `_fav`).
-- **Separate stats expansion** for the roster and the free-agent list.
+- **Season stats in columns** in both the roster and the free-agent list, no expanding. Player rows alternate grey
+  and white, as on ESPN.
 - **Dropped players** are shown struck through ("убран с …", i.e. "dropped from …").
 - **Plans in `espn_plans.json`** for syncing between computers.
 - Fixed the scoring-period date offset, so stats for yesterday's games no longer go missing.

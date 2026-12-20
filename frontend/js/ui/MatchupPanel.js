@@ -9,6 +9,7 @@ class MatchupPanel {
     const a = this.app, box = Html.byId('vsPanel'), days = a.compareFor(a.week.start);
     const opp = a.compare.opponentOf(a.week.start);
     box.style.display = days ? '' : 'none';
+    Html.byId('vsEmpty').hidden = !!days;
     if (!days) return;
     const t = MatchupCompare.totals(days);
     Html.byId('vsTitle').textContent = 'Против соперника: ' + opp.name;

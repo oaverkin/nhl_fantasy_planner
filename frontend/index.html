@@ -11,64 +11,97 @@
 <link rel="stylesheet" href="css/panels.css">
 <link rel="stylesheet" href="css/player-stats.css">
 <link rel="stylesheet" href="css/day-panel.css">
+<link rel="stylesheet" href="css/sidebar.css">
 </head>
 <body>
-<div class="top">
-  <div>
-    <h1 id="title">Планировщик недели 7–13 декабря</h1>
-    <p class="sub"><span id="teamName">Ваша команда</span> · Radio Tkachiki 66 · слоты 9 F, 6 D, 2 UTIL, 2 G, скамейка 5, IR 2 · лимит добавлений зависит от длины недели</p>
+<div class="app">
+<nav class="side" aria-label="Разделы">
+  <div class="brand"><span id="teamName">Ваша команда</span><small>Radio Tkachiki 66</small></div>
+  <div class="sec">Разделы</div>
+  <div class="navlist" id="nav">
+    <button type="button" class="it" data-sec="plan"><span class="ic">▦</span>Состав и план</button>
+    <button type="button" class="it" data-sec="vs"><span class="ic">⚔</span>Против соперника</button>
+    <button type="button" class="it" data-sec="agents"><span class="ic">＋</span>Свободные агенты<span class="ct" id="faCount"></span></button>
+    <button type="button" class="it" data-sec="score"><span class="ic">≡</span>Счёт по категориям</button>
   </div>
-  <div class="stats" id="stats"></div>
-</div>
-<div style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="add" id="syncBtn" type="button">Обновить данные с ESPN</button><span class="note" style="margin:0" id="synced">Данные сняты с ESPN 1 декабря, 10:45 по Киеву</span><span class="note" style="margin:0" id="plansInfo"></span></div>
-<div class="warnbox" id="syncReport" style="background:var(--amber-soft);color:var(--amber);border-color:rgba(255,200,87,.35);margin-bottom:12px"></div>
-<div class="weekbar">
-  <div class="tools weeks" id="weeks" role="tablist" aria-label="Неделя"></div>
-  <button type="button" class="score-card" id="scoreCard" aria-expanded="false" aria-controls="scoreDetail" hidden></button>
-</div>
-<div class="warnbox" id="warn"></div>
+  <div class="sec">Неделя</div>
+  <div class="weeks" id="weeks" role="tablist" aria-label="Неделя"></div>
+  <div class="syncbox">
+    <span class="note" id="synced">Данные сняты с ESPN 1 декабря, 10:45 по Киеву</span>
+    <span class="note" id="plansInfo"></span>
+    <button class="pri" id="syncBtn" type="button">Обновить данные с ESPN</button>
+  </div>
+</nav>
 
-<section class="panel score-panel" id="scoreDetail" hidden>
-  <h2>Счёт по категориям</h2>
-  <div class="scroll"><table class="sct" id="scoreTable"></table></div>
-  <p class="note">Как в таблице матча на ESPN: зелёным — категории, которые сейчас выигрывает команда. Равные категории не подсвечены.</p>
-</section>
-
-<section class="panel vs-panel" id="vsPanel" style="display:none">
-  <h2 id="vsTitle">Против соперника</h2>
-  <div class="vsdays" id="vsDays"></div>
-  <p class="legend"><i class="me"></i>мои игры в слотах<i class="op"></i>соперник<i class="bn"></i>играет, но на скамейке (травма без IR, не влез, лишний вратарь, не поставили)</p>
-  <p class="note">Прошедшие дни — как было на самом деле (боксскор ESPN). Мои будущие дни — по плану недели, как в таблице. Соперник: сегодня — его текущая расстановка, дальше — его состав на сегодня в лучшей расстановке. IR не учитывается, DTD считаются играющими.</p>
-</section>
-
-<div class="layout">
-  <section class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <h2>Мой состав</h2>
-      <button id="openRoster" type="button">Раскрыть статы всех</button>
+<main class="main">
+  <div class="top">
+    <div>
+      <h1 id="title">Планировщик недели 7–13 декабря</h1>
+      <div class="lead" id="stats"></div>
+    </div>
+    <div class="topbtns">
       <button id="reset" type="button">Сбросить к текущему составу</button>
     </div>
-    <div class="scroll"><table id="grid"></table></div>
-    <p class="note">Добавленный игрок считается с сегодняшнего дня (вейверы — с завтрашнего). У добавленных и убранных игроков нажмите на день в строке, чтобы выбрать дату: до неё игрок не в составе (или после неё убран).</p>
-    <p class="note">Единица в клетке — у команды игрока игра в этот день по датам США (ET). Ночные матчи по Киеву попадают на следующий календарный день. «Вклад» — сколько игр в слотах потеряет неделя, если убрать игрока. Синим: день с игрой. Жёлтым: изменения плана. Красным: пустой слот или игрок на скамейке. Затемнённые дни текущей недели уже прошли. Нажмите «Убрать», чтобы вычеркнуть игрока, и «IR», чтобы переместить его в травмированный резерв (до 2).</p>
+  </div>
+  <div class="callout" id="syncReport"></div>
+
+  <section class="view" data-view="plan">
+    <div class="cols">
+      <div class="card tablecard">
+        <div class="scroll"><table id="grid"></table></div>
+        <details class="help"><summary>Как читать таблицу</summary>
+          <p>«Игра» в клетке — у команды игрока игра в этот день по датам США (ET); ночные матчи по Киеву попадают на следующий календарный день. Бледные дни уже прошли. Нажмите на дату в шапке, чтобы увидеть игроков и статистику этого дня.</p>
+          <p>Добавленный игрок считается с сегодняшнего дня (вейверы — с завтрашнего). У добавленных и убранных игроков нажмите на день в строке, чтобы выбрать дату. «Вклад» — сколько игр в слотах потеряет неделя, если убрать игрока. Кнопки «Убрать» и «IR» (до 2) появляются при наведении на строку.</p>
+        </details>
+      </div>
+      <aside class="aside">
+        <button type="button" class="card box score-card" id="scoreCard" hidden></button>
+        <button type="button" class="card box score-card today-card" id="todayCard" hidden></button>
+        <div class="card box"><h3>Что сделать</h3><div id="warn"></div></div>
+      </aside>
+    </div>
   </section>
 
-  <section class="panel">
-    <h2>Свободные агенты и вейверы</h2>
-    <div class="tools">
-      <select id="kind" aria-label="Тип игроков"><option value="sk">Полевые</option><option value="g">Вратари</option></select>
-      <select id="posf" aria-label="Позиция"><option value="">Все позиции</option><option value="F">Нападающие</option><option value="D">Защитники</option></select>
-      <select id="sort" aria-label="Сортировка"><option value="delta">По приросту игр</option><option value="games">По числу игр</option><option value="own">По % владения</option></select>
-      <input type="search" id="q" placeholder="Поиск по фамилии" aria-label="Поиск">
+  <section class="view" data-view="vs" hidden>
+    <div class="card box vs-panel" id="vsPanel" style="display:none">
+      <h2 id="vsTitle">Против соперника</h2>
+      <div class="vsdays" id="vsDays"></div>
+      <p class="legend"><i class="me"></i>мои игры в слотах<i class="op"></i>соперник<i class="bn"></i>играет, но на скамейке (травма без IR, не влез, лишний вратарь, не поставили)</p>
+      <details class="help"><summary>Как считается</summary>
+        <p>Прошедшие дни — как было на самом деле (боксскор ESPN). Мои будущие дни — по плану недели, как в таблице. Соперник: сегодня — его текущая расстановка, дальше — его состав на сегодня в лучшей расстановке. IR не учитывается, DTD считаются играющими.</p>
+      </details>
     </div>
-    <div class="chks">
-      <label class="chk"><input type="checkbox" id="hideInj" checked> Скрыть травмированных (OUT / IR)</label>
-      <label class="chk"><input type="checkbox" id="favOnly"> Только избранные <span id="favCount"></span></label>
-    </div>
-    <button id="openFA" type="button" class="sx" style="margin:4px 0 6px">Раскрыть статы всех</button>
-    <div class="list" id="fa"></div>
-    <p class="note">«+N» — на сколько игр в слотах вырастет неделя, если добавить игрока в текущий состав. Игроки с пометкой «вейверы» заявляются через заявку, а не мгновенно. Звёздочка ☆/★ добавляет игрока в избранное или убирает из него (до 50 игроков); избранное хранится в espn_plans.json вместе с планами.</p>
+    <p class="empty" id="vsEmpty">Соперник на эту неделю пока неизвестен: обновите данные с ESPN.</p>
   </section>
+
+  <section class="view" data-view="agents" hidden>
+    <div class="card box">
+      <div class="tools">
+        <select id="kind" aria-label="Тип игроков"><option value="sk">Полевые</option><option value="g">Вратари</option></select>
+        <select id="posf" aria-label="Позиция"><option value="">Все позиции</option><option value="F">Нападающие</option><option value="D">Защитники</option></select>
+        <select id="sort" aria-label="Сортировка"><option value="delta">По приросту игр</option><option value="games">По числу игр</option><option value="own">По % владения</option></select>
+        <input type="search" id="q" placeholder="Поиск по фамилии" aria-label="Поиск">
+      </div>
+      <div class="chks">
+        <label class="chk"><input type="checkbox" id="hideInj" checked> Скрыть травмированных (OUT / IR)</label>
+        <label class="chk"><input type="checkbox" id="favOnly"> Только избранные <span id="favCount"></span></label>
+      </div>
+      <div class="list" id="fa"></div>
+      <details class="help"><summary>Подсказки</summary>
+        <p>«Прирост» — на сколько игр в слотах вырастет неделя, если добавить игрока в текущий состав. Нажмите на заголовок колонки, чтобы отсортировать по ней, ещё раз — в обратном порядке. Игроки с пометкой «вейверы» заявляются через заявку, а не мгновенно. Звёздочка ☆/★ добавляет игрока в избранное или убирает из него (до 50 игроков); избранное хранится в espn_plans.json вместе с планами.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="view" data-view="score" hidden>
+    <div class="card box score-panel" id="scoreDetail" hidden>
+      <h2>Счёт по категориям</h2>
+      <div class="scroll"><table class="sct" id="scoreTable"></table></div>
+      <p class="note">Как в таблице матча на ESPN: зелёным — категории, которые сейчас выигрывает команда. Равные категории не подсвечены.</p>
+    </div>
+    <p class="empty" id="scoreEmpty">Счёта по категориям пока нет: матч ещё не начался или данные не загружены.</p>
+  </section>
+</main>
 </div>
 
 <script src="js/config/constants.js"></script>
@@ -95,16 +128,17 @@
 <script src="js/services/LiveApi.js"></script>
 <script src="js/services/PlanMerger.js"></script>
 <script src="js/services/PlanSync.js"></script>
-<script src="js/ui/StatsToggle.js"></script>
 <script src="js/ui/PlayerStatsView.js"></script>
 <script src="js/ui/WeekTabs.js"></script>
 <script src="js/ui/SummaryTiles.js"></script>
 <script src="js/ui/DayPanel.js"></script>
 <script src="js/ui/MatchupPanel.js"></script>
 <script src="js/ui/ScoreCard.js"></script>
+<script src="js/ui/TodayCard.js"></script>
 <script src="js/ui/RosterTable.js"></script>
 <script src="js/ui/FreeAgentList.js"></script>
 <script src="js/ui/SyncPanel.js"></script>
+<script src="js/ui/SectionNav.js"></script>
 <script src="js/app/App.js"></script>
 <script src="js/app/EventBinder.js"></script>
 <script src="js/main.js"></script>

@@ -1,32 +1,29 @@
 /* Day panel (click on a date in the header) and the selected day highlight */
-th.dh{cursor:pointer}
-th.dh:hover{background:#FFFF55}
-th.dh.open{background:#FFFF55;color:#000}
-th.dh.open small{color:#000}
-tr.dayrow>td{background:#000088;border-bottom:2px solid #55FFFF;padding:4px 10px;text-align:left;white-space:normal;max-width:0;overflow-x:auto}
-tbody tr.dayrow:hover td{background:#000088}
-table.st.day th,table.st.day td{padding:0 6px}
-table.st.day td.dim{color:#AAAAAA}
-table.st.day tr.tot td{border-top:1px solid #5555FF!important;color:#fff;font-weight:700}
-table.st.day .bn{color:#AAAAAA;font-size:12px}
+th.dh{cursor:pointer;border-radius:8px 8px 0 0}
+th.dh:hover{background:var(--acc-s)}
+th.dh.open{background:var(--acc);color:#fff}
+th.dh.open small{color:#fff}
+tr.dayrow>td{background:#f6fbfa;border-bottom:1px solid var(--line);padding:8px 14px;text-align:left;white-space:normal;max-width:0;overflow-x:auto}
+tbody tr.dayrow:hover td{background:#f6fbfa}
+table.st.day th,table.st.day td{padding:1px 6px}
+table.st.day td.dim{color:var(--mut)}
+table.st.day tr.tot td{border-top:1px solid var(--line)!important;font-weight:700}
+table.st.day .bn{color:var(--mut);font-size:12px}
 table.st.day td:first-child{min-width:190px}
 table.st.day td:nth-child(2){min-width:64px}
 table.st.day td:nth-child(3){min-width:84px}
 table.st.day td.tg{min-width:52px}
 table.st.day td:nth-child(n+5),table.st.day th:nth-child(n+5){min-width:34px}
-.dayhead{color:#55FFFF;margin-bottom:3px;overflow:hidden}
+.dayhead{color:var(--mut);margin-bottom:4px;overflow:hidden;font-size:12.5px}
 .dayhead .sx{float:right;margin:0}
 table.st.day{margin-bottom:6px}
 table.st.day th.l,table.st.day td.l{text-align:left}
-table.st.day td.l{color:#fff}
-table.st.day .pos{color:#AAAAAA;font-size:12px}
-table.st.day .irt{color:#FF5555;font-size:12px}
-table.st.day td.tg{color:#AAAAAA;font-size:12px}
-table.st.day td.tg.m{color:#55FF55}
-table.st.day tr.dm td{color:#777!important}
-table.st.day a{color:#55FFFF}
-table.st.day a.win{color:#55FF55}
-table.st.day a.loss{color:#FF5555}
-table.st.day a.live{color:#FFFF55}
-.dim{color:#AAAAAA}
-.fa .m b.sv{color:#FFFF55;font-weight:400}
+table.st.day .pos{color:var(--mut);font-size:12px}
+table.st.day .irt{color:var(--bad);font-size:12px}
+table.st.day td.tg{color:var(--mut);font-size:12px;font-weight:400}
+table.st.day td.tg.m{color:var(--good)}
+table.st.day tr.dm td{color:var(--past-ink)!important}
+table.st.day a{color:var(--acc)}
+table.st.day a.win{color:var(--good)}
+table.st.day a.loss{color:var(--bad)}
+table.st.day a.live{color:var(--amb)}

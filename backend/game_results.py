@@ -11,7 +11,8 @@ log = logging.getLogger(__name__)
 
 
 class Scoreboard:
-    """Public NHL scoreboard for a day: {game id: [state 0/1/2, home score, away score, OT/SO]}."""
+    """Public NHL scoreboard for a day: {game id: [state 0/1/2, {team: [goals, home 1/0]}, OT/SO]},
+    the team both as its ESPN id and as 'home' / 'away'."""
 
     def fetch(self, day):
         try:
@@ -23,12 +24,16 @@ class Scoreboard:
         out = {}
         for e in j.get('events', []):
             try:
-                scores = {x['homeAway']: int(x.get('score') or 0) for x in e['competitions'][0]['competitors']}
+                scores = {}
+                for x in e['competitions'][0]['competitors']:
+                    side = [int(x.get('score') or 0), 1 if x['homeAway'] == 'home' else 0]
+                    scores[x['homeAway']] = side
+                    scores[str((x.get('team') or {}).get('id'))] = side
                 status = e['status']['type']
                 state = {'pre': 0, 'in': 1, 'post': 2}.get(status.get('state'), 0)
                 detail = status.get('shortDetail') or ''
                 suffix = 'SO' if 'SO' in detail else 'OT' if 'OT' in detail else ''
-                out[str(e['id'])] = [state, scores.get('home', 0), scores.get('away', 0), suffix]
+                out[str(e['id'])] = [state, scores, suffix]
             except Exception:
                 pass
         return out
@@ -68,8 +73,15 @@ class GameResults:
                         continue
                     home = m['homeProTeamId'] == t['id']
                     opp = abbr.get(m['awayProTeamId'] if home else m['homeProTeamId'], '?')
-                    row = [opp, 1 if home else 0, m['id']]
                     r = results.get(str(m['id']))
-                    row += [r[0], r[1] if home else r[2], r[2] if home else r[1], r[3]] if r else [0, 0, 0, '']
+                    if r:
+                        # the scoreboard knows which side the team is on: ESPN's fantasy schedule
+                        # sometimes has home and away swapped (OTT at CHI on Dec 20, 2026 was listed as home)
+                        own = r[1].get(str(t['id'])) or r[1].get('home' if home else 'away') or [0, 1 if home else 0]
+                        other = r[1].get('away' if own[1] else 'home') or [0, 0]
+                        home = bool(own[1])
+                        row = [opp, 1 if home else 0, m['id'], r[0], own[0], other[0], r[2]]
+                    else:
+                        row = [opp, 1 if home else 0, m['id'], 0, 0, 0, '']
                     games.setdefault(str(t['id']), {})[day.isoformat()] = row
         return games

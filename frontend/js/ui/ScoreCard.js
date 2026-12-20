@@ -1,41 +1,47 @@
-// Matchup score card next to the week tabs; a click expands the category table below.
+// Matchup score card in the right column of the plan; a click opens the "score by category" section.
 class ScoreCard {
-  constructor(app) {
-    this.app = app;
-    this.open = false;
-  }
-
-  toggle() { this.open = !this.open; this.render(); }
+  constructor(app) { this.app = app; }
 
   render() {
     const a = this.app, card = Html.byId('scoreCard'), box = Html.byId('scoreDetail');
     const found = MatchupScore.pick(a.data, a.calendar, a.week.start, a.today);
-    card.hidden = !found;
-    box.hidden = !found || !this.open;
+    card.hidden = box.hidden = !found;
+    Html.byId('scoreEmpty').hidden = !!found;
     if (!found) return;
     const s = found.score, cur = a.today >= found.start && a.today <= a.calendar.end(found.start);
-    card.setAttribute('aria-expanded', String(this.open));
-    card.innerHTML = `<span class="sch">${cur ? 'Счёт матча' : 'Итог матча'} · ${a.calendar.rangeLabel(found.start)}` +
-      `<span class="arr">${this.open ? '▲' : '▼'}</span></span>` +
-      this.rowHtml(s.op, s.me) + this.rowHtml(s.me, s.op, true);
-    if (this.open) Html.byId('scoreTable').innerHTML = this.tableHtml(s);
+    const rec = MatchupScore.recordText(s.op);
+    const head = s.upcoming ? 'Матч не начался' : cur ? 'Матч недели' : 'Итог матча';
+    card.innerHTML = `<h3>${head} · ${a.calendar.rangeLabel(found.start)}</h3>` +
+      `<span class="score"><b class="${s.me.wlt[0] > s.op.wlt[0] ? 'lead' : ''}" title="Ваш счёт по категориям">${MatchupScore.wltText(s.me.wlt)}</b>` +
+      `<i class="ops" title="Счёт соперника по категориям">${MatchupScore.wltText(s.op.wlt)}</i>` +
+      `<span class="o">vs <b>${Html.text(s.op.name)}</b>${rec ? `<br>${rec}` : ''}</span></span>` + this.gamesHtml(found.start) +
+      '<span class="more">Счёт по категориям →</span>';
+    Html.byId('scoreTable').innerHTML = this.tableHtml(s);
   }
 
-  rowHtml(side, other, mine = false) {
-    const lead = side.wlt[0] > other.wlt[0] ? ' lead' : '';
-    const rec = MatchupScore.recordText(side);
-    return `<span class="scr${mine ? ' me' : ''}"><span class="nm">${Html.text(side.name)}` +
-      `${rec ? ` <small>(${rec})</small>` : ''}</span><b class="${lead}">${MatchupScore.wltText(side.wlt)}</b></span>`;
+  /** Games in slots for the week, mine against the opponent's, as a bar. */
+  gamesHtml(start) {
+    const days = this.app.compareFor(start);
+    if (!days) return '';
+    const t = MatchupCompare.totals(days), sum = t.me.sk + t.op.sk || 1;
+    return `<span class="meter"><i style="width:${(t.me.sk / sum * 100).toFixed(1)}%"></i></span>` +
+      `<span class="o">Игр в слотах: <b>${t.me.sk}</b> против ${t.op.sk}</span>`;
   }
 
   tableHtml(s) {
     const sk = MATCHUP_SKATER_LABELS, gl = MATCHUP_GOALIE_LABELS, all = sk.concat(gl);
-    const head = `<tr><th></th><th colspan="${sk.length}" class="grp">Полевые</th><th colspan="${gl.length}" class="grp gk">Вратари</th></tr>` +
-      '<tr><th></th>' + all.map((l, i) => `<th class="${i === sk.length ? 'gk' : ''}">${l}</th>`).join('') + '</tr>';
-    const row = (side, who) => `<tr class="${who}"><td class="tn">${Html.text(side.name)}</td>` + all.map((l, i) => {
+    const head = `<tr><th></th><th></th><th colspan="${sk.length}" class="grp">Полевые</th><th colspan="${gl.length}" class="grp gk">Вратари</th></tr>` +
+      '<tr><th></th><th class="wl">Счёт</th>' + all.map((l, i) => `<th class="${i === sk.length ? 'gk' : ''}">${l}</th>`).join('') + '</tr>';
+    // as on ESPN: the team with its season record and standing, then the overall score of the matchup
+    const row = (side, who) => {
+      const rec = MatchupScore.recordText(side);
+      return `<tr class="${who}"><td class="tn">${Html.text(side.name)}${rec ? `<small>(${rec})</small>` : ''}</td>` +
+        `<td class="wl">${MatchupScore.wltText(side.wlt)}</td>` + cells(side, who) + '</tr>';
+    };
+    const cells = (side, who) => all.map((l, i) => {
       const cls = [i === sk.length ? 'gk' : '', MatchupScore.won(s, who, i) ? 'win' : ''].filter(Boolean).join(' ');
       return `<td class="${cls}">${MatchupScore.format(l, side.vals[i])}</td>`;
-    }).join('') + '</tr>';
-    return head + row(s.op, 'op') + row(s.me, 'me');
+    }).join('');
+    return head + row(s.me, 'me') + row(s.op, 'op');
   }
 }

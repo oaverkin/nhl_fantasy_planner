@@ -1,0 +1,44 @@
+/* Page frame: side menu with sections and weeks, the main column shows one section at a time */
+.app{display:flex;min-height:100vh}
+.side{width:236px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{font-weight:700;font-size:15px;padding:0 10px 4px}
+.brand small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.side .sec{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:18px 10px 6px;font-weight:600}
+.navlist{display:flex;flex-direction:column;gap:2px}
+.side .it{display:flex;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;color:#4a463f;font-size:13.5px}
+.side .it:hover{background:rgba(255,255,255,.6)}
+.side .it.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.side .it .ic{width:18px;text-align:center;color:var(--mut)}
+.side .it.on .ic{color:var(--acc)}
+.side .it .ct{margin-left:auto;font-size:12px;color:var(--mut);font-weight:400}
+/* week list: label, dates, limit and the opponent */
+.side .weeks{display:flex;flex-direction:column;gap:2px}
+.side .weeks button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;font-size:13px;font-weight:600;color:#4a463f;line-height:1.3}
+.side .weeks button:hover{background:rgba(255,255,255,.6)}
+.side .weeks button small{display:block;font-size:11.5px;color:var(--mut);font-weight:400}
+.side .weeks button.on{background:var(--acc-s);color:var(--acc)}
+.side .weeks button.on small{color:#3d7d76}
+.syncbox{margin-top:auto;padding:14px 10px 0;display:flex;flex-direction:column;gap:6px}
+.syncbox .note{margin:0;font-size:12px}
+.syncbox button{width:100%}
+.main{flex:1;min-width:0;padding:22px 28px 40px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:16px}
+.top>div:first-child{flex:1}
+.topbtns{display:flex;gap:8px}
+.topbtns[hidden]{display:none}
+.lead{color:var(--mut);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.lead b{color:var(--ink)}
+.lead b.bad{color:var(--bad)}
+/* the plan: a row of cards (score, today, to do) above the roster table, which needs the full width */
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+
+.tablecard{overflow:hidden;width:fit-content;max-width:100%}
+.aside{order:-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;max-width:1100px}
+.aside button.score-card{margin:0}
+.todo{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+.todo:first-child{border-top:0;padding-top:0}
+.todo .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;flex:none;font-weight:700}
+.ic.r{background:var(--bad-s);color:var(--bad)}.ic.a{background:var(--acc-s);color:var(--acc)}
+@media (max-width:900px){.app{flex-direction:column}.side{width:auto;height:auto;position:static}}
+@media (max-width:900px){.aside{grid-template-columns:minmax(0,1fr)}}
+.view[data-view="agents"] > .card{width:fit-content;max-width:100%;min-width:min(760px,100%)}   /* the card hugs the table */

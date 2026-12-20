@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/StatsToggle.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,StatsToggle,PlayerStatsView,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, StatsToggle, PlayerStatsView, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -73,6 +73,21 @@ test('слоты: 10 нападающих при 9 слотах F + UTIL, игр
   const players = Array.from({ length: 12 }, (_, i) => P('F' + i, 2));
   const d = calc.day(players, 1); // December 1
   assert.deepStrictEqual([d.fF, d.util, d.benchSk], [9, 2, 1]);
+});
+
+test('скамейка в «Что сделать» только на сегодня и дальше: прошедшие дни не исправить', () => {
+  const goalies = ['G1', 'G2', 'G3'].map(n => P(n, 5));                       // three goalies, two G slots
+  const plan = { players: goalies, plannedAdds: 0, active: goalies, irPlayers: [] };
+  const limits = { used: () => 0, limit: () => 5 };
+  const past = new PlanSummary(plan, calc, limits, '2026-12-05');            // the whole week has been played
+  assert.strictEqual(past.bench, 3);
+  assert.strictEqual(past.benchAhead, 0);
+  assert.deepStrictEqual(past.benchDays.map(x => [x.iso, x.g, x.past]), [['2026-12-01', 1, true], ['2026-12-03', 1, true], ['2026-12-04', 1, true]]);
+  assert.deepStrictEqual(past.warnings(), []);
+  const mid = new PlanSummary(plan, calc, limits, '2026-12-03');
+  assert.strictEqual(mid.benchAhead, 2);
+  assert.deepStrictEqual(mid.warnings(), ['Чт 3 декабря: играют 3 вратаря при 2 слотах G, 1 сядет на скамейку.',
+    'Пт 4 декабря: играют 3 вратаря при 2 слотах G, 1 сядет на скамейку.']);
 });
 
 test('игрок «с четверга» не считается до этого дня', () => {
@@ -346,10 +361,22 @@ test('MatchupScore: значения категорий в формате ESPN',
   assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(MatchupScore.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
 });
 
-test('MatchupScore: на будущей неделе карточка показывает текущий матч', () => {
+test('MatchupScore: будущая неделя — матч ещё не начался, счёт 0-0-0 и нули в категориях', () => {
   const d = scoreData();
-  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', '2026-12-10').start, '2026-12-07');
-  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-07', '2026-12-10').score.period, 11);
+  d.opp = { m: { 12: 3 }, t: { 3: { n: 'Kuznya Brozzers', r: [] } }, p: {} };
+  d.score.rec[3] = ['Kuznya Brozzers', 3, 7, 0, 9];
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-07', '2026-12-10').score.period, 11);   // current week: its own score
+  const f = MatchupScore.pick(d, cal, '2026-12-14', '2026-12-10');
+  assert.strictEqual(f.start, '2026-12-14');
+  const s = f.score;
+  assert.ok(s.upcoming);
+  assert.deepStrictEqual([s.me.name, s.op.name, MatchupScore.recordText(s.op)], ['Black Sea Rangers', 'Kuznya Brozzers', '3-7-0, 9th']);
+  assert.deepStrictEqual([MatchupScore.wltText(s.me.wlt), MatchupScore.wltText(s.op.wlt)], ['0-0-0', '0-0-0']);
+  assert.strictEqual(s.me.vals.length, 20);
+  assert.ok(s.me.vals.every(v => v === 0) && s.op.vals.every(v => v === 0));
+  assert.ok(s.results.every((_, i) => !MatchupScore.won(s, 'me', i) && !MatchupScore.won(s, 'op', i)));
+  assert.deepStrictEqual(['ATOI', 'GAA', 'SV%'].map(l => MatchupScore.format(l, 0)), ['0:00', '0.000', '.0000']);
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-21', '2026-12-10'), null);   // opponent unknown
   assert.strictEqual(MatchupScore.pick(new LeagueData(), cal, '2026-12-14', '2026-12-10'), null);
 });
 
@@ -439,10 +466,9 @@ test('статы запланированного игрока другой ко
   const d = new LeagueData();
   d.apply(payload);
   assert.deepStrictEqual(d.searches, {});
-  const html = PlayerStatsView.html(d.stats, 'Adrian Kempe', 3);
-  assert.ok(html.includes('<table') && !html.includes('Статов нет'));
+  assert.deepStrictEqual(d.stats['Adrian Kempe'], row);
   d.apply({ ...payload, st: {} });                                  // the server sent no stats: as it was before the fix
-  assert.ok(PlayerStatsView.html(d.stats, 'Adrian Kempe', 3).includes('Статов нет'));
+  assert.strictEqual(d.stats['Adrian Kempe'], undefined);
 });
 
 console.log('\nПройдено тестов: ' + passed);

@@ -14,7 +14,6 @@ class App {
     this.planSync = new PlanSync(this);
     this.dayPanel = new DayPanel(this);
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
-    this.statsToggle = new StatsToggle();
     this.live = false;
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
@@ -25,8 +24,10 @@ class App {
     this.roster = new RosterTable(this);
     this.matchupPanel = new MatchupPanel(this);
     this.scoreCard = new ScoreCard(this);
+    this.todayCard = new TodayCard(this);
     this.agents = new FreeAgentList(this);
     this.syncPanel = new SyncPanel(this);
+    this.nav = new SectionNav();
 
     this.weeks = [];
     this.rosterShown = [];
@@ -98,6 +99,17 @@ class App {
   compareFor(start) {
     const cur = start === this.week.start;
     return this.compare.days(cur ? this.week : new Week(start, this.calendar), cur ? this.plan : this.planFor(start));
+  }
+
+  /** Who sat on the bench with a game on past days of the week: { iso: [names] }, from ESPN box scores. */
+  benchNames() {
+    const out = {};
+    (this.compareFor(this.week.start) || []).forEach(x => {
+      if (!x.past) return;
+      const names = x.me.names.filter(n => n.name).map(n => n.name);
+      if (names.length) out[x.iso] = names;
+    });
+    return out;
   }
 
   _pickWeeks() { this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, this.data.dataEnd, WEEKS_PAST); }
@@ -209,18 +221,20 @@ class App {
 
   // --- rendering ---
   render() {
-    Html.byId('title').textContent = this.week.title;
+    Html.byId('title').textContent = 'Неделя ' + this.week.rangeLabel;
     Html.byId('teamName').textContent = this.data.teamName;
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
     this.weekTabs.render();
     this.scoreCard.render();
+    this.todayCard.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
-    this.tiles.render(summary);
+    this.tiles.render(summary, this.benchNames());
     this.warnings.render(summary, this.data.roster.length === 0);
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);
     this.agentsShown = this.agents.render();
-    this.statsToggle.updateAllButtons(this.rosterShown, this.agentsShown);
+    this.agents.renderCount();
+    this.nav.render();
     this.save();
   }
 
@@ -251,7 +265,6 @@ class App {
   /** Redraws only the agent list (filters). */
   renderAgents() {
     this.agentsShown = this.agents.render();
-    this.statsToggle.updateAllButtons(this.rosterShown, this.agentsShown);
   }
 
   save() {

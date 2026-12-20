@@ -28,7 +28,7 @@ const IR_SLOT_ID = 8;
 // Injury statuses (server labels) that keep a player out: the page treats him as sitting on the bench
 const NOT_PLAYING_INJURIES = ['OUT', 'IR', 'SUSP'];
 
-const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', favorites: 'bsr-favs' };
+const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', favorites: 'bsr-favs', section: 'bsr-section' };
 
 // Favorite free agents: how many can be marked and the key they are stored under in espn_plans.json
 // (the key does not look like a week date, so PlanRepository skips it)

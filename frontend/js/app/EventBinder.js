@@ -11,22 +11,36 @@ class EventBinder {
       const b = e.target.closest('button[data-w]');
       if (b && b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
-    Html.byId('scoreCard').addEventListener('click', () => a.scoreCard.toggle());
+    Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
+    Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
+    Html.byId('nav').addEventListener('click', e => {
+      const b = e.target.closest('button[data-sec]');
+      if (b) a.nav.show(b.dataset.sec);
+    });
+    ['sort', 'kind'].forEach(id => Html.byId(id).addEventListener('change', () => { a.agents.reversed = false; }));
     ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
-    Html.byId('openRoster').addEventListener('click', () => { a.statsToggle.toggleAll(a.rosterShown, 'r'); a.render(); });
-    Html.byId('openFA').addEventListener('click', () => { a.statsToggle.toggleAll(a.agentsShown, 'f'); a.render(); });
     Html.byId('reset').addEventListener('click', () => a.resetPlan());
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
+    document.addEventListener('mouseover', e => this.onStatColumn(e, true));
+    document.addEventListener('mouseout', e => this.onStatColumn(e, false));
   }
 
-  /** Row buttons: "+", "Drop", "IR", "Cancel", "Restore", stats "+/−". */
+  /** Under the cursor a season stat column (G, PTS...) is highlighted top to bottom: roster and free agents. */
+  onStatColumn(e, on) {
+    const cell = e.target.closest('[data-c]');
+    if (!cell) return;
+    const table = cell.closest('table');
+    table.querySelectorAll(`[data-c="${cell.dataset.c}"]`).forEach(c => c.classList.toggle('hc', on));
+  }
+
+  /** Row buttons: add, drop, IR, cancel, restore, favorite, column sort. */
   onButton(e) {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const a = this.app, action = b.dataset.a, i = +b.dataset.i;
-    if (action === 'stat') { a.statsToggle.toggle(b.dataset.name, b.dataset.c); a.render(); return; }
+    if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }
     if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
     if (action === 'add') {
