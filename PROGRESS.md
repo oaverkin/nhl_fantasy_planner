@@ -30,7 +30,7 @@
 
 ### Решения
 
-- Новый отдельный Worker `nhl-fantasy` на `nhl.averinteractive.com`, подключённый к этому репозиторию (Workers Builds: выкладка после мержа в `main`).
+- Новый отдельный Worker `nhl-fantasy-planner` на `nhl.averinteractive.com`, подключённый к этому репозиторию (Workers Builds: выкладка после мержа в `main`).
 - Сервер переписывается на JavaScript в отдельной папке (например, `worker/`) рядом с `backend/`. Python-версия (`python run.py`) остаётся рабочей в том же `main`, пока облачная не догонит её; `frontend/` общий для обеих.
 - Вход: Cloudflare Access, сначала одноразовый код на почту, вход через Google позже. Участники добавляются списком почт в Zero Trust → Access. Worker узнаёт пользователя по почте из заголовка Access.
 - Пользователь при первом входе выбирает свою команду из списка команд лиги. Планы, избранное и выбранная команда хранятся в D1 отдельно по почте.
@@ -50,7 +50,8 @@
 
 ### Декабрь 2026
 
-- **20.12, #25** Каркас Cloudflare Worker `nhl-fantasy`: `wrangler.jsonc` (страница из `frontend/` как статические файлы, `/api/*` в Worker), `worker/src/index.js` отвечает на `/api/ping`, остальные адреса API пока 501 с подсказкой запустить `python run.py`. Тесты `tests/test_worker.mjs` (5), добавлены в CI.
+- **20.12, #26** Имя Worker в `wrangler.jsonc` исправлено на `nhl-fantasy-planner`, как он назван в Cloudflare (иначе Workers Builds не собирает).
+- **20.12, #25** Каркас Cloudflare Worker `nhl-fantasy-planner`: `wrangler.jsonc` (страница из `frontend/` как статические файлы, `/api/*` в Worker), `worker/src/index.js` отвечает на `/api/ping`, остальные адреса API пока 501 с подсказкой запустить `python run.py`. Тесты `tests/test_worker.mjs` (5), добавлены в CI.
 - **20.12, #24** План переноса на Cloudflare Workers и итоги проверки ESPN с Cloudflare в `PROGRESS.md`.
 - **20.12, #23** Карточка игрока как на ESPN: клик по имени открывает окно с шапкой, статистикой сезона и 7 дней по всем 16 категориям и журналом игр (5 / 15; сверху сегодняшняя игра, а если её нет — завтрашняя). Сервер: `backend/player_card.py`, `/api/player` (запрос `kona_playercard`, кэш 5 минут); id игроков теперь в конце строк состава, соперников и убранных игроков. Страница: `ui/PlayerCard.js`.
 - **20.12, #22** Сервер больше не печатает две трассировки `BrokenPipeError`, когда браузер обрывает запрос (перезагрузка страницы во время сборки данных). Тест `test_client_gone_before_answer`.
