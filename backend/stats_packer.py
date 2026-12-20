@@ -19,6 +19,12 @@ class StatsPacker:
             return None
         return self.pack_row(s, player.get('defaultPositionId') == GOALIE_POSITION_ID)
 
+    def put(self, stats, player):
+        """Adds the player's season stats to stats {name: packed row}, if ESPN sent any."""
+        packed = self.pack(player)
+        if packed is not None:
+            stats[player['fullName']] = packed
+
     def pack_row(self, s, goalie):
         """Упаковывает словарь статов ESPN (за сезон или за один день)."""
         n = lambda k: s.get(str(k)) or 0

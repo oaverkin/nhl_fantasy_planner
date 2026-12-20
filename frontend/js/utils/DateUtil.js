@@ -29,4 +29,10 @@ class DateUtil {
       ? a.getUTCDate() + '–' + b.getUTCDate() + ' ' + MONTHS[bm]
       : a.getUTCDate() + ' ' + MONTHS[am] + ' – ' + b.getUTCDate() + ' ' + MONTHS[bm];
   }
+
+  /** Seconds as m:ss, the way ESPN shows ATOI: fractions of a second are dropped (21:39.875 -> 21:39). */
+  static minSec(seconds) {
+    const s = Math.floor(seconds);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
 }

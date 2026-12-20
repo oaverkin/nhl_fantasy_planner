@@ -45,14 +45,16 @@ nhl_fantasy_planner/
 │   ├── team_lookup.py           ссылка на команду → лига и команда; поиск своей команды по SWID
 │   ├── espn_client.py           EspnClient: GET-запросы к ESPN, EspnError
 │   ├── stats_packer.py          StatsPacker: статистика игрока в порядке колонок ESPN
-│   ├── utils.py                 вспомогательные функции (дата по ET)
-│   ├── scoring_periods.py       ScoringPeriods: соответствие даты и игрового периода ESPN
+│   ├── utils.py                 вспомогательные функции (дата по ET, название команды)
+│   ├── scoring_periods.py       ScoringPeriods: соответствие даты и игрового периода ESPN, дни игр команд НХЛ
 │   ├── week_history.py          WeekHistory: статистика по дням, расстановки и убранные игроки с начала прошлой недели
 │   ├── game_results.py          Scoreboard, GameResults: соперники и счета матчей по дням
 │   ├── matchup_score.py         MatchupScore: счёт матча по категориям и рекорды команд
 │   ├── opponents.py             Opponents: соперники по матчам лиги и их составы
 │   ├── plan_store.py            PlanStore: чтение и запись планов в espn_plans.json
-│   ├── data_builder.py          PlannerDataBuilder: состав, вейверы, расписание, добавления, дни
+│   ├── my_team.py               MyTeam: свой состав, название, использованные добавления; правило лимита
+│   ├── players.py               PlayerLists: свободные агенты и вейверы, запланированные игроки, поиск по имени
+│   ├── data_builder.py          PlannerDataBuilder: собирает части в ответ /api/data, кэши, одна сборка за раз
 │   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/search, /api/plans
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
@@ -164,7 +166,7 @@ nhl_fantasy_planner/
 |---|---|
 | Расчёт слотов, лимиты | `frontend/js/domain/` и `config/constants.js` |
 | Внешний вид таблиц и плиток | `frontend/js/ui/` и `frontend/css/` |
-| Новые данные из ESPN | `backend/data_builder.py` (сервер) и `LeagueData.apply` (страница) |
+| Новые данные из ESPN | модуль части в `backend/` (`my_team.py`, `players.py`, …), сборка в `data_builder.py`, на странице `LeagueData.apply` |
 | Календарь матчей на новый сезон | `frontend/js/config/matchups.js` |
 
 Скрипты подключаются обычными тегами `<script>` в `index.html`, порядок важен: сначала config и utils, потом domain,
@@ -219,14 +221,16 @@ nhl_fantasy_planner/
 │   ├── team_lookup.py           team link → league and team; finding your team by SWID
 │   ├── espn_client.py           EspnClient: GET requests to ESPN, EspnError
 │   ├── stats_packer.py          StatsPacker: player stats in ESPN column order
-│   ├── utils.py                 helpers (ET date)
-│   ├── scoring_periods.py       ScoringPeriods: maps dates to ESPN scoring periods
+│   ├── utils.py                 helpers (ET date, team name)
+│   ├── scoring_periods.py       ScoringPeriods: maps dates to ESPN scoring periods, NHL teams' game days
 │   ├── week_history.py          WeekHistory: per-day stats, lineups and dropped players since the previous week
 │   ├── game_results.py          Scoreboard, GameResults: opponents and scores of games by day
 │   ├── matchup_score.py         MatchupScore: matchup score by category and team records
 │   ├── opponents.py             Opponents: league matchup opponents and their rosters
 │   ├── plan_store.py            PlanStore: reads and writes plans in espn_plans.json
-│   ├── data_builder.py          PlannerDataBuilder: roster, waivers, schedule, acquisitions, days
+│   ├── my_team.py               MyTeam: my roster, team name, acquisitions used; the limit rule
+│   ├── players.py               PlayerLists: free agents and waivers, planned players, name search
+│   ├── data_builder.py          PlannerDataBuilder: puts the parts into the /api/data answer, caches, one build at a time
 │   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/search, /api/plans
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
@@ -336,7 +340,7 @@ team link on the first run (or edit `league_id` in `espn_config.json`) and updat
 |---|---|
 | Slot calculation, limits | `frontend/js/domain/` and `config/constants.js` |
 | Tables and tiles appearance | `frontend/js/ui/` and `frontend/css/` |
-| New ESPN data | `backend/data_builder.py` (server) and `LeagueData.apply` (page) |
+| New ESPN data | the part's module in `backend/` (`my_team.py`, `players.py`, …), assembled in `data_builder.py`; `LeagueData.apply` on the page |
 | Next season's matchup calendar | `frontend/js/config/matchups.js` |
 
 Scripts are plain `<script>` tags in `index.html`; order matters: config and utils first, then domain, services, ui,

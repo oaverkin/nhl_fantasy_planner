@@ -415,6 +415,14 @@ class BuildConcurrencyTest(unittest.TestCase):
         self.assertEqual(d['sc'], {})                               # страница работает без этой части
 
 
+class TeamNameTest(unittest.TestCase):
+    def test_team_name(self):
+        from backend.utils import team_name
+        self.assertEqual(team_name({'name': 'Me '}), 'Me')
+        self.assertEqual(team_name({'location': 'Wash', 'nickname': 'Eagles'}), 'Wash Eagles')
+        self.assertEqual(team_name({}), '')
+
+
 class EspnClientTest(unittest.TestCase):
     def test_player_requests_ask_season_stats_only(self):
         from backend.espn_client import EspnClient
