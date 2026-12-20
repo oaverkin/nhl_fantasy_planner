@@ -2,7 +2,7 @@
 import { GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT } from './settings.js';
 import { teamName } from './util.js';
 
-const INJURY = { OUT: 'OUT', INJURY_RESERVE: 'IR', DAY_TO_DAY: 'DTD', SUSPENSION: 'SUSP' };
+export const INJURY = { OUT: 'OUT', INJURY_RESERVE: 'IR', DAY_TO_DAY: 'DTD', SUSPENSION: 'SUSP' };
 
 export class Opponents {
   static MATCHUPS_BEFORE = 1;

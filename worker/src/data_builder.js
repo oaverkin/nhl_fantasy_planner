@@ -7,6 +7,7 @@ import { GameResults, Scoreboard } from './game_results.js';
 import { MatchupScore } from './matchup_score.js';
 import { MyTeam, acquisitionRule } from './my_team.js';
 import { Opponents } from './opponents.js';
+import { PlayerCard } from './player_card.js';
 import { PlayerLists } from './players.js';
 import { ScoringPeriods } from './scoring_periods.js';
 import { FORECAST_DAYS } from './settings.js';
@@ -17,6 +18,7 @@ import { addDays, etDate, weekday } from './dates.js';
 export class PlannerDataBuilder {
   static REUSE_MS = 300000;      // an auto-refresh gets the last result if it is this fresh
   static MAX_HISTORY_DAYS = 21;  // how far before the current Monday history may be asked
+  static CARD_MS = 300000;       // a player's card is asked again after this long: stats change during games
 
   constructor(settings, client = new EspnClient(settings), gameResults = new GameResults(new Scoreboard())) {
     this.s = settings;
@@ -30,6 +32,25 @@ export class PlannerDataBuilder {
     this.acqRule = null;           // acquisition limit rule: not re-read on auto-refresh
     this.last = null;              // {t, key, data} of the last build
     this.queue = Promise.resolve();   // one build at a time, like the Python lock
+    this.schedule = null;          // NHL schedule of the last build: the player card takes dates from it
+    this.card = new PlayerCard(settings, client, this.packer, (id) => this.players.teamLabel(id));
+    this.cards = new Map();        // {player id: {t, card}}
+  }
+
+  /** A player's card for /api/player, kept CARD_MS; does not wait for a running build. */
+  async playerCard(playerId, now = Date.now()) {
+    for (const [k, v] of this.cards) if (now - v.t >= PlannerDataBuilder.CARD_MS) this.cards.delete(k);
+    if (this.cards.has(playerId)) return this.cards.get(playerId).card;
+    const schedule = this.schedule || await this.client.proSchedule();
+    this.schedule = schedule;
+    const card = await this.card.build(playerId, schedule, new ScoringPeriods(schedule), etDate(now));
+    this.cards.set(playerId, { t: now, card });
+    return card;
+  }
+
+  /** Name search for /api/search; see PlayerLists.search. */
+  search(name) {
+    return this.players.search(name);
   }
 
   /** Data for the page; with auto a result of the same request built less than REUSE_MS ago is reused. */

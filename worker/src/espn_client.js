@@ -94,6 +94,25 @@ export class EspnClient {
     return this.get(`${this.league}?view=mRoster&view=mTeam&forTeamId=${teamId}`);
   }
 
+  /** Players of any status whose first or last name starts with name. */
+  searchPlayers(name, limit) {
+    const f = { players: { ...this.seasonStatsOnly(), filterName: { value: name },
+      sortPercOwned: { sortPriority: 1, sortAsc: false },
+      limit, offset: 0 } };
+    return this.get(`${this.league}?view=kona_player_info`, f);
+  }
+
+  /** One player as in ESPN's player card pop-up: season and last 7 days totals, single games, ownership. */
+  playerCard(playerId, scoringPeriod) {
+    const s = this.s.season;
+    const f = { players: { filterIds: { value: [playerId] },
+      filterStatsForTopScoringPeriodIds: { value: EspnClient.CARD_GAMES, additionalValue: [`00${s}`, `01${s}`] } } };
+    const url = `${this.league}?view=kona_playercard`;
+    return this.get(url + (scoringPeriod ? `&scoringPeriodId=${scoringPeriod}` : ''), f);
+  }
+
+  static CARD_GAMES = 82;   // single games in the player card answer: a whole season, as the ESPN site asks
+
   playersByIds(ids) {
     const f = { players: { ...this.seasonStatsOnly(), filterIds: { value: [...ids] } } };
     return this.get(`${this.league}?view=kona_player_info`, f);

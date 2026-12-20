@@ -37,10 +37,13 @@ class LiveApi {
     return d;
   }
 
-  /** Plans from espn_plans.json: { plans, mt (file modification time) }. */
+  /** Plans from espn_plans.json (or the cloud database): { plans, mt (modification time), file }.
+   *  An error answer throws: the page must not take it for "no plans" and overwrite the saved ones. */
   async fetchPlans() {
     const r = await fetch('/api/plans');
-    return r.json();
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || ('ответ ' + r.status));
+    return j;
   }
 
   /** Writes the plans to the file. The server needs the X-BSR header to tell the page's request from another site's. */

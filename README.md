@@ -33,7 +33,8 @@ node tests/test_worker.mjs                      # облачный сервер 
 ```
 
 Тест `tests/test_worker_parity.py` (запускается вместе с бэкендом, нужен Node.js) сверяет, что облачный
-сервер отдаёт странице тот же `/api/data`, что и Python-сервер.
+сервер отдаёт странице тот же `/api/data`, поиск и карточку игрока, что и Python-сервер. Тесты облачного
+сервера нужны Node.js 22 или новее (база D1 в них подменяется встроенным `node:sqlite`).
 
 Оба набора не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
 (Python) и `Пройдено тестов: N` (Node).
@@ -44,8 +45,8 @@ node tests/test_worker.mjs                      # облачный сервер 
 nhl_fantasy_planner/
 ├── run.py                       точка входа
 ├── wrangler.jsonc               настройки облачной версии (Cloudflare Worker `nhl-fantasy-planner`)
-├── worker/src/                  облачный сервер на JS: /api/ping и /api/data (те же модули, что в backend/),
-│                                поиск, карточка игрока и планы переносятся по шагам
+├── worker/src/                  облачный сервер на JS: тот же /api/*, что у Python (те же модули, что в backend/);
+│                                планы и избранное хранятся в базе Cloudflare D1 (plan_store.js)
 ├── backend/                     серверная часть (Python, только стандартная библиотека)
 │   ├── settings.py              Settings (лига, команда, порт), константы, часовой пояс ET
 │   ├── config_store.py          ConfigStore: чтение и запись ключей и настроек espn_config.json
@@ -230,7 +231,8 @@ node tests/test_worker.mjs                      # cloud server (Cloudflare Worke
 ```
 
 The `tests/test_worker_parity.py` test (runs with the backend suite, needs Node.js) checks that the cloud
-server gives the page the same `/api/data` as the Python server.
+server gives the page the same `/api/data`, search and player card as the Python server. The cloud server
+tests need Node.js 22 or newer (they stand in for the D1 database with the built-in `node:sqlite`).
 
 Neither suite touches the network or needs ESPN keys. A passing run ends with `OK` (Python) and
 `Пройдено тестов: N` ("tests passed: N", Node).
@@ -241,8 +243,8 @@ Neither suite touches the network or needs ESPN keys. A passing run ends with `O
 nhl_fantasy_planner/
 ├── run.py                       entry point
 ├── wrangler.jsonc               cloud version settings (Cloudflare Worker `nhl-fantasy-planner`)
-├── worker/src/                  cloud server in JS: /api/ping and /api/data (the same modules as backend/),
-│                                search, the player card and plans are being ported step by step
+├── worker/src/                  cloud server in JS: the same /api/* as the Python one (the same modules as backend/);
+│                                plans and favorites are kept in the Cloudflare D1 database (plan_store.js)
 ├── backend/                     server side (Python, standard library only)
 │   ├── settings.py              Settings (league, team, port), constants, ET time zone
 │   ├── config_store.py          ConfigStore: reads and writes the keys and settings in espn_config.json

@@ -15,8 +15,14 @@
   // league and team for /api/data (one user for now). ESPN keys are not needed for a league open for viewing;
   // if it is closed, set ESPN_S2 and SWID as secrets (Settings -> Variables and Secrets), never here
   "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" },
+  // plans and favorites (/api/plans). No database_id: wrangler creates the database on the first deploy
+  // and the Worker creates its table on the first request
+  "d1_databases": [{ "binding": "DB", "database_name": "nhl-fantasy-planner" }],
   // previews of pull request branches (Workers Builds runs `wrangler preview` there): the same league,
-  // safe because ESPN is only read
-  "previews": { "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" } },
+  // safe because ESPN is only read; plans go to a database of their own, so a preview never touches the real ones
+  "previews": {
+    "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" },
+    "d1_databases": [{ "binding": "DB", "database_name": "nhl-fantasy-planner-preview" }]
+  },
   "observability": { "enabled": true }
 }

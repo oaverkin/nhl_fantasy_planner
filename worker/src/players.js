@@ -10,6 +10,7 @@ export class PlayerLists {
   static SKATERS_LIMIT = 300;
   static GOALIES_LIMIT = 50;
   static WAIVERS_LIMIT = 50;
+  static SEARCH_LIMIT = 25;
 
   /** cache.teamNames: league team names by id, kept for the life of the Worker instance. */
   constructor(settings, client, packer, cache = {}) {
@@ -64,6 +65,20 @@ export class PlayerLists {
       }
     }
     return [free, taken];
+  }
+
+  /** Name search among all league players except mine: rows like sk/g plus the owner team's name
+   *  ('' for a free agent). Runs only when the page asks. */
+  async search(name) {
+    const rows = [];
+    const stats = {};
+    for (const e of (await this.client.searchPlayers(name, PlayerLists.SEARCH_LIMIT)).players || []) {
+      const owner = e.onTeamId || 0;
+      if (e.status === 'ONTEAM' && owner === this.s.teamId) continue;
+      if (!['FREEAGENT', WAIVER_STATUS, 'ONTEAM'].includes(e.status) || !('fullName' in (e.player || {}))) continue;
+      rows.push([...this.row(e, stats), e.status === 'ONTEAM' ? await this.teamLabel(owner) : '']);
+    }
+    return { p: rows, st: stats };
   }
 
   /** League team name by id; the team list is asked once per Worker instance. */
