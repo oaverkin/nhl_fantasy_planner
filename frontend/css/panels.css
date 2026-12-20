@@ -58,6 +58,7 @@ button.score-card:hover{border-color:var(--acc);background:#fff}
 .score-card .score{display:flex;align-items:center;gap:12px}
 .score-card .score>b{font-size:30px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
 .score-card .score>b.lead{color:var(--good)}
+.score-card .score>i.ops{font-style:normal;font-size:19px;font-weight:700;color:var(--mut);white-space:nowrap;margin-left:-4px}   /* the opponent's categories next to mine */
 .score-card .o{display:block;font-size:12.5px;color:var(--mut);line-height:1.4}
 .score-card .o b{color:var(--ink)}
 .score-card .meter{display:block;height:8px;border-radius:99px;background:#ddd7ca;overflow:hidden;margin:12px 0 6px}

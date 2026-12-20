@@ -12,7 +12,8 @@ class ScoreCard {
     const rec = MatchupScore.recordText(s.op);
     const head = s.upcoming ? 'Матч не начался' : cur ? 'Матч недели' : 'Итог матча';
     card.innerHTML = `<h3>${head} · ${a.calendar.rangeLabel(found.start)}</h3>` +
-      `<span class="score"><b class="${s.me.wlt[0] > s.op.wlt[0] ? 'lead' : ''}">${MatchupScore.wltText(s.me.wlt)}</b>` +
+      `<span class="score"><b class="${s.me.wlt[0] > s.op.wlt[0] ? 'lead' : ''}" title="Ваш счёт по категориям">${MatchupScore.wltText(s.me.wlt)}</b>` +
+      `<i class="ops" title="Счёт соперника по категориям">${MatchupScore.wltText(s.op.wlt)}</i>` +
       `<span class="o">vs <b>${Html.text(s.op.name)}</b>${rec ? `<br>${rec}` : ''}</span></span>` + this.gamesHtml(found.start) +
       '<span class="more">Счёт по категориям →</span>';
     Html.byId('scoreTable').innerHTML = this.tableHtml(s);
