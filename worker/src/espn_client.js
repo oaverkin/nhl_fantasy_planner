@@ -23,6 +23,10 @@ export class EspnClient {
     try {
       r = await this.fetch(url, { headers });
     } catch (e) {
+      // Cloudflare's own limit, not ESPN: say so, the fix is in the Workers plan, not in the network
+      if (/too many subrequests/i.test(e.message)) {
+        throw new EspnError('Превышен лимит запросов Cloudflare на одно обновление. Нужен план Workers Paid.');
+      }
       throw new EspnError(`Нет связи с ESPN: ${e.message}`);
     }
     if (r.status === 401 || r.status === 403) {
