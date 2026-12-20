@@ -57,6 +57,8 @@ class PlannerDataBuilder:
         data['dr'] = self._safely(lambda: history.drops(latest, hs, today, self._roster_ids(roster_resp), stats), [])
         data['ds'] = self._safely(lambda: history.day_stats(latest, hs, today), {})
         data['gm'] = self._safely(lambda: self.game_results.build(schedule, hs, end, today), {})
+        # лимит добавлений проверяется при каждом обновлении: лига может поменять его в настройках
+        data['acq'].update(self._safely(self._acquisition_rule, {}))
         cur = data['acq']['cur']
         data['op'] = self._safely(lambda: Opponents(self.s, self.client).build(
             cur, lambda ids: history.lineups(latest, hs, today, ids)), {})
@@ -97,6 +99,15 @@ class PlannerDataBuilder:
         tc = self._my_team(resp).get('transactionCounter') or {}
         return {'cur': (resp.get('status') or {}).get('currentMatchupPeriod'),
                 'used': tc.get('matchupAcquisitionTotals') or {}}
+
+    def _acquisition_rule(self):
+        """Правило лимита добавлений из настроек лиги: {'rate': число, 'pp': 1/0}.
+        pp=1: rate добавлений за каждый игровой день матча (у нас 5/7), иначе rate на весь матч."""
+        a = (self.client.league_settings().get('settings') or {}).get('acquisitionSettings') or {}
+        rate = a.get('matchupAcquisitionLimit')
+        if not isinstance(rate, (int, float)) or rate < 0:
+            return {}                  # -1 или нет значения: лимита на матч нет или он неизвестен
+        return {'rate': rate, 'pp': 1 if a.get('matchupLimitPerScoringPeriod') else 0}
 
     def _roster(self, resp, stats):
         out = []

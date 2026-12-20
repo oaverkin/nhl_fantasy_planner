@@ -58,6 +58,10 @@ class EspnClient:
     def pro_schedule(self):
         return self.get('%s?view=proTeamSchedules_wl' % self.base)
 
+    def league_settings(self):
+        """Настройки лиги: в acquisitionSettings лимит добавлений на матч."""
+        return self.get('%s?view=mSettings' % self.league)
+
     def box_score(self, scoring_period):
         """Составы матчей лиги на игровой день; у игроков есть статистика за этот день."""
         return self.get('%s?view=mBoxscore&scoringPeriodId=%d' % (self.league, scoring_period))

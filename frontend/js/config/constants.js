@@ -8,7 +8,8 @@ const DEFENSEMAN_ID = 4;
 // Слоты лиги: 9 F, 6 D, 2 UTIL, 2 G, всего в составе 24 без IR, в IR 2 места
 const SLOT_LIMITS = { F: 9, D: 6, U: 2, G: 2, IR: 2, ACTIVE: 24 };
 
-// Лимит добавлений: 5/7 на каждый игровой день матча (matchupLimitPerScoringPeriod в настройках лиги)
+// Лимит добавлений: 5/7 на каждый игровой день матча (matchupAcquisitionLimit и matchupLimitPerScoringPeriod
+// в настройках лиги). Это значение по умолчанию: после синхронизации берётся то, что прислал ESPN.
 const ADDS_PER_GAME_DAY = 5 / 7;
 
 const WEEKS_SHOWN = 3;            // сколько недель показывать во вкладках: текущая и следующие

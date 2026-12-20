@@ -67,7 +67,7 @@ nhl_fantasy_planner/
 │       │   ├── Week             дни недели, «с какого дня» для добавления
 │       │   ├── Schedule         игры команд НХЛ по датам (ET)
 │       │   ├── LeagueData       состав, агенты, статистика, расписание, убранные игроки из ESPN
-│       │   ├── AcquisitionLimit лимит добавлений: 5/7 за игровой день
+│       │   ├── AcquisitionLimit лимит добавлений: 5/7 за игровой день, правило из настроек лиги
 │       │   ├── PlayerRules      в составе ли игрок в день, в IR ли
 │       │   ├── SlotCalculator   заполнение слотов, скамейка, вклад игрока
 │       │   ├── WeekPlan         план недели: добавить, убрать, IR, дата действия
@@ -98,8 +98,10 @@ nhl_fantasy_planner/
   на свежий состав и сообщает, если игрока из плана забрала другая команда.
 - **Даты действий.** Добавленный игрок считается с сегодняшнего дня (вейверы с завтрашнего), сброс и IR действуют с
   выбранного дня. Дату можно поменять кликом по дню в строке игрока. Расчёт идёт по целым дням по времени США (ET).
-- **Лимит добавлений.** 5/7 за каждый игровой день матча, округление вниз. Дни без игр (праздники) не считаются:
-  21–27 декабря при четырёх игровых днях лимит равен 2.
+- **Лимит добавлений.** 5/7 за каждый игровой день матча, округление до ближайшего целого, как на ESPN. Дни без игр
+  (праздники) не считаются: 21–27 декабря при четырёх игровых днях лимит равен 3 (2,86), при шести днях — 4 (4,29).
+  Правило лимита берётся из настроек лиги ESPN при каждом обновлении данных; если лимит какой-то из текущих и будущих
+  недель изменился, это видно в отчёте об изменениях.
 
 ## Что добавлено в последних версиях
 
@@ -227,7 +229,7 @@ nhl_fantasy_planner/
 │       │   ├── Week             days of the week, "from which day" for an add
 │       │   ├── Schedule         NHL team games by date (ET)
 │       │   ├── LeagueData       roster, free agents, stats, schedule, dropped players from ESPN
-│       │   ├── AcquisitionLimit acquisition limit: 5/7 per game day
+│       │   ├── AcquisitionLimit acquisition limit: 5/7 per game day, rule from league settings
 │       │   ├── PlayerRules      whether a player is on the roster / on IR on a given day
 │       │   ├── SlotCalculator   slot filling, bench, player contribution
 │       │   ├── WeekPlan         week plan: add, drop, IR, effective date
@@ -257,8 +259,10 @@ nhl_fantasy_planner/
   reports if a planned player was claimed by another team.
 - **Action dates.** An added player counts from today (waiver claims from tomorrow); drops and IR apply from the
   chosen day, which can be changed by clicking a day in the player's row. Calculations use whole days in US Eastern time.
-- **Acquisition limit.** 5/7 per game day of the matchup, rounded down; days without games (holidays) don't count:
-  with four game days on Dec 21–27 the limit is 2.
+- **Acquisition limit.** 5/7 per game day of the matchup, rounded to the nearest integer as ESPN does; days without
+  games (holidays) don't count: with four game days on Dec 21–27 the limit is 3 (2.86), with six days it is 4 (4.29).
+  The limit rule is read from the ESPN league settings on every data refresh; if the limit of a current or upcoming
+  week changes, the change report says so.
 
 ## Recent features
 

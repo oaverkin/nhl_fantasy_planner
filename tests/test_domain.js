@@ -22,13 +22,37 @@ test('длина матчей: 7, 14 и 6 дней', () => {
   assert.strictEqual(cal.lengthOf('2026-09-29'), 6);
 });
 
-test('лимит добавлений считается по игровым дням: 21–27 декабря = 4 дня = 2', () => {
+test('лимит добавлений считается по игровым дням: 21–27 декабря = 4 дня = 3 (как на ESPN)', () => {
   const dates = ['2026-12-21', '2026-12-22', '2026-12-26', '2026-12-27'];
   const data = mkData({ 1: ['AAA', dates] });
   data.dataEnd = '2027-01-28';
   const lim = new AcquisitionLimit(cal, data);
   assert.strictEqual(lim.gameDays('2026-12-21'), 4);
-  assert.strictEqual(lim.limit('2026-12-21'), 2);
+  assert.strictEqual(lim.limit('2026-12-21'), 3);   // 4 × 5/7 = 2,86, ESPN округляет до ближайшего
+});
+
+test('лимит: 6 игровых дней = 4, правило лиги из ESPN и лимит на весь матч', () => {
+  const all = []; for (let i = 0; i < 60; i++) all.push(DateUtil.addDays('2026-11-16', i));
+  const six = all.filter(d => d !== '2026-11-18');   // 16–22 ноября без одного дня
+  const data = mkData({ 1: ['AAA', six] });
+  data.dataEnd = '2027-01-28';
+  data.histStart = '2026-11-16';
+  const lim = new AcquisitionLimit(cal, data);
+  assert.strictEqual(lim.gameDays('2026-11-16'), 6);
+  assert.strictEqual(lim.limit('2026-11-16'), 4);   // 4,29
+  data.acq = { cur: 9, used: {}, rate: 1, pp: 1 };
+  assert.strictEqual(lim.limit('2026-11-16'), 6);   // по одному за игровой день
+  data.acq = { cur: 9, used: {}, rate: 3, pp: 0 };
+  assert.strictEqual(lim.limit('2026-11-16'), 3);   // три на весь матч
+  assert.deepStrictEqual(lim.limitsOf(['2026-11-16', '2026-11-17']), { '2026-11-16': 3 });
+});
+
+test('правило лимита приходит с сервера в acq', () => {
+  const d = new LeagueData();
+  d.apply({ roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, acq: { cur: 13, used: { 13: 2 }, rate: 0.7142857142857143, pp: 1 } });
+  assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 0.7142857142857143, pp: true });
+  d.apply({ roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, acq: { cur: 13, used: {} } });
+  assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 5 / 7, pp: true });   // старый ответ сервера
 });
 
 test('лимит полной недели = 5, двух недель = 10', () => {

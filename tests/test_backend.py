@@ -63,6 +63,10 @@ class FakeClient:
                 '65': [{'date': NOW_MS + 86400000, 'id': 555, 'homeProTeamId': 9, 'awayProTeamId': 0}]}},
             {'id': 0, 'abbrev': 'FA', 'proGamesByScoringPeriod': {}}]}}
 
+    def league_settings(self):
+        return {'settings': {'acquisitionSettings': {'matchupAcquisitionLimit': 0.7142857142857143,
+                                                     'matchupLimitPerScoringPeriod': True}}}
+
     def box_score(self, sp):
         return {'schedule': [{'home': {'teamId': 3}, 'away': {'teamId': 4}}, {'home': {'teamId': 8, 'rosterForCurrentScoringPeriod': {'entries': [
             {'lineupSlotId': 3, 'playerPoolEntry': {'player': {'fullName': 'A B', 'defaultPositionId': 1, 'stats': [
@@ -162,7 +166,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([r[6] for r in d['g']], [500, 600])
         self.assertEqual(d['sk'][1][3:6], [3.9, '', 1])
         self.assertEqual(list(d['teams']), ['9'])
-        self.assertEqual(d['acq'], {'cur': 10, 'used': {'10': 4}})
+        self.assertEqual(d['acq'], {'cur': 10, 'used': {'10': 4}, 'rate': 0.7142857142857143, 'pp': 1})
         self.assertIn('A B', d['st'])
         self.assertIn('E F', d['st'])
 
@@ -235,6 +239,20 @@ class BuilderTest(unittest.TestCase):
     def test_no_planned_players_no_extra_requests(self):
         d = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard())).build()
         self.assertEqual((d['pa'], d['pt']), ([], {}))
+
+    def test_acquisition_rule(self):
+        class NoLimit(FakeClient):
+            def league_settings(self):
+                return {'settings': {'acquisitionSettings': {'matchupAcquisitionLimit': -1}}}
+
+        class Broken(FakeClient):
+            def league_settings(self):
+                raise EspnError('нет связи')
+
+        self.assertEqual(PlannerDataBuilder(Settings(), NoLimit(), GameResults(FakeBoard())).build()['acq'],
+                         {'cur': 10, 'used': {'10': 4}})          # лимита нет: страница возьмёт 5/7 по умолчанию
+        self.assertEqual(PlannerDataBuilder(Settings(), Broken(), GameResults(FakeBoard())).build()['acq'],
+                         {'cur': 10, 'used': {'10': 4}})          # настройки не пришли: данные всё равно собираются
 
     def test_unknown_team(self):
         s = Settings(team_id=99)
