@@ -6,7 +6,7 @@ th.past,th.past small{color:var(--past-ink)}
 td.name,th.name{text-align:left;padding-left:14px}
 td.name{min-width:240px;white-space:normal;font-weight:550}
 /* every other player row is shaded, as on ESPN, so the rows don't run together (all tables) */
-tr.z td,table.fat tbody tr:nth-child(odd) td,table.sct tr.me td:not(.win){background:var(--zebra)}
+tr.z td,table.fat tbody tr:nth-child(odd) td{background:var(--zebra)}   /* the category score (two rows) stays white */
 /* the stat column under the cursor; !important to win over the row shading and the sorted column */
 th.hc,td.hc{background:#e1eeeb!important}
 th.hc,th.hc button{color:var(--acc)}
