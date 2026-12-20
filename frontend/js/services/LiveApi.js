@@ -10,9 +10,10 @@ class LiveApi {
   }
 
   /** @param plannedIds id игроков, запланированных к добавлению: сервер проверит, свободны ли они ещё.
-   *  @param from с какой даты нужна история (начало прошлой недели). */
-  async fetchData(plannedIds = [], from = '') {
-    const q = [plannedIds.length ? 'want=' + plannedIds.join(',') : '', from ? 'from=' + from : ''].filter(Boolean);
+   *  @param from с какой даты нужна история (начало прошлой недели).
+   *  @param auto автообновление: сервер не перечитывает редко меняющиеся данные (настройки лиги). */
+  async fetchData(plannedIds = [], from = '', auto = false) {
+    const q = [plannedIds.length ? 'want=' + plannedIds.join(',') : '', from ? 'from=' + from : '', auto ? 'auto=1' : ''].filter(Boolean);
     const r = await fetch('/api/data' + (q.length ? '?' + q.join('&') : ''));
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || ('ответ ' + r.status));

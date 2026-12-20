@@ -16,6 +16,8 @@ class App {
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
     this.statsToggle = new StatsToggle();
     this.live = false;
+    this.lastSync = 0;      // время последнего успешного обновления с ESPN (мс)
+    this.syncing = false;
 
     this.weekTabs = new WeekTabs(this);
     this.tiles = new SummaryTiles();
@@ -172,14 +174,24 @@ class App {
   }
 
   async liveSync(auto) {
+    if (this.syncing) return;
+    this.syncing = true;
     this.syncPanel.setBusy(true);
     try {
-      this.applySyncData(await this.liveApi.fetchData(this.plannedIds(), this.historyStart()), auto);
+      this.applySyncData(await this.liveApi.fetchData(this.plannedIds(), this.historyStart(), auto), auto);
+      this.lastSync = Date.now();
     } catch (e) {
       this.syncPanel.showError(e.message);
     } finally {
+      this.syncing = false;
       this.syncPanel.setBusy(false);
     }
+  }
+
+  /** Автообновление: только когда вкладка на экране и с прошлого обновления прошло AUTO_SYNC_MS.
+   *  Свёрнутая или фоновая вкладка запросов к ESPN не делает; при возврате к ней данные обновятся, если устарели. */
+  autoSync() {
+    if (!document.hidden && Date.now() - this.lastSync >= AUTO_SYNC_MS) this.liveSync(true);
   }
 
   /** Если сервер отвечает, загружает планы и включает синхронизацию с ESPN. */
@@ -189,7 +201,8 @@ class App {
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Файл планов недоступен: ' + e.message, true); }
     this.render();
     this.liveSync(false);
-    setInterval(() => this.liveSync(true), AUTO_SYNC_MS);
+    setInterval(() => this.autoSync(), AUTO_SYNC_CHECK_MS);
+    document.addEventListener('visibilitychange', () => this.autoSync());
     this.planSync.watch();
   }
 

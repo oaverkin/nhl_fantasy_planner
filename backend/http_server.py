@@ -79,7 +79,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
         except ValueError:
             hist = None
         try:
-            self._json(200, self.builder.build(want_ids=ids, hist_start=hist))
+            auto = parse_qs(query).get('auto', [''])[0] == '1'   # автообновление страницы, а не кнопка
+            self._json(200, self.builder.build(want_ids=ids, hist_start=hist, auto=auto))
         except EspnError as e:
             self._json(502, {'error': str(e)})
         except Exception as e:
