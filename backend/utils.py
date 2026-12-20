@@ -1,11 +1,11 @@
-"""Мелкие общие функции."""
+"""Small shared helpers."""
 from datetime import datetime
 
 from .settings import ET
 
 
 def et_date(ms):
-    """Дата по времени США (ET) из миллисекунд."""
+    """US Eastern (ET) date from milliseconds."""
     return datetime.fromtimestamp(ms / 1000, tz=ET).date()
 
 

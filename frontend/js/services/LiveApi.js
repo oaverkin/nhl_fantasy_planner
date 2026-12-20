@@ -1,6 +1,6 @@
-// Связь с локальной программой (backend): живая синхронизация с ESPN одной кнопкой.
+// Link to the local program (backend): live ESPN sync with one button.
 class LiveApi {
-  /** Запущена ли страница через локальный сервер. */
+  /** Whether the page runs through the local server. */
   async isAvailable() {
     try {
       const r = await fetch('/api/ping');
@@ -9,10 +9,10 @@ class LiveApi {
     } catch (e) { return false; }
   }
 
-  /** @param plannedIds id игроков, запланированных к добавлению: сервер проверит, свободны ли они ещё.
-   *  @param from с какой даты нужна история (начало прошлой недели).
-   *  @param auto автообновление или открытие страницы: сервер может вернуть данные, собранные меньше 5 минут
-   *  назад, и не перечитывает редко меняющиеся данные (настройки лиги, будущих соперников). Кнопка — всегда свежие. */
+  /** @param plannedIds ids of players planned to be added: the server checks whether they are still free.
+   *  @param from the date history is needed from (start of the previous week).
+   *  @param auto auto-refresh or page load: the server may return data built less than 5 minutes
+   *  ago and does not re-read rarely changing data (league settings, future opponents). The button always gets fresh data. */
   async fetchData(plannedIds = [], from = '', auto = false) {
     const q = [plannedIds.length ? 'want=' + plannedIds.join(',') : '', from ? 'from=' + from : '', auto ? 'auto=1' : ''].filter(Boolean);
     const r = await fetch('/api/data' + (q.length ? '?' + q.join('&') : ''));
@@ -21,7 +21,7 @@ class LiveApi {
     return d;
   }
 
-  /** Поиск игроков по имени среди всех команд лиги: { p: строки как у sk/g + владелец, st: статистика }. */
+  /** Player name search across all league teams: { p: rows like sk/g + owner, st: stats }. */
   async searchPlayers(query) {
     const r = await fetch('/api/search?q=' + encodeURIComponent(query));
     const d = await r.json();
@@ -29,13 +29,13 @@ class LiveApi {
     return d;
   }
 
-  /** Планы из файла espn_plans.json: { plans, mt (время изменения файла) }. */
+  /** Plans from espn_plans.json: { plans, mt (file modification time) }. */
   async fetchPlans() {
     const r = await fetch('/api/plans');
     return r.json();
   }
 
-  /** Записывает планы в файл. Заголовок X-BSR нужен серверу, чтобы отличить запрос страницы от чужого сайта. */
+  /** Writes the plans to the file. The server needs the X-BSR header to tell the page's request from another site's. */
   async savePlans(body) {
     const r = await fetch('/api/plans', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body });
     const j = await r.json();

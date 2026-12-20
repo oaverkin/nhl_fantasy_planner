@@ -27,7 +27,7 @@ tr.sum td.past{color:#555}
 ::selection{background:#FFFF55;color:#000}
 th.off{background:#AA0000;color:#fff}
 th.off small{color:#fff}
-/* Панель «Против соперника»: карточки дней с полосками «я / соперник» и скамейкой */
+/* "Against the opponent" panel: day cards with "me / opponent" bars and the bench */
 .vs-panel{margin-bottom:16px}
 .vsdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 120px;gap:8px}
 @media (max-width:1000px){.vsdays{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -52,7 +52,7 @@ th.off small{color:#fff}
 .vs-panel .legend{font-size:12px;color:#55FFFF;margin:8px 0 0}
 .vs-panel .legend i{display:inline-block;width:12px;height:10px;margin:0 4px 0 12px;vertical-align:middle}
 .weeks button small.vs{color:#0000AA}
-/* Карточка счёта матча рядом с вкладками недель и раскрывающаяся таблица категорий */
+/* Matchup score card next to the week tabs and the expandable category table */
 .weekbar{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:0 0 14px}
 .weekbar .weeks{margin:0}
 button.score-card{display:flex;flex-direction:column;gap:1px;padding:3px 12px;text-align:left;line-height:1.25;min-width:300px;background:#000;color:#fff;box-shadow:2px 2px 0 #000;border:2px solid #55FFFF}
@@ -76,7 +76,7 @@ table.sct .gk{border-left:2px solid #55FFFF}
 table.sct td.tn{text-align:left;color:#fff}
 table.sct tr.me td.tn{color:#FFFF55}
 table.sct td.win{background:#00AA00;color:#fff}
-/* Избранные свободные агенты: звёздочка в строке, фильтр и сообщение о лимите */
+/* Favorite free agents: star in the row, filter and the limit message */
 .chks{display:flex;flex-wrap:wrap;gap:4px 16px}
 .chk #favCount{color:#AAAAAA}
 button.fav{background:none;box-shadow:none;color:#AAAAAA;padding:0 4px 0 0;font-size:15px;line-height:1}

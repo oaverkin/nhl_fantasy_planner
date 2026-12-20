@@ -1,4 +1,4 @@
-"""Хранение ключей ESPN в файле рядом с проектом."""
+"""Keeps the ESPN keys in a file next to the project."""
 import getpass
 import json
 import os
@@ -14,7 +14,7 @@ class ConfigStore:
         self.path = path
 
     def load(self, interactive=True):
-        """Читает настройки; если ключей нет, спрашивает их в консоли и сохраняет."""
+        """Reads the settings; without keys asks for them in the console and saves them."""
         s = Settings()
         raw = {}
         if os.path.exists(self.path):
@@ -22,9 +22,9 @@ class ConfigStore:
                 raw = json.load(f)
             raw['swid'] = raw.pop('SWID', raw.get('swid', ''))
             for k, v in raw.items():
-                if hasattr(s, k) and k != 'season':   # старые версии писали season сами, он не закрепляет сезон
+                if hasattr(s, k) and k != 'season':   # old versions wrote season themselves; it does not pin the season
                     setattr(s, k, v)
-        # сезон считается по дате; season_override в файле закрепляет его вручную
+        # the season follows the date; season_override in the file pins it by hand
         self._season_override = raw.get('season_override')
         s.season = self._season_override or current_season()
         need_keys = not s.espn_s2 or not s.swid
@@ -34,12 +34,12 @@ class ConfigStore:
                 self._ask_keys(s)
             if need_team:
                 self._ask_team(s)
-            self.save(s)              # заодно убирает устаревшее поле season
+            self.save(s)              # also drops the outdated season field
         return s
 
     def save(self, s):
         data = asdict(s)
-        data.pop('season')            # сезон определяется по дате, в файл его не пишем
+        data.pop('season')            # the season follows the date, it is not written to the file
         if getattr(self, '_season_override', None):
             data['season_override'] = self._season_override
         data['SWID'] = data.pop('swid')
@@ -62,7 +62,7 @@ class ConfigStore:
                 break
             print('В ссылке нет leagueId и teamId. Откройте страницу своей команды и скопируйте адрес целиком.')
         s.league_id = found.get('league_id', s.league_id)
-        s.team_id = found.get('team_id', 0)       # 0: найдём по SWID при запуске
+        s.team_id = found.get('team_id', 0)       # 0: found by SWID at start
 
     @staticmethod
     def _ask_keys(s):

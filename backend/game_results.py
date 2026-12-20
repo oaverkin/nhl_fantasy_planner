@@ -1,4 +1,4 @@
-"""Игры команд NHL на ближайшие недели: соперник, место, счёт сыгранных матчей."""
+"""NHL teams' games for the coming weeks: opponent, home/away, score of played games."""
 import json
 import logging
 import urllib.request
@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 
 class Scoreboard:
-    """Публичное табло NHL за день: {id игры: [состояние 0/1/2, счёт дома, счёт гостей, OT/SO]}."""
+    """Public NHL scoreboard for a day: {game id: [state 0/1/2, home score, away score, OT/SO]}."""
 
     def fetch(self, day):
         try:
@@ -37,7 +37,7 @@ class Scoreboard:
 class GameResults:
     def __init__(self, scoreboard=None):
         self.scoreboard = scoreboard or Scoreboard()
-        self.past = {}       # {дата: табло} за дни раньше вчерашнего: счёт там уже окончательный
+        self.past = {}       # {date: scoreboard} for days before yesterday: their scores are final
 
     def _board(self, day, today):
         if day >= today - timedelta(days=1):
@@ -45,12 +45,12 @@ class GameResults:
         if day not in self.past:
             board = self.scoreboard.fetch(day)
             if not board:
-                return board            # табло не ответило: в кэш не кладём, спросим в следующий раз
+                return board            # the scoreboard did not answer: not cached, asked again next time
             self.past[day] = board
         return self.past[day]
 
     def build(self, pro_schedule, start, end, today):
-        """{id команды: {дата: [соперник, дома(1/0), id игры, состояние, голы свои, чужие, OT/SO]}}"""
+        """{team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO]}}"""
         abbr = {t['id']: t['abbrev'] for t in pro_schedule['settings']['proTeams']}
         results = {}
         for old in [k for k in self.past if k < start]:

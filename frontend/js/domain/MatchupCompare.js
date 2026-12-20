@@ -1,7 +1,7 @@
-// Сравнение с соперником по дням матча: сколько игроков играет в слотах и сколько сидит на скамейке.
-// Прошедшие дни — как было (расстановки из боксскора ESPN), сегодня у соперника — его текущая расстановка,
-// будущие дни — его состав на сегодня в лучшей расстановке. Свои дни считаются по плану недели.
-// IR не учитывается вовсе. Травмированный вне IR (OUT, IR, SUSP) не играет и попадает на скамейку; DTD играет.
+// Day-by-day comparison with the opponent: how many players play in slots and how many sit on the bench.
+// Past days as they were (lineups from the ESPN box score), today the opponent's current lineup,
+// future days his today's roster in the best lineup. My days are counted from the week's plan.
+// IR does not count at all. An injured player outside IR (OUT, IR, SUSP) does not play and goes to the bench; DTD plays.
 class MatchupCompare {
   constructor(data, calendar, today) {
     this.data = data;
@@ -9,7 +9,7 @@ class MatchupCompare {
     this.today = today;
   }
 
-  /** Соперник в матче недели: { id, name, roster } или null, если данных нет. */
+  /** The opponent in the week's matchup: { id, name, roster }, or null without data. */
   opponentOf(weekStart) {
     const op = this.data.opp, id = op.m[String(this.calendar.matchupId(weekStart))];
     const t = id != null && op.t[String(id)];
@@ -17,8 +17,8 @@ class MatchupCompare {
   }
 
   /**
-   * Дни недели: [{ iso, past, today, me: сторона, op: сторона }]; null, если соперник неизвестен.
-   * Сторона: { sk, g, benchSk, benchG, names: [{ name, why }] }, why: bench | inj | over | g3.
+   * Week days: [{ iso, past, today, me: side, op: side }]; null if the opponent is unknown.
+   * Side: { sk, g, benchSk, benchG, names: [{ name, why }] }, why: bench | inj | over | g3.
    */
   days(week, plan) {
     const opp = this.opponentOf(week.start);
@@ -36,7 +36,7 @@ class MatchupCompare {
     });
   }
 
-  /** Итог недели по сторонам: { me: {sk, g, bench}, op: {...} }. */
+  /** The week's total by side: { me: {sk, g, bench}, op: {...} }. */
   static totals(days) {
     const sum = k => days.reduce((a, x) => ({
       sk: a.sk + x[k].sk, g: a.g + x[k].g, bench: a.bench + x[k].benchSk + x[k].benchG,
@@ -50,7 +50,7 @@ class MatchupCompare {
 
   static _out(inj) { return NOT_PLAYING_INJURIES.includes(inj); }
 
-  /** Свой день по плану: та же расстановка, что в таблице состава. */
+  /** My day by the plan: the same lineup as in the roster table. */
   _fromPlan(calc, players, d) {
     const c = calc.day(players, d), s = MatchupCompare._side();
     s.sk = c.fF + c.fD + c.util; s.g = c.fG; s.benchSk = c.benchSk; s.benchG = c.benchG;
@@ -59,7 +59,7 @@ class MatchupCompare {
     return s;
   }
 
-  /** Прошедший день по боксскору: строки [имя, поз, команда, слот, сыграл]. */
+  /** A past day from the box score: rows [name, pos, team, slot, played]. */
   _fromLineup(rows, iso) {
     const s = MatchupCompare._side();
     rows.forEach(([name, pos, team, slot, played]) => {
@@ -74,7 +74,7 @@ class MatchupCompare {
     return s;
   }
 
-  /** Сегодня у соперника: его текущая расстановка. Строки [имя, поз, команда, слот, травма]. */
+  /** The opponent today: his current lineup. Rows [name, pos, team, slot, injury]. */
   _fromCurrent(rows, iso) {
     const s = MatchupCompare._side();
     rows.forEach(([name, pos, team, slot, inj]) => {
@@ -90,7 +90,7 @@ class MatchupCompare {
     return s;
   }
 
-  /** Будущий день соперника: травмированные на скамейке, остальные в лучшей расстановке. */
+  /** The opponent's future day: injured players on the bench, the rest in the best lineup. */
   _fromBest(calc, rows, iso, d) {
     const s = MatchupCompare._side(), healthy = [];
     rows.forEach(([name, pos, team, slot, inj]) => {

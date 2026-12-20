@@ -1,6 +1,6 @@
-// Какие игроки раскрыты (показана строка статистики) и кнопки «+» / «−».
-// Раскрытие хранится отдельно для состава ('r') и для свободных агентов ('f'): один и тот же игрок
-// может быть в обоих списках, и раскрытие в одном не должно открывать другой.
+// Which players are expanded (the stats row is shown) and the "+" / "−" buttons.
+// Expansion is kept apart for the roster ('r') and the free agents ('f'): the same player
+// can be in both lists, and expanding him in one must not open the other.
 class StatsToggle {
   constructor() { this.open = new Set(); }
 
@@ -15,18 +15,18 @@ class StatsToggle {
 
   allOpen(names, ctx) { return names.length > 0 && names.every(n => this.has(n, ctx)); }
 
-  /** Раскрыть всех из списка, а если все уже раскрыты, свернуть. */
+  /** Expand everyone in the list, or collapse if all are expanded already. */
   toggleAll(names, ctx) {
     const wasAllOpen = this.allOpen(names, ctx);
     names.forEach(n => wasAllOpen ? this.open.delete(this.key(n, ctx)) : this.open.add(this.key(n, ctx)));
   }
 
-  /** Кнопка «+» / «−» рядом с именем. */
+  /** The "+" / "−" button next to the name. */
   buttonHtml(name, ctx) {
     return `<button type="button" class="sx" data-a="stat" data-c="${ctx}" data-name="${Html.escapeAttr(name)}" title="Статистика сезона">${this.has(name, ctx) ? '−' : '+'}</button>`;
   }
 
-  /** Подписи кнопок «Раскрыть/Свернуть статы всех». */
+  /** Captions of the expand/collapse-all stats buttons. */
   updateAllButtons(rosterNames, agentNames) {
     const label = (names, ctx) => this.allOpen(names, ctx) ? 'Свернуть статы всех' : 'Раскрыть статы всех';
     const r = Html.byId('openRoster'), f = Html.byId('openFA');

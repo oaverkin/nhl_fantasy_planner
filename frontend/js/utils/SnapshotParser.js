@@ -1,6 +1,6 @@
-// Разбор встроенного снимка данных (текстовые таблицы) в объекты.
+// Parses the built-in data snapshot (text tables) into objects.
 class SnapshotParser {
-  /** Расписание: даты 2026 года записаны как ММДД, 2027 года — полностью. */
+  /** Schedule: 2026 dates are written as MMDD, 2027 dates in full. */
   static expandTeams(o) {
     const r = {};
     for (const k in o) {
@@ -21,12 +21,12 @@ class SnapshotParser {
     return SnapshotParser.rows(text, a => ({ name: a[0], pos: +a[1], team: +a[2], own: +a[3], inj: a[4], wv: a[5] === '1' }));
   }
 
-  /** Убранные на этой неделе: имя|позиция|команда|дата сброса. */
+  /** Dropped this week: name|position|team|drop date. */
   static drops(text) {
     return SnapshotParser.rows(text, a => ({ name: a[0], pos: +a[1], team: +a[2], date: a[3] }));
   }
 
-  /** «имя|1,2,3» → { имя: [1,2,3] } */
+  /** "name|1,2,3" -> { name: [1,2,3] } */
   static stats(text) {
     const o = {};
     text.split('\n').forEach(line => {
@@ -37,4 +37,4 @@ class SnapshotParser {
   }
 }
 
-const expandTeams = SnapshotParser.expandTeams; // нужна файлу data/snapshot.js
+const expandTeams = SnapshotParser.expandTeams; // needed by data/snapshot.js

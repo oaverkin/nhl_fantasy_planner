@@ -1,4 +1,4 @@
-/* Панель дня (клик по дате в шапке) и подсветка выбранного дня */
+/* Day panel (click on a date in the header) and the selected day highlight */
 th.dh{cursor:pointer}
 th.dh:hover{background:#FFFF55}
 th.dh.open{background:#FFFF55;color:#000}

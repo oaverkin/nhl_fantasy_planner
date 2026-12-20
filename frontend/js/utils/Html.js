@@ -1,10 +1,10 @@
-// Помощники для HTML-разметки.
+// HTML markup helpers.
 class Html {
   static escapeAttr(text) {
     return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   }
 
-  /** Текст для вставки в разметку. */
+  /** Text safe to put into markup. */
   static text(t) {
     return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }

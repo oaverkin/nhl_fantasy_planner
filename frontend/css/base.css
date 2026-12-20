@@ -1,4 +1,4 @@
-/* Оформление в стиле DOS: синий экран, двойные рамки, моноширинный шрифт, серые кнопки с тенью */
+/* DOS-style look: blue screen, double borders, monospace font, grey buttons with a shadow */
 :root{
   --bg:#0000AA; --panel:#0000AA; --ink:#FFFFFF; --muted:#55FFFF; --line:#5555FF;
   --game:#00AA00; --chg:#AA5500; --amber:#FFFF55; --amber-soft:#AA5500;

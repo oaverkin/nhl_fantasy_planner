@@ -1,11 +1,11 @@
-"""Определение лиги и команды: по ссылке на страницу команды и по владельцу (SWID)."""
+"""Finding the league and team: from a team page link and by owner (SWID)."""
 import re
 from urllib.parse import parse_qs, urlparse
 
 
 def parse_team_link(text):
-    """Из ссылки на страницу команды на fantasy.espn.com берёт leagueId и teamId (что есть).
-    Пустая строка или не ссылка дают пустой словарь."""
+    """Takes leagueId and teamId (whichever are there) from a fantasy.espn.com team page link.
+    An empty string or a non-link gives an empty dict."""
     out = {}
     try:
         q = parse_qs(urlparse((text or '').strip().strip('"')).query)
@@ -23,7 +23,7 @@ def _norm(swid):
 
 
 def find_team_id(teams, swid):
-    """Номер команды, владельцем которой записан этот SWID; None, если не нашлась."""
+    """Number of the team owned by this SWID; None if not found."""
     mine = _norm(swid)
     if not mine:
         return None

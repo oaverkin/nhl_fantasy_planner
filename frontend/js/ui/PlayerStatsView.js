@@ -1,4 +1,4 @@
-// Строка со статистикой сезона: полевые (16 колонок) или вратари (8 колонок).
+// Season stats row: skaters (16 columns) or goalies (8 columns).
 class PlayerStatsView {
   static format(label, v) {
     if (v == null) return '-';

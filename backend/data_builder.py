@@ -26,9 +26,9 @@ class PlannerDataBuilder:
         self.packer = StatsPacker(settings.season)
         self.game_results = game_results or GameResults()
         self.players = PlayerLists(settings, client, self.packer)
-        self.past = {}        # боксскоры и транзакции завершённых дней: не меняются, повторно не запрашиваем
+        self.past = {}        # box scores and transactions of finished days: they never change, asked once
         self.opp_rosters = {} # opponents' rosters: the current one is re-read every build, the others on the button
-        self.acq_rule = None  # правило лимита добавлений из настроек лиги: перечитывается не при автообновлении
+        self.acq_rule = None  # acquisition limit rule from the league settings: not re-read on auto-refresh
         # one build at a time: two tabs or windows must not query ESPN in parallel or touch the caches together
         self._lock = threading.Lock()
         self._last = None     # (time.monotonic(), key, data) of the last build, reused by auto-refreshes
@@ -36,7 +36,7 @@ class PlannerDataBuilder:
     # an auto-refresh or page load gets the last result if it is this fresh; the refresh button always rebuilds
     REUSE_SECONDS = 300
 
-    # насколько раньше текущего понедельника можно просить историю: прошлый матч длиной до 14 дней
+    # how far before the current Monday history may be asked: the previous matchup is up to 14 days long
     MAX_HISTORY_DAYS = 21
 
     def build(self, want_ids=(), hist_start=None, auto=False):
@@ -51,20 +51,20 @@ class PlannerDataBuilder:
             return data
 
     def _build(self, want_ids=(), hist_start=None, auto=False):
-        """want_ids: id игроков, запланированных к добавлению; для них проверяется, свободны ли они ещё.
-        hist_start: с какой даты нужна история (статистика по дням, расстановки, сбросы, счёт матчей),
-        обычно начало прошлого матча; по умолчанию с понедельника текущей недели.
-        auto: автообновление страницы — настройки лиги берутся из памяти, если уже читались."""
+        """want_ids: ids of players planned to be added; checks whether they are still free.
+        hist_start: the date history is needed from (stats by day, lineups, drops, matchup score),
+        usually the start of the previous matchup; by default the Monday of the current week.
+        auto: page auto-refresh — league settings come from memory if already read."""
         today = datetime.now(tz=ET).date()
-        start = today - timedelta(days=today.weekday())       # неделя начинается с понедельника по ET
+        start = today - timedelta(days=today.weekday())       # the week starts on Monday, ET
         end = start + timedelta(days=FORECAST_DAYS - 1)
         hs = hist_start if hist_start and start - timedelta(days=self.MAX_HISTORY_DAYS) <= hist_start <= start else start
         stats = {}
         schedule = self.client.pro_schedule()
         periods = ScoringPeriods(schedule)
         roster_resp = self.client.team_roster(periods.period_of(today))
-        # состав на завтрашний игровой день: добавления и сбросы, сделанные после начала сегодняшних игр
-        # (например, в воскресенье на следующий матч), ESPN проводит только с него
+        # roster for tomorrow's game day: adds and drops made after today's games started
+        # (say on Sunday for the next matchup) are applied by ESPN only from that day
         next_resp = self._safely(lambda: self.client.team_roster(periods.period_of(today) + 1), None, "tomorrow's roster")
         me = MyTeam(self.s, roster_resp, self.packer)
         latest = (roster_resp.get('status') or {}).get('latestScoringPeriod')
@@ -82,12 +82,12 @@ class PlannerDataBuilder:
             'teams': periods.game_days(hs, end),
             'st': stats,
         }
-        # история не критична: при сбое страница работает без неё
+        # history is optional: if it fails, the page works without it
         data['dr'] = self._safely(lambda: history.drops(latest, hs, today, me.player_ids(), stats), [], 'dropped players')
         data['ds'] = self._safely(lambda: history.day_stats(latest, hs, today), {}, 'stats by day')
         data['gm'] = self._safely(lambda: self.game_results.build(schedule, hs, end, today), {}, 'NHL game results')
-        # правило лимита добавлений перечитывается при запуске сервера и по кнопке «Обновить»;
-        # при неудаче остаётся прежнее. Сам лимит недели страница считает по свежему расписанию.
+        # the acquisition limit rule is re-read at server start and on the refresh button;
+        # if that fails, the old one stays. The week's limit itself is counted by the page from the fresh schedule.
         if not auto or self.acq_rule is None:
             self.acq_rule = self._safely(lambda: acquisition_rule(self.client), None, 'league settings') or self.acq_rule
         data['acq'].update(self.acq_rule or {})
@@ -102,7 +102,7 @@ class PlannerDataBuilder:
         return data
 
     def _past_cache(self, periods, hs, latest):
-        """Кэш завершённых дней (период меньше latestScoringPeriod ESPN); дни раньше hs из него убираются."""
+        """Cache of finished days (period below ESPN's latestScoringPeriod); days before hs are dropped from it."""
         first = periods.period_of(hs)
         if first is not None:
             for k in [k for k in self.past if k[1] < first]:

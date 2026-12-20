@@ -1,11 +1,11 @@
-// План одной недели: состав с добавлениями, сбросами и IR. Хранится в localStorage.
+// One week's plan: the roster with adds, drops and IR. Kept in localStorage.
 class WeekPlan {
   constructor(players = []) { this.players = players; }
 
-  /** Текущий состав с ESPN. Игроки, пришедшие в течение недели, считаются с даты прихода;
-   *  убранные на этой неделе (drops) остаются в списке «призраками» до дня сброса.
-   *  weekEnd нужен для ходов, которые ESPN проведёт завтра: пришедший после конца недели в неё не попадает,
-   *  уходящий после её конца играет всю неделю. */
+  /** The current ESPN roster. Players who arrived during the week count from their arrival date;
+   *  players dropped this week (drops) stay in the list as "ghosts" until the drop day.
+   *  weekEnd is for moves ESPN applies tomorrow: a player arriving after the week's end is not in it,
+   *  a player leaving after its end plays the whole week. */
   static fresh(roster, weekStart, drops = [], weekEnd = '9999-12-31') {
     return new WeekPlan([...WeekPlan._rosterRows(roster, weekStart, weekEnd), ...drops.map(g => ({ ...g }))]);
   }
@@ -14,19 +14,19 @@ class WeekPlan {
     return roster.map(p => WeekPlan._fromRoster(p, weekStart, weekEnd)).filter(Boolean);
   }
 
-  /** Строка плана из строки состава или null, если на этой неделе игрока в составе нет. */
+  /** A plan row from a roster row, or null if the player is not on the roster this week. */
   static _fromRoster(p, weekStart, weekEnd = '9999-12-31') {
     if (p.acq && p.acq > weekEnd) return null;
     if (p.out && p.out <= weekStart) return null;
     const row = { ...p, ir0: p.ir, from: (p.acq && p.acq > weekStart) ? p.acq : undefined, added: false, dropped: false };
     delete row.out;
-    if (p.out && p.out <= weekEnd) { row.dropped = true; row.dropFrom = p.out; row.locked = true; }   // уже сделано на ESPN
+    if (p.out && p.out <= weekEnd) { row.dropped = true; row.dropFrom = p.out; row.locked = true; }   // already done on ESPN
     return row;
   }
 
-  /** Прошедшая неделя как она была на ESPN: состав по дням из боксскоров (lineups: { дата: строки
-   *  [имя, поз, команда, слот, сыграл] }). Пришедшие и ушедшие за неделю игроки получают «с дня» и
-   *  «убран с дня», смена IR — irAt. Все строки locked: менять прошлое нельзя. null, если данных нет. */
+  /** A past week as it was on ESPN: roster by day from box scores (lineups: { date: rows
+   *  [name, pos, team, slot, played] }). Players who came and left during the week get "from day" and
+   *  "dropped from day", an IR change gets irAt. All rows are locked: the past cannot change. null without data. */
   static fromLineups(week, lineups) {
     const byName = new Map();
     week.days.forEach(({ iso }) => (lineups[iso] || []).forEach(([name, pos, team, slot]) => {
@@ -48,29 +48,29 @@ class WeekPlan {
     }));
   }
 
-  /** Копия плана, в которой ничего нельзя менять (для прошедшей недели без данных из боксскоров). */
+  /** A copy of the plan where nothing can change (for a past week without box score data). */
   locked() {
     return new WeekPlan(this.players.map(p => { const q = { ...p, locked: true }; delete q.edit; return q; }));
   }
 
-  /** Добавляет в сохранённый план убранных игроков, которых в нём ещё нет. */
+  /** Adds the dropped players missing from a saved plan. */
   withDrops(drops) {
     drops.forEach(g => { if (!this.players.some(p => p.name === g.name)) this.players.push({ ...g }); });
     return this;
   }
 
-  /** Переносит сюда то, что запланировано на прошлых неделях (earlier — их планы по порядку):
-   *  убранные там игроки здесь уже не показываются, добавленные там числятся в составе с начала недели.
-   *  Перенесённые добавления помечены carried: если на прошлой неделе действие отменили,
-   *  при следующем вызове всё вернётся к составу ESPN. */
+  /** Carries over what is planned on earlier weeks (earlier: their plans in order):
+   *  players dropped there are no longer shown here, players added there are on the roster from the week's start.
+   *  Carried adds are marked carried: if the action was cancelled on the earlier week,
+   *  the next call returns everything to the ESPN roster. */
   carryFrom(earlier, roster, weekStart, weekEnd = '9999-12-31') {
     const dropped = new Set(), added = new Map();
     earlier.forEach(w => (w && w.players || []).forEach(p => {
-      if (p.locked) return;   // уже случилось на ESPN, состав это учитывает
+      if (p.locked) return;   // already happened on ESPN, the roster reflects it
       if (p.dropped) { dropped.add(p.name); added.delete(p.name); }
       else if (p.added) { added.set(p.name, p); dropped.delete(p.name); }
     }));
-    const gone = new Set(roster.filter(r => r.out && r.out <= weekStart).map(r => r.name));   // ушёл на ESPN до недели
+    const gone = new Set(roster.filter(r => r.out && r.out <= weekStart).map(r => r.name));   // left on ESPN before the week
     this.players = this.players.filter(p =>
       p.added || p.locked || (!gone.has(p.name) && !dropped.has(p.name) && !(p.carried && !added.has(p.name))));
     WeekPlan._rosterRows(roster, weekStart, weekEnd).forEach(r => {
@@ -87,23 +87,23 @@ class WeekPlan {
 
   toJSON() { return { players: this.players }; }
 
-  // --- выборки ---
+  // --- queries ---
   get kept() { return this.players.filter(p => !p.dropped); }
   get active() { return this.kept.filter(p => !p.ir); }
   get irPlayers() { return this.kept.filter(p => p.ir); }
-  /** Добавления из свободных агентов; игрок другой команды (ot, обмен) лимит не тратит. */
+  /** Adds from free agents; another team's player (ot, a trade) does not use the limit. */
   get plannedAdds() { return this.players.filter(p => p.added && !p.dropped && !p.ot).length; }
 
   has(name) { return this.players.some(p => p.name === name && !p.dropped); }
 
-  // --- действия ---
+  // --- actions ---
   add(pool, week, today) {
     if (!pool || this.has(pool.name)) return;
     const p = {
       name: pool.name, id: pool.id, pos: pool.pos, team: pool.team, ir: false, ir0: false,
       added: true, dropped: false, wv: pool.wv, from: week.addFrom(pool, today), edit: 'from',
     };
-    if (pool.ot) p.ot = pool.ot;   // игрок другой команды лиги: в план через обмен
+    if (pool.ot) p.ot = pool.ot;   // another league team's player: into the plan through a trade
     this.players.push(p);
   }
 
@@ -118,7 +118,7 @@ class WeekPlan {
     if (p.edit === 'drop') delete p.edit;
   }
 
-  /** Отмена добавления: убирает игрока из плана совсем. */
+  /** Cancelling an add: removes the player from the plan entirely. */
   remove(i) { this.players.splice(i, 1); }
 
   toggleIR(i, week, today) {
@@ -128,7 +128,7 @@ class WeekPlan {
     if (p.ir === p.ir0) { delete p.irAt; if (p.edit === 'ir') delete p.edit; } else p.edit = 'ir';
   }
 
-  /** Ставит дату для того, что игрок «редактирует» сейчас (добавление, сброс или IR). */
+  /** Sets the date for what the player is "editing" now (add, drop or IR). */
   setDay(i, iso) {
     const p = this.players[i];
     if (!p || !p.edit) return;

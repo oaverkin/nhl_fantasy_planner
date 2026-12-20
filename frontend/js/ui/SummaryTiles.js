@@ -1,4 +1,4 @@
-// Плитки сверху: игры в слотах, осталось, скамейка, добавления, состав. Плюс блок предупреждений.
+// Top tiles: games in slots, remaining, bench, acquisitions, roster. Plus the warnings block.
 class SummaryTiles {
   render(s) {
     Html.byId('stats').innerHTML =

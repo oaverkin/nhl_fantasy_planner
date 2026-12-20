@@ -1,4 +1,4 @@
-// Обёртка над localStorage: ошибки хранилища не ломают страницу.
+// localStorage wrapper: storage errors do not break the page.
 class LocalStore {
   static read(key, fallback) {
     try {
@@ -8,6 +8,6 @@ class LocalStore {
   }
 
   static write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* хранилище недоступно */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
   }
 }

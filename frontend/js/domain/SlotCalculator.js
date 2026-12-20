@@ -1,4 +1,4 @@
-// Расчёт заполнения слотов по дням: сколько игр попадает в слоты, а сколько на скамейке.
+// Slot filling by day: how many games land in slots and how many on the bench.
 class SlotCalculator {
   constructor(week, data) {
     this.week = week;
@@ -7,7 +7,7 @@ class SlotCalculator {
 
   gameIndexes(player) { return this.data.schedule.gameIndexes(player.team, this.week); }
 
-  /** Состояние слотов в день с номером d. */
+  /** Slot state on day number d. */
   day(players, d) {
     const L = SLOT_LIMITS, iso = this.week.days[d].iso, c = { F: 0, D: 0, G: 0 };
     players.forEach(p => {
@@ -34,12 +34,12 @@ class SlotCalculator {
     return this.week.days.reduce((s, _, d) => { const c = this.day(players, d); return s + c.benchSk + c.benchG; }, 0);
   }
 
-  /** Игры в слотах за оставшиеся (не сыгранные) дни. */
+  /** Games in slots over the remaining (not played) days. */
   remaining(players, today) {
     return this.week.days.reduce((a, x, d) => a + (x.iso < today ? 0 : this.day(players, d).played), 0);
   }
 
-  /** Сколько игр в слотах добавит или даст игрок (разница с составом без него). */
+  /** How many games in slots a player adds or brings (the difference with the roster without him). */
   contribution(players, player) {
     const without = players.map(q => q === player ? { ...q, dropped: true } : q);
     return this.weekTotal(players) - this.weekTotal(without);
