@@ -1,0 +1,97 @@
+// ESPN client (backend/espn_client.py): GET requests only, it never changes anything on the site.
+import { ESPN_API } from './settings.js';
+
+/** An ESPN request error with a message the user can understand. */
+export class EspnError extends Error {}
+
+export class EspnClient {
+  constructor(settings, fetchFn = (...a) => fetch(...a)) {
+    this.s = settings;
+    this.fetch = fetchFn;
+    this.base = ESPN_API + settings.season;
+    this.league = `${this.base}/segments/0/leagues/${settings.leagueId}`;
+    this.requests = 0;    // subrequests made: the Workers plan limits them per request
+  }
+
+  async get(url, filt) {
+    const headers = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' };
+    // a league open for viewing needs no keys; they are a fallback set as Worker secrets
+    if (this.s.espnS2 && this.s.swid) headers.Cookie = `espn_s2=${this.s.espnS2}; SWID=${this.s.swid}`;
+    if (filt !== undefined) headers['x-fantasy-filter'] = JSON.stringify(filt);
+    this.requests++;
+    let r;
+    try {
+      r = await this.fetch(url, { headers });
+    } catch (e) {
+      throw new EspnError(`Нет связи с ESPN: ${e.message}`);
+    }
+    if (r.status === 401 || r.status === 403) {
+      throw new EspnError(`ESPN отклонил запрос (${r.status}). Лига закрыта для просмотра, `
+        + 'или ключи espn_s2 и SWID в настройках Worker устарели.');
+    }
+    if (!r.ok) throw new EspnError(`ESPN ответил ошибкой ${r.status}.`);
+    try {
+      return await r.json();
+    } catch (e) {
+      throw new EspnError('ESPN прислал ответ, который не удалось прочитать.');
+    }
+  }
+
+  /** My roster for a scoring period (see the Python docstring on why the period is given). */
+  teamRoster(scoringPeriod) {
+    const url = `${this.league}?forTeamId=${this.s.teamId}&view=mRoster&view=mTeam&view=mStatus`;
+    return this.get(url + (scoringPeriod ? `&scoringPeriodId=${scoringPeriod}` : ''));
+  }
+
+  async teams() {
+    return ((await this.get(`${this.league}?view=mTeam`)) || {}).teams || [];
+  }
+
+  /** Player filter part: only season-total actual stats (halves the answer). */
+  seasonStatsOnly() {
+    return {
+      filterStatsForExternalIds: { value: [this.s.season] },
+      filterStatsForSourceIds: { value: [0] },
+      filterStatsForSplitTypeIds: { value: [0] },
+    };
+  }
+
+  freeAgents(slotIds, limit, statuses = ['FREEAGENT', 'WAIVERS']) {
+    const f = { players: { ...this.seasonStatsOnly(), filterStatus: { value: [...statuses] },
+      filterSlotIds: { value: slotIds },
+      sortPercOwned: { sortPriority: 1, sortAsc: false },
+      limit, offset: 0 } };
+    return this.get(`${this.league}?view=kona_player_info`, f);
+  }
+
+  proSchedule() {
+    return this.get(`${this.base}?view=proTeamSchedules_wl`);
+  }
+
+  leagueSettings() {
+    return this.get(`${this.league}?view=mSettings`);
+  }
+
+  boxScore(scoringPeriod) {
+    return this.get(`${this.league}?view=mBoxscore&scoringPeriodId=${scoringPeriod}`);
+  }
+
+  transactions(scoringPeriod) {
+    return this.get(`${this.league}?view=mTransactions2&scoringPeriodId=${scoringPeriod}`);
+  }
+
+  /** League matchups in the given periods: opponents and the category score from one answer. */
+  matchups(periods) {
+    const f = { schedule: { filterMatchupPeriodIds: { value: [...periods] } } };
+    return this.get(`${this.league}?view=mMatchupScore&view=mScoreboard&view=mTeam`, f);
+  }
+
+  teamLineup(teamId) {
+    return this.get(`${this.league}?view=mRoster&view=mTeam&forTeamId=${teamId}`);
+  }
+
+  playersByIds(ids) {
+    const f = { players: { ...this.seasonStatsOnly(), filterIds: { value: [...ids] } } };
+    return this.get(`${this.league}?view=kona_player_info`, f);
+  }
+}
