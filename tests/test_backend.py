@@ -1,6 +1,10 @@
 """Server-side tests on a fake ESPN client (no network). Run: python3 -m unittest discover tests"""
+import contextlib
+import io
 import json
 import os
+import socket
+import struct
 import sys
 import tempfile
 import threading
@@ -715,6 +719,32 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as c:
             get('/../backend/settings.py')
         self.assertEqual(c.exception.code, 404)
+
+    def test_client_gone_before_answer(self):
+        """The page is reloaded while /api/data is being built: the browser drops the connection.
+        The server must not print a traceback (it used to print two BrokenPipeError) and keeps working."""
+        started, release = threading.Event(), threading.Event()
+
+        class Slow(FakeClient):
+            def pro_schedule(self):
+                started.set()
+                release.wait(5)
+                return super().pro_schedule()
+
+        get = self._run(Slow())
+        port = int(get('/api/ping').url.rsplit(':', 1)[1].split('/')[0])
+        sock = socket.create_connection(('127.0.0.1', port))
+        sock.sendall(b'GET /api/data HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n')
+        self.assertTrue(started.wait(5))
+        # close with RST, as a browser aborting the request does: the server's next write fails at once
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
+        sock.close()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            release.set()
+            time.sleep(0.3)                      # the build finishes and the server tries to answer
+            self.assertEqual(json.load(get('/api/ping')), {'live': True})
+        self.assertEqual(err.getvalue(), '')
 
 
 if __name__ == '__main__':
