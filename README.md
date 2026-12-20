@@ -123,7 +123,7 @@ nhl_fantasy_planner/
 - **Карточка игрока, как на ESPN.** Нажмите на имя игрока (в составе, у свободных агентов, в панели дня, на скамейке в
   «Против соперника»), и откроется окно: команда, позиция, владелец, статус, место по позиции, % в составах; статистика
   за сезон и последние 7 дней по всем 16 категориям лиги (у вратарей 8); журнал игр — 5 последних, «Показать ещё» — 15,
-  с ближайшей игрой и прочерками там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
+  сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
@@ -310,7 +310,7 @@ nhl_fantasy_planner/
 
 - **Player card, as on ESPN.** Click a player's name (on the roster, among free agents, in the day panel, on the bench in
   "Vs opponent") to open a pop-up: team, position, manager, status, position rank, % rostered; season and last 7 days
-  stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", with the next game
+  stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score"

@@ -493,13 +493,23 @@ class PlayerCardTest(unittest.TestCase):
     def test_game_log(self):
         c, today = self._card()
         day = lambda n: (today + timedelta(days=n)).isoformat()
-        # newest first: only the next game ahead, then today's and the past games, the previous season left out
+        # newest first: the team plays today, so nothing after today; the previous season left out
         self.assertEqual([r[:3] for r in c['log']], [
-            [day(1), 'WPG', 0], [day(0), 'BUF', 1], [day(-1), 'EDM', 1], [day(-2), 'WPG', 0], [day(-3), 'EDM', 1]])
-        self.assertEqual([r[3] is None for r in c['log']], [True, True, True, False, False])   # dashes where he did not play
-        played = c['log'][3][3]
+            [day(0), 'BUF', 1], [day(-1), 'EDM', 1], [day(-2), 'WPG', 0], [day(-3), 'EDM', 1]])
+        self.assertEqual([r[3] is None for r in c['log']], [True, True, False, False])   # dashes where he did not play
+        played = c['log'][2][3]
         self.assertEqual((played[2], played[4], played[10], played[12]), (1, -3, 1318, 5))     # A, +/-, TOI 21:58, SOG
-        self.assertEqual(c['log'][4][3][1], 2)                   # the game with his old team BUF, against EDM at home
+        self.assertEqual(c['log'][3][3][1], 2)                   # the game with his old team BUF, against EDM at home
+
+    def test_no_game_today_shows_tomorrow(self):
+        today = datetime.now(tz=ET).date()
+        noon = int(datetime(today.year, today.month, today.day, 12, tzinfo=ET).timestamp() * 1000)
+        sched = card_schedule(noon)
+        for t in sched['settings']['proTeams'][:2]:
+            del t['proGamesByScoringPeriod']['3']                               # DAL (and BUF) have no game today
+        card = PlayerCard(Settings(), CardClient(), StatsPacker(2027), lambda t: '').build(4233875, sched, ScoringPeriods(sched), today)
+        day = lambda n: (today + timedelta(days=n)).isoformat()
+        self.assertEqual([r[0] for r in card['log'][:2]], [day(1), day(-1)])        # tomorrow, not the game in two days
 
     def test_log_is_cut_like_espn(self):
         today = datetime.now(tz=ET).date()
@@ -523,7 +533,7 @@ class PlayerCardTest(unittest.TestCase):
         c, _ = self._card(Goalie())
         self.assertEqual((c['inj'], c['st'], c['owner'], c['rank'], c['l7']), ('DTD', 'F', '', None, None))
         self.assertEqual(c['season'], [14, 9, 31, 310, 1, 794, 2.34, 0.909])   # GS W GA SV SO MIN GAA SV%
-        self.assertEqual(c['log'][3][3][:4], [1, 0, 1, 27])
+        self.assertEqual(c['log'][2][3][:4], [1, 0, 1, 27])
 
     def test_unknown_player(self):
         today = datetime.now(tz=ET).date()

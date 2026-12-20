@@ -1,4 +1,6 @@
 """A player's card, like the pop-up on the ESPN site: who he is, season and last 7 days totals, game log."""
+from datetime import timedelta
+
 from .espn_client import EspnError
 from .opponents import INJURY
 from .settings import GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT, WAIVER_STATUS
@@ -18,8 +20,8 @@ class PlayerCard:
     def build(self, player_id, schedule, periods, today):
         """{id, name, num, pos, team, inj, own, ownCh, rank, st, owner, season, l7, log}.
         season, l7: packed stats as in the page's columns, or None. log: [[date, opponent, home 1/0, stats or None]],
-        newest first: the player's team games up to today and its next game, with his stats where he played
-        (a backup goalie's games without a start show as dashes, as on ESPN)."""
+        newest first: the player's team games up to today, or up to tomorrow when the team does not play today,
+        with his stats where he played (a backup goalie's games without a start show as dashes, as on ESPN)."""
         entry = next((e for e in self.client.player_card(player_id, periods.period_of(today)).get('players', [])
                       if (e.get('id') or (e.get('player') or {}).get('id')) == player_id), None)
         p = (entry or {}).get('player')
@@ -71,7 +73,7 @@ class PlayerCard:
             else:
                 continue
             rows[gid] = [day.isoformat(), abbr.get(away if side == home else home, '?'), 1 if side == home else 0, stats]
-        log = sorted(rows.values(), key=lambda r: r[0], reverse=True)
-        upcoming = [r for r in log if r[0] > today.isoformat()]
-        past = [r for r in log if r[0] <= today.isoformat()]
-        return (upcoming[-1:] + past)[:self.LOG_ROWS]
+        # one game that is not over yet at most: today's, or tomorrow's when the team has no game today
+        last = today if any(r[0] == today.isoformat() for r in rows.values()) else today + timedelta(days=1)
+        log = sorted((r for r in rows.values() if r[0] <= last.isoformat()), key=lambda r: r[0], reverse=True)
+        return log[:self.LOG_ROWS]
