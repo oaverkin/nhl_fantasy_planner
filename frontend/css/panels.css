@@ -11,7 +11,7 @@ table.fat tbody tr td.on{background:var(--acc-s);font-weight:700}   /* the sorte
 table.fat tbody tr:hover td{background:#fcfbf8}
 table.fat tbody tr:hover td.on{background:var(--acc-s)}
 /* the player and the add button stay in place when the stats scroll sideways */
-table.fat .pl{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;padding-left:4px;min-width:220px;padding-right:14px}
+table.fat .pl{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;padding-left:4px;min-width:220px;padding-right:28px}   /* a gap before the stats */
 table.fat .ad{position:sticky;right:0;background:var(--card);z-index:1}
 table.fat .pl .n{font-weight:550}
 table.fat .pl .m{font-size:12px;color:var(--mut);margin-top:1px}

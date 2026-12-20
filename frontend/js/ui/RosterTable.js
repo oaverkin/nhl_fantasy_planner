@@ -22,16 +22,16 @@ class RosterTable {
     const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}">${l}</th>`).join('') +
       (nSt > labels.length ? `<th colspan="${nSt - labels.length}"></th>` : '');
     let h = `<thead><tr><th class="name">Игрок</th>${statHead(SKATER_STAT_LABELS)}` +
-      days.map(d => {
+      days.map((d, k) => {
         const off = a.data.isOffDay(d.iso, a.defaultWeekStart());
         const open = a.dayPanel.has(d.iso) ? ' open' : '';
-        return `<th class="dh${past(d.iso) ? " past" : ""}${off ? ' off' : ''}${open}" data-date="${d.iso}" title="Игроки и статистика за ${d.dom} ${MONTHS[d.month]}">${d.wd}<small>${d.dom}</small>${off ? '<small>пауза</small>' : ''}</th>`;
+        return `<th class="dh${k === 0 ? " d0" : ""}${past(d.iso) ? " past" : ""}${off ? ' off' : ''}${open}" data-date="${d.iso}" title="Игроки и статистика за ${d.dom} ${MONTHS[d.month]}">${d.wd}<small>${d.dom}</small>${off ? '<small>пауза</small>' : ''}</th>`;
       }).join('') + `<th>Игр</th><th>Вклад</th><th></th></tr></thead><tbody>` + a.dayPanel.html(P);
 
     sections.forEach(([g, label]) => {
       // goalies have their own stats: their section row carries the column names
       h += g === 'G'
-        ? `<tr class="sect sh"><td>${label}</td>${statHead(GOALIE_STAT_LABELS)}<td colspan="${cols - 1 - nSt}"></td></tr>`
+        ? `<tr class="sect sh"><td>${label}</td>${statHead(GOALIE_STAT_LABELS)}<td class="d0" colspan="${cols - 1 - nSt}"></td></tr>`
         : `<tr class="sect"><td colspan="${cols}">${label}</td></tr>`;
       P.filter(p => PlayerRules.group(p) === g && !p.ir).forEach((p, n) => { h += this.rowHtml(p, P.indexOf(p), n); });
     });
@@ -51,7 +51,7 @@ class RosterTable {
     const past = d => days[d].iso < today ? ' past' : '';
     const gap = `<td colspan="${SKATER_STAT_LABELS.length}"></td>`;
     const line = (label, fn, cls) => `<tr class="sum"><td class="name">${label}</td>${gap}` +
-      calcs.map((c, d) => `<td class="${cls ? cls(c) : ''}${past(d)}">${fn(c)}</td>`).join('') + `<td></td><td></td><td></td></tr>`;
+      calcs.map((c, d) => `<td class="${cls ? cls(c) : ''}${past(d)}${d ? '' : ' d0'}">${fn(c)}</td>`).join('') + `<td></td><td></td><td></td></tr>`;
     let h = '';
     h += line('F играют (из 9)', c => c.F);
     h += line('D играют (из 6)', c => c.D);
@@ -61,10 +61,10 @@ class RosterTable {
     h += line('Свободно G', c => c.freeG, c => c.freeG ? 'ok' : '');
     h += line('Скамейка (игроков с игрой)', c => c.benchSk + c.benchG, c => (c.benchSk + c.benchG) ? 'bad' : '');
     h += `<tr class="sum"><td class="name">Игр в слотах за день</td>${gap}` +
-      calcs.map((c, d) => `<td class="${past(d).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;
+      calcs.map((c, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;
     const left = calcs.map((c, d) => days[d].iso < today ? 0 : c.played);
     h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td>${gap}` +
-      left.map((v, d) => `<td class="${past(d).trim()}"><b>${v}</b></td>`).join('') + `<td><b>${left.reduce((x, y) => x + y, 0)}</b></td><td></td><td></td></tr>`;
+      left.map((v, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${v}</b></td>`).join('') + `<td><b>${left.reduce((x, y) => x + y, 0)}</b></td><td></td><td></td></tr>`;
     return h;
   }
 
@@ -77,7 +77,7 @@ class RosterTable {
     const cells = days.map((x, d) => {
       const present = PlayerRules.presentOn(p, x.iso, first), plays = g.includes(d);
       const dim = !present || (PlayerRules.isIR(p, x.iso) && !p.ir);
-      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '');
+      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '');
       const edit = p.edit ? `data-day="${x.iso}" title="Нажмите, чтобы выбрать день"` : '';
       return `<td class="${cls}" data-i="${i}" ${edit}>${plays ? 1 : ''}</td>`;
     }).join('');

@@ -12,7 +12,6 @@ class EventBinder {
       if (b && b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
-    Html.byId('toAgents').addEventListener('click', () => a.nav.show('agents'));
     Html.byId('nav').addEventListener('click', e => {
       const b = e.target.closest('button[data-sec]');
       if (b) a.nav.show(b.dataset.sec);

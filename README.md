@@ -4,7 +4,7 @@
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
 
-![Планировщик: меню разделов и недель слева, состав по дням, справа счёт матча, что сделать и лучшие агенты](docs/screenshot.png)
+![Планировщик: меню разделов и недель слева, состав по дням, сверху счёт матча и что сделать, ниже состав со статистикой](docs/screenshot.png)
 
 ## Запуск
 
@@ -121,10 +121,9 @@ nhl_fantasy_planner/
 
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
-  (`#plan`, `#vs`, `#agents`, `#score`). Рядом с составом — счёт матча, блок «Что сделать» (предупреждения плана и
-  игры на скамейке) и пять лучших агентов по приросту игр. Под строкой недели — её итоги одной строкой. Кнопки
-  «Убрать» и «IR» появляются при наведении на строку, пояснения спрятаны под «Как читать таблицу». На экранах уже
-  1380 пикселей карточки встают в ряд над таблицей. Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
+  (`#plan`, `#vs`, `#agents`, `#score`). Над составом — счёт матча и блок «Что сделать» (предупреждения плана и
+  игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
+  на строку, пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
   Счёт живой, как на сайте ESPN: с сегодняшними играми, в том числе идущими.
@@ -189,7 +188,7 @@ A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Co
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program **only reads** ESPN data and never changes anything on the site.
 
-![The planner: section and week menu on the left, the daily roster, the matchup score, to-dos and top agents on the right](docs/screenshot.png)
+![The planner: section and week menu on the left, the daily roster, the matchup score and to-dos above the roster with its stats](docs/screenshot.png)
 
 ## Running the app
 
@@ -304,10 +303,9 @@ nhl_fantasy_planner/
 
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score"
   and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
-  (`#plan`, `#vs`, `#agents`, `#score`). Next to the roster: the matchup score, a "To do" block (plan warnings and
-  benched games) and the five best agents by game gain. The week's totals fit in one line under its title. The
-  "Drop" and "IR" buttons appear on row hover, explanations are folded under "How to read the table". On screens
-  narrower than 1380 px the cards line up above the table. A long ESPN change report is folded into one line.
+  (`#plan`, `#vs`, `#agents`, `#score`). Above the roster: the matchup score and a "To do" block (plan warnings and
+  benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
+  hover, explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
 - **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season
   record and standing, as on ESPN. Click the card to open all 20 categories with each team's overall score; won categories are green.
   The score is live, as on the ESPN site: it includes today's games, finished and in progress. The previous week

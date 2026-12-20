@@ -231,7 +231,7 @@ class App {
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);
     this.agentsShown = this.agents.render();
-    this.agents.renderTop();
+    this.agents.renderCount();
     this.nav.render();
     this.save();
   }

@@ -15,6 +15,7 @@ tbody tr:hover td{background:#fcfbf8}   /* the row under the cursor, as before *
 #grid th.st{font-size:11px}
 #grid td.st{font-size:12px;color:var(--ink);font-weight:400}
 #grid .s0{padding-left:10px}
+#grid .d0{border-left:2px solid var(--line);padding-left:10px}   /* the stats end, the week's days begin */
 #grid th.dh,#grid td.g,#grid td.gx{min-width:46px}
 #grid td.past.st{color:var(--ink)}
 tr.sect.sh td{padding-top:14px}

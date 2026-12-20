@@ -115,16 +115,10 @@ class FreeAgentList {
     return a.isPastWeek(a.week.start) || a.limits.used(a.week.start) + a.plan.plannedAdds >= a.limits.limit(a.week.start);
   }
 
-  /** The best adds by gain for the plan's side column (healthy skaters, no filters), and the menu counter. */
-  renderTop() {
-    const a = this.app, limitReached = this.limitReached();
-    const list = this.entries({ kind: 'sk', pos: '', sort: 'delta', query: '', hideInjured: true, favOnly: false }).slice(0, 5);
-    Html.byId('faCount').textContent = a.data.skaters.length + a.data.goalies.length || '';
-    Html.byId('faTop').innerHTML = list.length ? list.map(({ p, delta }) =>
-      `<div class="mini"><div class="n">${Html.text(p.name)}<small>${RosterTable.metaHtml(p, a.data, ` · ${p.own}%`)}</small></div>` +
-      `<b class="${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</b>` +
-      `<button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${limitReached ? 'disabled title="Добавлений на эту неделю больше нет"' : 'title="Добавить в план"'}>+</button></div>`).join('')
-      : '<p class="note">Свободных агентов пока нет: обновите данные с ESPN.</p>';
+  /** The number of free agents next to the menu item. */
+  renderCount() {
+    const d = this.app.data;
+    Html.byId('faCount').textContent = d.skaters.length + d.goalies.length || '';
   }
 
   /** Message above the list (favorites limit). */
