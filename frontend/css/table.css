@@ -48,8 +48,9 @@ td.clk{cursor:pointer}
 td.clk:hover{outline:2px solid var(--acc);outline-offset:-3px;border-radius:6px}
 th.off{color:var(--bad)}
 th.off small{color:var(--bad)}
-/* row actions appear on hover so the table stays quiet */
-.row-actions{display:flex;gap:4px;justify-content:flex-end;padding-right:8px;opacity:0;transition:opacity .12s}
-tr:hover .row-actions,.row-actions:focus-within{opacity:1}
+/* row actions (drop, cancel an add, IR): always shown, in a column stuck to the table's right edge, so a wide
+   week (a two-week matchup, a narrow window) neither cuts them off nor hides them behind a horizontal scroll */
+.row-actions{display:flex;gap:4px;justify-content:flex-end;padding-right:8px}
 .row-actions button{padding:2px 8px;font-size:12px}
-@media (hover:none){.row-actions{opacity:1}}
+#grid .acts{position:sticky;right:0;z-index:1;background:var(--card);box-shadow:inset 1px 0 0 var(--line2)}
+#grid tr.z td.acts{background:var(--zebra)}

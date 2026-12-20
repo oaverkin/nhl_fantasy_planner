@@ -26,7 +26,7 @@ class RosterTable {
         const off = a.data.isOffDay(d.iso, a.defaultWeekStart());
         const open = a.dayPanel.has(d.iso) ? ' open' : '';
         return `<th class="dh${k === 0 ? " d0" : ""}${past(d.iso) ? " past" : ""}${off ? ' off' : ''}${open}" data-date="${d.iso}" title="Игроки и статистика за ${d.dom} ${MONTHS[d.month]}">${d.wd}<small>${d.dom}</small>${off ? '<small>пауза</small>' : ''}</th>`;
-      }).join('') + `<th>Игр</th><th>Вклад</th><th></th></tr></thead><tbody>` + a.dayPanel.html(P);
+      }).join('') + `<th>Игр</th><th>Вклад</th><th class="acts"></th></tr></thead><tbody>` + a.dayPanel.html(P);
 
     sections.forEach(([g, label]) => {
       // goalies have their own stats: their section row carries the column names
@@ -88,7 +88,7 @@ class RosterTable {
       : `<button type="button" data-a="${p.added ? 'remove' : 'drop'}" data-i="${i}">${p.added ? 'Отменить' : 'Убрать'}</button>`;
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
     return `<tr class="${cls}"><td class="name"><span class="pn">${PlayerCard.link(a.data, p.name)}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>` +
-      RosterTable.statCells(a.data.stats, p) + `${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
+      RosterTable.statCells(a.data.stats, p) + `${cells}<td class="num">${counted}</td><td>${contrib}</td><td class="acts"><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
   }
 
   /**
