@@ -1,12 +1,12 @@
-"""Соответствие игровых периодов ESPN и календарных дат (ET)."""
+"""Maps ESPN scoring periods to calendar dates (ET)."""
 from datetime import timedelta
 
 from .utils import et_date
 
 
 class ScoringPeriods:
-    """Номер периода = дата - смещение. Смещение берём из расписания матчей, а не из сегодняшней даты:
-    ночью ESPN ещё считает вчерашний день текущим периодом."""
+    """Period number = date - offset. The offset comes from the game schedule, not from today's date:
+    at night ESPN still treats yesterday as the current period."""
 
     def __init__(self, pro_schedule):
         self.schedule = pro_schedule
@@ -19,7 +19,7 @@ class ScoringPeriods:
         self.offset = max(counts, key=counts.get) if counts else None
 
     def period_of(self, day):
-        """Номер игрового периода для даты или None, если расписания нет."""
+        """Scoring period number for a date, or None without a schedule."""
         return None if self.offset is None else day.toordinal() - self.offset
 
     def game_days(self, start, end):
@@ -37,7 +37,7 @@ class ScoringPeriods:
         return teams
 
     def week_periods(self, latest, start, today):
-        """[(период, дата)] от понедельника до сегодня, но не дальше latestScoringPeriod ESPN."""
+        """[(period, date)] from Monday to today, but not past ESPN's latestScoringPeriod."""
         if not latest or self.offset is None:
             return []
         out, d = [], start

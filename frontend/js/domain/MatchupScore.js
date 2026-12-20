@@ -1,9 +1,9 @@
-// Счёт матча по категориям, как на ESPN: общий итог W-L-T и значения каждой категории у обеих команд.
+// Matchup score by category, as on ESPN: overall W-L-T and each category's values for both teams.
 class MatchupScore {
   /**
-   * Счёт матча, который начинается в weekStart, или null, если его нет (будущий матч или нет данных).
-   * { period, me: сторона, op: сторона, results: [1 | 0 | -1 | null для меня по каждой категории] },
-   * сторона: { id, name, wlt: [В, П, Н] в матче, rec: [В, П, Н] за сезон или null, seed, vals }.
+   * Score of the matchup starting at weekStart, or null if there is none (a future matchup or no data).
+   * { period, me: side, op: side, results: [1 | 0 | -1 | null for me in each category] },
+   * side: { id, name, wlt: [W, L, T] in the matchup, rec: [W, L, T] for the season or null, seed, vals }.
    */
   static of(data, calendar, weekStart) {
     const id = calendar.matchupId(weekStart), m = id != null && (data.score.m || {})[String(id)];
@@ -18,7 +18,7 @@ class MatchupScore {
     return { period: id, me: side(0), op: side(1), results: m.r };
   }
 
-  /** Матч для карточки счёта: выбранной недели, а если у неё счёта нет (будущая), то текущий. */
+  /** The matchup for the score card: the selected week's, or the current one if that week has no score (future). */
   static pick(data, calendar, weekStart, today) {
     const own = MatchupScore.of(data, calendar, weekStart);
     if (own) return { start: weekStart, score: own };
@@ -27,7 +27,7 @@ class MatchupScore {
     return score ? { start: cur[1], score } : null;
   }
 
-  /** Победила ли сторона (me / op) в категории i: так ESPN подсвечивает клетку. */
+  /** Whether a side (me / op) won category i: that is how ESPN highlights the cell. */
   static won(score, who, i) {
     const r = score.results[i];
     return who === 'me' ? r === 1 : r === -1;
@@ -36,7 +36,7 @@ class MatchupScore {
   /** «9-5-6» */
   static wltText(a) { return a.join('-'); }
 
-  /** «7-2-1, 1st» — рекорд за сезон и место, как подпись команды на ESPN. */
+  /** "7-2-1, 1st": season record and seed, like the team caption on ESPN. */
   static recordText(side) {
     if (!side.rec) return '';
     return side.rec.join('-') + (side.seed ? ', ' + MatchupScore.ordinal(side.seed) : '');
@@ -47,7 +47,7 @@ class MatchupScore {
     return n + s;
   }
 
-  /** Значение категории в виде, как на сайте ESPN. */
+  /** A category value formatted as on the ESPN site. */
   static format(label, v) {
     if (v == null) return '-';
     if (label === 'ATOI') return DateUtil.minSec(v);

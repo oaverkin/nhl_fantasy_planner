@@ -1,4 +1,4 @@
-// Одна неделя (матч): её дни и расчёты, привязанные к датам.
+// One week (matchup): its days and date-bound calculations.
 class Week {
   constructor(start, calendar) {
     this.start = start;
@@ -16,16 +16,16 @@ class Week {
 
   contains(iso) { return iso >= this.firstIso && iso <= this.lastIso; }
 
-  /** День по умолчанию для действия «с этого дня»: сегодня, если неделя идёт, иначе её начало. */
+  /** Default day for a "from this day" action: today if the week is running, otherwise its start. */
   defaultDay(today) { return this.contains(today) ? today : this.firstIso; }
 
-  /** С какого дня считается добавленный игрок: сегодня, вейверы — с завтрашнего. */
+  /** The day an added player counts from: today, waivers from tomorrow. */
   addFrom(player, today) {
     if (!this.contains(today)) return this.firstIso;
     return player.wv ? DateUtil.addDays(today, 1) : today;
   }
 
-  /** Подпись дня для меток: «Чт 3». */
+  /** Day caption for labels: "Чт 3". */
   dayLabel(iso) {
     const d = this.days.find(x => x.iso === iso);
     if (!d) return iso < this.firstIso ? 'нач.' : 'после';

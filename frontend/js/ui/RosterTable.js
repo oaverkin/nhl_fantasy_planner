@@ -1,8 +1,8 @@
-// Таблица состава: строки игроков по дням и итоговые строки по слотам.
+// Roster table: player rows by day and the slot total rows.
 class RosterTable {
   constructor(app) { this.app = app; }
 
-  /** Рисует таблицу, возвращает имена всех показанных игроков. */
+  /** Draws the table, returns the names of all players shown. */
   render(summary) {
     const a = this.app, P = a.plan.players, days = a.week.days, today = a.today;
     const cols = days.length + 6;
@@ -76,7 +76,7 @@ class RosterTable {
       : main;
   }
 
-  /** Метки в имени: добавлен, вейверы, «с Чт 3», «убран с…», «IR с…». */
+  /** Marks in the name: added, waivers, "с Чт 3", "убран с…", "IR с…". */
   tagsHtml(p) {
     const w = this.app.week, first = w.firstIso, mark = m => p.edit === m ? ' ✎' : '';
     return (p.added ? '<span class="tag">добавлен</span>' : '') +

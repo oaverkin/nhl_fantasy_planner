@@ -1,4 +1,4 @@
-"""Клиент ESPN: только GET-запросы, ничего не изменяет на сайте."""
+"""ESPN client: GET requests only, it never changes anything on the site."""
 import json
 import urllib.error
 import urllib.request
@@ -7,7 +7,7 @@ from .settings import ESPN_API, Settings
 
 
 class EspnError(Exception):
-    """Понятная пользователю ошибка обращения к ESPN."""
+    """An ESPN request error with a message the user can understand."""
 
 
 class EspnClient:
@@ -37,15 +37,15 @@ class EspnClient:
         except urllib.error.URLError as e:
             raise EspnError('Нет связи с ESPN: %s' % e.reason)
 
-    # --- конкретные запросы ---
+    # --- requests ---
     def team_roster(self, scoring_period=None):
-        """Свой состав. Без scoring_period ESPN отдаёт состав на свой текущий период, а он сменяется только
-        утром по ET: ночью после смены недели там ещё вчерашний состав без игроков, добавленных с сегодняшнего дня."""
+        """My roster. Without scoring_period ESPN returns the roster of its current period, which changes only
+        in the morning ET: at night after the week turns over it is still yesterday's roster without today's adds."""
         url = '%s?forTeamId=%s&view=mRoster&view=mTeam&view=mStatus' % (self.league, self.s.team_id)
         return self.get(url + ('&scoringPeriodId=%d' % scoring_period if scoring_period else ''))
 
     def teams(self):
-        """Команды лиги с владельцами (нужны, чтобы найти свою по SWID)."""
+        """League teams with owners (needed to find mine by SWID)."""
         return (self.get('%s?view=mTeam' % self.league) or {}).get('teams', [])
 
     def season_stats_only(self):
@@ -66,11 +66,11 @@ class EspnClient:
         return self.get('%s?view=proTeamSchedules_wl' % self.base)
 
     def league_settings(self):
-        """Настройки лиги: в acquisitionSettings лимит добавлений на матч."""
+        """League settings: acquisitionSettings holds the per-matchup acquisition limit."""
         return self.get('%s?view=mSettings' % self.league)
 
     def box_score(self, scoring_period):
-        """Составы матчей лиги на игровой день; у игроков есть статистика за этот день."""
+        """League matchup lineups for a game day; players carry that day's stats."""
         return self.get('%s?view=mBoxscore&scoringPeriodId=%d' % (self.league, scoring_period))
 
     def transactions(self, scoring_period):
@@ -88,7 +88,7 @@ class EspnClient:
         return self.get('%s?view=mRoster&view=mTeam&forTeamId=%d' % (self.league, team_id))
 
     def search_players(self, name, limit):
-        """Игроки любого статуса, у которых имя или фамилия начинается с name."""
+        """Players of any status whose first or last name starts with name."""
         f = {'players': {**self.season_stats_only(), 'filterName': {'value': name},
                          'sortPercOwned': {'sortPriority': 1, 'sortAsc': False},
                          'limit': limit, 'offset': 0}}

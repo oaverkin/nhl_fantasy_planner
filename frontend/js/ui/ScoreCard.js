@@ -1,4 +1,4 @@
-// Карточка счёта матча рядом с вкладками недель; по нажатию ниже раскрывается таблица категорий.
+// Matchup score card next to the week tabs; a click expands the category table below.
 class ScoreCard {
   constructor(app) {
     this.app = app;

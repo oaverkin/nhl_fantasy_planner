@@ -1,4 +1,4 @@
-// Главный класс: хранит состояние (данные, неделя, план) и перерисовывает интерфейс.
+// Main class: holds the state (data, week, plan) and redraws the interface.
 class App {
   constructor() {
     this.today = DateUtil.todayET();
@@ -9,14 +9,14 @@ class App {
     this.syncRepo = new SyncRepository();
     this.favRepo = new FavoritesRepository();
     this.favorites = this.favRepo.load();
-    this.favNotice = '';     // сообщение под фильтрами списка агентов (например, о лимите избранных)
+    this.favNotice = '';     // message under the agent list filters (for example about the favorites limit)
     this.liveApi = new LiveApi();
     this.planSync = new PlanSync(this);
     this.dayPanel = new DayPanel(this);
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
     this.statsToggle = new StatsToggle();
     this.live = false;
-    this.lastSync = 0;      // время последнего успешного обновления с ESPN (мс)
+    this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
 
     this.weekTabs = new WeekTabs(this);
@@ -34,7 +34,7 @@ class App {
     this._restore();
   }
 
-  /** Данные из прошлой синхронизации и сохранённые планы. */
+  /** Data from the previous sync and the saved plans. */
   _restore() {
     this._pickWeeks();
     const saved = this.syncRepo.load();
@@ -44,15 +44,15 @@ class App {
     this.plan = this.planFor(this.week.start);
   }
 
-  /** Убранные на этой неделе игроки, которых нет в составе. */
+  /** Players dropped this week who are no longer on the roster. */
   dropsFor(start) { return this.data.dropsFor(start, this.calendar.end(start)); }
 
-  /** Неделя уже закончилась: показываем как было, без изменений. */
+  /** The week is over: shown as it was, without changes. */
   isPastWeek(start) { return this.calendar.isPast(start, this.today); }
 
-  /** План недели: сохранённый (или свежий, если fresh) из текущего состава, с убранными за неделю игроками
-   *  и с добавлениями и сбросами, запланированными на предыдущих (не закончившихся) неделях.
-   *  Прошедшая неделя строится по расстановкам из боксскоров ESPN. */
+  /** The week's plan: the saved one (or a fresh one if fresh) from the current roster, with players dropped
+   *  during the week and with adds and drops planned on earlier (not finished) weeks.
+   *  A past week is built from the lineups in ESPN box scores. */
   planFor(start, fresh = false) {
     if (this.isPastWeek(start)) return this.pastPlan(start);
     const drops = this.dropsFor(start);
@@ -62,7 +62,7 @@ class App {
     return base.withDrops(drops).carryFrom(earlier, this.data.roster, start, end);
   }
 
-  /** Прошедшая неделя: состав по дням с ESPN; если боксскоров нет, сохранённый план (только просмотр). */
+  /** A past week: roster by day from ESPN; without box scores, the saved plan (view only). */
   pastPlan(start) {
     const week = new Week(start, this.calendar);
     const plan = WeekPlan.fromLineups(week, this.data.myLineups())
@@ -70,19 +70,19 @@ class App {
     return plan.locked();
   }
 
-  /** Подменяет все планы (например, прочитанные из файла) и пересчитывает текущий. */
+  /** Replaces all plans (for example read from the file) and recalculates the current one. */
   replacePlans(plans) {
     this.plans = plans;
     this.plan = this.planFor(this.week.start);
   }
 
-  /** Подменяет избранных (прочитанных из файла). */
+  /** Replaces the favorites (read from the file). */
   replaceFavorites(favs) {
     this.favorites = favs;
     this.favRepo.save(favs);
   }
 
-  /** Отмечает игрока избранным или снимает отметку; при лимите показывает сообщение. */
+  /** Marks a player as favorite or unmarks him; at the limit shows a message. */
   toggleFavorite(name) {
     const r = this.favorites.toggle(name);
     this.favNotice = r === 'full'
@@ -94,7 +94,7 @@ class App {
     this.renderAgents();
   }
 
-  /** Сравнение с соперником по дням недели (по её плану) или null, если соперник неизвестен. */
+  /** Day-by-day comparison with the opponent (by the week's plan), or null if the opponent is unknown. */
   compareFor(start) {
     const cur = start === this.week.start;
     return this.compare.days(cur ? this.week : new Week(start, this.calendar), cur ? this.plan : this.planFor(start));
@@ -106,7 +106,7 @@ class App {
     return this.calendar.weekContaining(this.today, this.weeks) || this.weeks.find(w => !this.isPastWeek(w)) || this.weeks[0];
   }
 
-  /** План текущей вкладки в общий список планов; прошедшие недели не сохраняются. */
+  /** The current tab's plan into the plan list; past weeks are not saved. */
   _keepPlan() { if (!this.isPastWeek(this.week.start)) this.plans[this.week.start] = this.plan; }
 
   setWeek(start) {
@@ -114,7 +114,7 @@ class App {
     this.calc = new SlotCalculator(this.week, this.data);
   }
 
-  // --- действия ---
+  // --- actions ---
   switchWeek(start) {
     this._keepPlan();
     this.setWeek(start);
@@ -127,7 +127,7 @@ class App {
     this.render();
   }
 
-  /** Принимает данные ESPN и переносит на них план. Возвращает Set сообщений об изменениях. */
+  /** Takes ESPN data and carries the plan over to it. Returns a Set of change messages. */
   applySyncData(d, auto) {
     if (!LeagueData.isValid(d)) {
       throw new Error('В ответе сервера не хватает полей, перезапустите программу (python run.py)');
@@ -151,15 +151,15 @@ class App {
     return report;
   }
 
-  /** Сообщения о неделях, у которых после обновления с ESPN изменился лимит добавлений
-   *  (поменялось расписание, правило лиги или способ расчёта). */
+  /** Messages about weeks whose acquisition limit changed after the ESPN refresh
+   *  (the schedule, the league rule or the way of counting changed). */
   limitChanges(prevLimits) {
     const now = this.limits.limitsOf(Object.keys(prevLimits));
     return Object.keys(prevLimits).filter(w => now[w] !== prevLimits[w]).map(w =>
       `Лимит добавлений на ${this.calendar.rangeLabel(w)}: ${now[w]} (было ${prevLimits[w]}), ${this.limits.gameDays(w)} игр. дн.`);
   }
 
-  /** id игроков, запланированных к добавлению на всех не закончившихся неделях. */
+  /** Ids of players planned to be added on all weeks that are not over. */
   plannedIds() {
     const ids = new Set();
     this._keepPlan();
@@ -168,7 +168,7 @@ class App {
     return [...ids];
   }
 
-  /** С какой даты просить у сервера историю: начало первой (прошедшей) вкладки. */
+  /** The date to ask the server for history from: the start of the first (past) tab. */
   historyStart() {
     return this.weeks[0];
   }
@@ -188,13 +188,13 @@ class App {
     }
   }
 
-  /** Автообновление: только когда вкладка на экране и с прошлого обновления прошло AUTO_SYNC_MS.
-   *  Свёрнутая или фоновая вкладка запросов к ESPN не делает; при возврате к ней данные обновятся, если устарели. */
+  /** Auto-refresh: only while the tab is on screen and AUTO_SYNC_MS have passed since the last refresh.
+   *  A minimized or background tab makes no ESPN requests; on return the data is refreshed if it is stale. */
   autoSync() {
     if (!document.hidden && Date.now() - this.lastSync >= AUTO_SYNC_MS) this.liveSync(true);
   }
 
-  /** Если сервер отвечает, загружает планы и включает синхронизацию с ESPN. */
+  /** If the server answers, loads the plans and turns on ESPN sync. */
   async detectLive() {
     if (!(await this.liveApi.isAvailable())) return;
     this.live = true;
@@ -207,11 +207,11 @@ class App {
     this.planSync.watch();
   }
 
-  // --- отрисовка ---
+  // --- rendering ---
   render() {
     Html.byId('title').textContent = this.week.title;
     Html.byId('teamName').textContent = this.data.teamName;
-    Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // прошедшую неделю сбрасывать нечего
+    Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
     this.weekTabs.render();
     this.scoreCard.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
@@ -224,13 +224,13 @@ class App {
     this.save();
   }
 
-  /** Строка поиска, по которой стоит спросить сервер: от SEARCH_MIN_CHARS символов, ещё не искали. */
+  /** Search text worth asking the server about: at least SEARCH_MIN_CHARS characters, not searched yet. */
   searchQuery() {
     const q = Html.byId('q').value.trim().toLowerCase();
     return this.live && q.length >= SEARCH_MIN_CHARS && !this.data.searches[q] ? q : '';
   }
 
-  /** Поиск игроков всех команд на ESPN: только когда пользователь набрал фамилию, с паузой после ввода. */
+  /** Search for players of all teams on ESPN: only once the user typed a name, with a pause after typing. */
   scheduleSearch() {
     clearTimeout(this.searchTimer);
     const q = this.searchQuery();
@@ -248,14 +248,14 @@ class App {
     }, SEARCH_DELAY_MS);
   }
 
-  /** Перерисовывает только список агентов (фильтры). */
+  /** Redraws only the agent list (filters). */
   renderAgents() {
     this.agentsShown = this.agents.render();
     this.statsToggle.updateAllButtons(this.rosterShown, this.agentsShown);
   }
 
   save() {
-    if (!this.data.roster.length) return;   // данных ещё нет: пустой план не сохраняем
+    if (!this.data.roster.length) return;   // no data yet: an empty plan is not saved
     this._keepPlan();
     this.planRepo.save(this.plans);
     this.planSync.push();

@@ -1,8 +1,8 @@
-// Список свободных агентов и вейверов с приростом игр в слотах.
+// List of free agents and waivers with the gain in games in slots.
 class FreeAgentList {
   constructor(app) { this.app = app; }
 
-  /** Значения фильтров с панели. */
+  /** Filter values from the panel. */
   filters() {
     return {
       kind: Html.byId('kind').value,
@@ -14,7 +14,7 @@ class FreeAgentList {
     };
   }
 
-  /** Отфильтрованный и отсортированный список [{p, delta, games}] (не больше 60). */
+  /** The filtered and sorted list [{p, delta, games}] (at most 60). */
   entries(f) {
     const a = this.app, P = a.plan.players, base = a.calc.weekTotal(P);
     const inRoster = new Set(a.plan.kept.map(p => p.name));
@@ -40,13 +40,13 @@ class FreeAgentList {
     return list.slice(0, 60);
   }
 
-  /** Подписи статистики для выбранного типа игроков: у полевых 16, у вратарей 8. */
+  /** Stat labels for the selected player type: 16 for skaters, 8 for goalies. */
   static labels(kind) { return kind === 'g' ? GOALIE_STAT_LABELS : SKATER_STAT_LABELS; }
 
-  /** Номер выбранной статы в сортировке («s3» → 3) или -1, если сортировка по другому признаку. */
+  /** Number of the stat selected for sorting ('s3' -> 3), or -1 if the sort is by something else. */
   static statIndex(sort) { return /^s\d+$/.test(sort) ? +sort.slice(1) : -1; }
 
-  /** Чем меньше, тем лучше: пропущенные голы и среднее пропущенных. */
+  /** Lower is better: goals against and goals against average. */
   static lowerIsBetter(label) { return label === 'GAA' || label === 'GA'; }
 
   comparator(f) {
@@ -56,7 +56,7 @@ class FreeAgentList {
       const val = e => { const a = stats[e.p.name]; return a && a[idx] != null ? +a[idx] : null; };
       return (x, y) => {
         const u = val(x), v = val(y);
-        if (u == null || v == null) return u == null && v == null ? 0 : u == null ? 1 : -1;   // без статы в конец
+        if (u == null || v == null) return u == null && v == null ? 0 : u == null ? 1 : -1;   // no stat goes last
         return (asc ? u - v : v - u) || (y.delta - x.delta);
       };
     }
@@ -65,7 +65,7 @@ class FreeAgentList {
         : (y.delta - x.delta) || (y.games - x.games) || (y.p.own - x.p.own);
   }
 
-  /** Список сортировок: прирост, игры, владение и статистика сезона (своя для полевых и для вратарей). */
+  /** Sort options: gain, games, ownership and season stats (separate for skaters and goalies). */
   syncSortOptions() {
     const sel = Html.byId('sort'), kind = Html.byId('kind').value;
     if (sel.dataset.kind === kind) return;
@@ -73,10 +73,10 @@ class FreeAgentList {
     sel.dataset.kind = kind;
     sel.innerHTML = '<option value="delta">По приросту игр</option><option value="games">По числу игр</option><option value="own">По % владения</option>' +
       '<optgroup label="Статистика сезона">' + FreeAgentList.labels(kind).map((l, i) => `<option value="s${i}">${l}</option>`).join('') + '</optgroup>';
-    sel.value = FreeAgentList.statIndex(prev) < 0 ? prev : 'delta';   // номер статы у полевых и вратарей значит разное
+    sel.value = FreeAgentList.statIndex(prev) < 0 ? prev : 'delta';   // a stat number means different things for skaters and goalies
   }
 
-  /** Рисует список, возвращает имена показанных игроков. */
+  /** Draws the list, returns the names of the players shown. */
   render() {
     this.syncSortOptions();
     const a = this.app, f = this.filters();
@@ -93,14 +93,14 @@ class FreeAgentList {
     return list.map(x => x.p.name);
   }
 
-  /** Сообщение над списком (лимит избранных). */
+  /** Message above the list (favorites limit). */
   noticeHtml() {
     const t = this.app.favNotice;
     return t ? `<div class="favnote" role="alert">${Html.text(t)}</div>` : '';
   }
 
-  /** Избранные, которых нет среди свободных агентов (забрали, уже в составе или другой тип игроков).
-   *  Показываются в режиме «Только избранные», чтобы их можно было убрать из избранного. */
+  /** Favorites missing from the free agents (taken, already on the roster or another player type).
+   *  Shown in the favorites-only mode so they can be removed from favorites. */
   missingFavorites(f) {
     const a = this.app, inRoster = new Set(a.plan.kept.map(p => p.name));
     const known = new Set([...a.data.skaters, ...a.data.goalies, ...a.data.planned].map(p => p.name));
@@ -112,20 +112,20 @@ class FreeAgentList {
     return `<div class="fa gone"><div><div class="n">${this.starHtml(name)}${Html.text(name)}</div><div class="m">сейчас нет среди свободных агентов</div></div></div>`;
   }
 
-  /** Кнопка избранного: ★ — в избранном, ☆ — нет. */
+  /** Favorite button: ★ favorite, ☆ not. */
   starHtml(name) {
     const on = this.app.favorites.has(name);
     return `<button type="button" class="fav${on ? ' on' : ''}" data-a="fav" data-name="${Html.escapeAttr(name)}" aria-pressed="${on}" title="${on ? 'Убрать из избранного' : 'Добавить в избранное'}">${on ? '★' : '☆'}</button>`;
   }
 
-  /** Подпись о поиске на ESPN: идёт или не удался. */
+  /** Caption about the ESPN search: running or failed. */
   searchNoteHtml(f) {
     const s = this.app.searchState;
     if (!s || s.q !== f.query) return '';
     return `<p class="note">${s.error ? 'Поиск на ESPN не удался: ' + Html.text(s.error) : 'Ищу игроков других команд на ESPN…'}</p>`;
   }
 
-  /** Значение выбранной для сортировки статы: « · PTS 24». */
+  /** Value of the stat selected for sorting: " · PTS 24". */
   statValueHtml(p, f) {
     const idx = FreeAgentList.statIndex(f.sort);
     if (idx < 0) return '';

@@ -1,4 +1,4 @@
-// Подключение обработчиков событий страницы к действиям приложения.
+// Connects page event handlers to app actions.
 class EventBinder {
   constructor(app) { this.app = app; }
 
@@ -21,7 +21,7 @@ class EventBinder {
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
   }
 
-  /** Кнопки в строках: «+», «Убрать», «IR», «Отменить», «Вернуть», «+/−» статистики. */
+  /** Row buttons: "+", "Drop", "IR", "Cancel", "Restore", stats "+/−". */
   onButton(e) {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
@@ -41,7 +41,7 @@ class EventBinder {
     a.render();
   }
 
-  /** Клик по дате в шапке раскрывает или сворачивает список игроков этого дня. */
+  /** A click on a date in the header expands or collapses that day's player list. */
   onDayHeader(e) {
     const th = e.target.closest('th.dh');
     if (!th) return;
@@ -49,7 +49,7 @@ class EventBinder {
     this.app.render();
   }
 
-  /** Клик по дню в строке игрока меняет дату добавления, сброса или IR. */
+  /** A click on a day in a player's row changes the add, drop or IR date. */
   onDayCell(e) {
     const td = e.target.closest('td[data-day]');
     if (!td) return;

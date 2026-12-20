@@ -1,4 +1,4 @@
-// Сводные числа по плану недели для плиток и предупреждений.
+// Summary numbers of the week's plan for the tiles and warnings.
 class PlanSummary {
   constructor(plan, calc, limits, today) {
     const P = plan.players, week = calc.week;
@@ -17,7 +17,7 @@ class PlanSummary {
   get activeOver() { return this.activeCount > SLOT_LIMITS.ACTIVE; }
   get irOver() { return this.irCount > SLOT_LIMITS.IR; }
 
-  /** Тексты предупреждений. */
+  /** Warning texts. */
   warnings() {
     const m = [];
     if (this.addsOver) {

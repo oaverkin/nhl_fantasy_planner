@@ -1,4 +1,4 @@
-// Работа с датами в формате ISO (ГГГГ-ММ-ДД). Все даты игр считаются по времени США (ET).
+// ISO date helpers (YYYY-MM-DD). All game dates are US Eastern time (ET).
 class DateUtil {
   static parse(iso) { return new Date(iso + 'T12:00:00Z'); }
 
@@ -10,18 +10,18 @@ class DateUtil {
     return Math.round((DateUtil.parse(toIso) - DateUtil.parse(fromIso)) / 864e5);
   }
 
-  /** Сегодняшняя дата по ET: день считается сыгранным, когда по ET наступил следующий. */
+  /** Today's date in ET: a day counts as played once the next one has started in ET. */
   static todayET() {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   }
 
-  /** Индекс дня недели, понедельник = 0. */
+  /** Week day index, Monday = 0. */
   static weekdayIndex(iso) { return (DateUtil.parse(iso).getUTCDay() + 6) % 7; }
 
-  /** «20 декабря». */
+  /** "20 декабря". */
   static formatDay(iso) { const d = DateUtil.parse(iso); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
-  /** «7–13 декабря» или «30 ноября – 6 декабря». */
+  /** "7–13 декабря" or "30 ноября – 6 декабря". */
   static formatRange(startIso, endIso) {
     const a = DateUtil.parse(startIso), b = DateUtil.parse(endIso);
     const am = a.getUTCMonth(), bm = b.getUTCMonth();

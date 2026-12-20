@@ -1,5 +1,5 @@
-"""Локальный HTTP-сервер: отдаёт файлы frontend/, данные ESPN по /api/data, поиск игроков по /api/search
-и планы по /api/plans."""
+"""Local HTTP server: serves frontend/, ESPN data at /api/data, player search at /api/search
+and plans at /api/plans."""
 import json
 import mimetypes
 import os
@@ -12,19 +12,19 @@ from .plan_store import MAX_BYTES, PlanStore
 from .settings import FRONTEND_DIR
 
 ALLOWED_HOSTS = ('127.0.0.1', 'localhost')
-MAX_WANT = 50                # сколько запланированных игроков проверять за один запрос
-MIN_SEARCH, MAX_SEARCH = 3, 40   # длина строки поиска игроков
+MAX_WANT = 50                # how many planned players to check in one request
+MIN_SEARCH, MAX_SEARCH = 3, 40   # player search text length
 
 
 class PlannerHandler(BaseHTTPRequestHandler):
-    builder = None          # PlannerDataBuilder, задаётся при создании сервера
+    builder = None          # PlannerDataBuilder, set when the server is created
     plans = None            # PlanStore
     static_dir = FRONTEND_DIR
 
     def log_message(self, *a):
         pass
 
-    # --- ответы ---
+    # --- responses ---
     def _send(self, code, body, ctype):
         data = body.encode('utf-8') if isinstance(body, str) else body
         self.send_response(code)
@@ -37,7 +37,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         self._send(code, json.dumps(obj, ensure_ascii=False), 'application/json; charset=utf-8')
 
-    # --- маршруты ---
+    # --- routes ---
     def do_GET(self):
         host = (self.headers.get('Host') or '').split(':')[0]
         if host not in ALLOWED_HOSTS:
@@ -56,7 +56,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = (self.headers.get('Host') or '').split(':')[0]
-        # заголовок X-BSR заставляет браузер делать предзапрос, так что чужие сайты записать планы не смогут
+        # the X-BSR header makes the browser send a preflight, so other sites cannot write plans
         if host not in ALLOWED_HOSTS or self.headers.get('X-BSR') != '1':
             return self._send(403, 'forbidden', 'text/plain')
         if self.path.split('?')[0] != '/api/plans':
@@ -73,13 +73,13 @@ class PlannerHandler(BaseHTTPRequestHandler):
     def _api_data(self):
         query = self.path.partition('?')[2]
         want = parse_qs(query).get('want', [''])[0]
-        ids = [int(x) for x in want.split(',') if x.isdigit()][:MAX_WANT]   # id запланированных игроков
+        ids = [int(x) for x in want.split(',') if x.isdigit()][:MAX_WANT]   # ids of planned players
         try:
-            hist = date.fromisoformat(parse_qs(query).get('from', [''])[0])   # начало прошлого матча
+            hist = date.fromisoformat(parse_qs(query).get('from', [''])[0])   # start of the previous matchup
         except ValueError:
             hist = None
         try:
-            auto = parse_qs(query).get('auto', [''])[0] == '1'   # автообновление страницы, а не кнопка
+            auto = parse_qs(query).get('auto', [''])[0] == '1'   # page auto-refresh, not the button
             self._json(200, self.builder.build(want_ids=ids, hist_start=hist, auto=auto))
         except EspnError as e:
             self._json(502, {'error': str(e)})

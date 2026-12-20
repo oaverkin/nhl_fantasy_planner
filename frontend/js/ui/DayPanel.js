@@ -1,6 +1,6 @@
-// Панель дня: по клику на дату в шапке показывает игроков с играми в этот день.
-// Сыгранные матчи: соперник, счёт и статистика за матч, внизу итог (как TOTALS в боксскоре ESPN).
-// Ещё не сыгранные: соперник и статистика сезона.
+// Day panel: a click on a date in the header shows the players with games that day.
+// Played games: opponent, score and game stats, with the total at the bottom (like TOTALS in the ESPN box score).
+// Games not played yet: opponent and season stats.
 class DayPanel {
   constructor(app) {
     this.app = app;
@@ -13,7 +13,7 @@ class DayPanel {
 
   close(iso) { this.open.delete(iso); }
 
-  /** Строки-панели для открытых дней (идут первыми в теле таблицы). */
+  /** Panel rows for the open days (they come first in the table body). */
   html(players) {
     return this.app.week.days.filter(d => this.has(d.iso)).map(d => this.panelHtml(d.iso, players)).join('');
   }
@@ -23,7 +23,7 @@ class DayPanel {
     return WEEKDAYS[DateUtil.weekdayIndex(iso)] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
   }
 
-  /** Игроки плана, которые в этот день в составе (не в IR) и у чьей команды есть игра. */
+  /** Plan players who are on the roster that day (not in IR) and whose team has a game. */
   playersOn(iso, players) {
     const a = this.app, first = a.week.firstIso;
     return players
@@ -33,7 +33,7 @@ class DayPanel {
 
   static groupOrder(p) { return { F: 0, D: 1, G: 2 }[PlayerRules.group(p)]; }
 
-  /** Две ячейки: соперник (со ссылкой на команду) и счёт (со ссылкой на матч, пусто, пока не сыгран). */
+  /** Two cells: opponent (linked to the team) and score (linked to the game, empty until played). */
   gameCells(team, iso) {
     const a = this.app, g = a.data.gameOf(team, iso);
     if (!g) return a.data.schedule.gameDates(team).includes(iso) ? '<td class="l dim">игра</td><td class="l"></td>' : '<td class="l"></td><td class="l"></td>';
@@ -46,7 +46,7 @@ class DayPanel {
     return `<td class="l">${opp}</td><td class="l"><a href="https://www.espn.com/nhl/game?gameId=${id}" target="_blank" rel="noopener" class="${cls}" title="Страница матча">${text}</a></td>`;
   }
 
-  /** Что показать в строке игрока: { cells, tag } (cells = null, если данных нет). */
+  /** What to show in a player's row: { cells, tag } (cells = null without data). */
   statsFor(p, iso, goalie) {
     const a = this.app, g = a.data.gameOf(p.team, iso), played = (a.data.dayStats[iso] || {})[p.name];
     const cut = arr => goalie ? arr.slice(0, GOALIE_STAT_LABELS.length) : arr.slice(1, SKATER_STAT_LABELS.length);

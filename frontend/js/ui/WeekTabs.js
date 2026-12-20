@@ -1,4 +1,4 @@
-// Вкладки недель: «Прошлая», «Текущая», «Следующая», «Через 2 нед.»...
+// Week tabs: "Прошлая", "Текущая", "Следующая", "Через 2 нед."...
 class WeekTabs {
   constructor(app) { this.app = app; }
 
@@ -11,7 +11,7 @@ class WeekTabs {
     }).join('');
   }
 
-  /** «vs Соперник · 64:64» по плану этой недели; пусто, если соперник неизвестен. */
+  /** "vs Соперник · 64:64" by this week's plan; empty if the opponent is unknown. */
   vsHtml(w) {
     const a = this.app, opp = a.compare.opponentOf(w), days = opp && a.compareFor(w);
     if (!days) return '';

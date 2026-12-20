@@ -1,9 +1,9 @@
-// Что и где сохраняем: планы по неделям и последние данные ESPN.
+// What is saved and where: plans by week and the last ESPN data.
 class PlanRepository {
-  /** @returns { начало недели: WeekPlan } */
+  /** @returns { week start: WeekPlan } */
   load() { return PlanRepository.fromRaw(LocalStore.read(STORAGE_KEYS.plans, {})); }
 
-  /** Из сохранённого JSON (localStorage или файл) в { неделя: WeekPlan }. */
+  /** From saved JSON (localStorage or the file) to { week: WeekPlan }. */
   static fromRaw(raw) {
     raw = raw || {};
     const plans = {};

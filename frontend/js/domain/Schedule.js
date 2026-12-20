@@ -1,6 +1,6 @@
-// Расписание игр команд НХЛ по датам (ET).
+// NHL teams' game schedule by date (ET).
 class Schedule {
-  /** @param teams { id команды: [аббревиатура, [даты игр]] } */
+  /** @param teams { team id: [abbreviation, [game dates]] } */
   constructor(teams) {
     this.teams = teams;
     this.allDates = new Set();
@@ -11,7 +11,7 @@ class Schedule {
 
   gameDates(teamId) { return (this.teams[teamId] || ['?', []])[1]; }
 
-  /** Номера дней недели (индексы в week.days), когда команда играет. */
+  /** Week day numbers (indexes in week.days) when the team plays. */
   gameIndexes(teamId, week) {
     const dates = this.gameDates(teamId), r = [];
     week.days.forEach((d, i) => { if (dates.includes(d.iso)) r.push(i); });

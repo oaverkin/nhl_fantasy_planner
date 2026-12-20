@@ -1,14 +1,14 @@
-"""Соперники по матчам и их составы: для сравнения числа играющих по дням."""
+"""Matchup opponents and their rosters: to compare how many players play each day."""
 from .settings import GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT
 from .utils import team_name
 
-# статус травмы ESPN -> короткая метка; OUT, IR и SUSP на странице считаются неиграющими, DTD играющим
+# ESPN injury status -> short label; the page treats OUT, IR and SUSP as not playing, DTD as playing
 INJURY = {'OUT': 'OUT', 'INJURY_RESERVE': 'IR', 'DAY_TO_DAY': 'DTD', 'SUSPENSION': 'SUSP'}
 
 
 class Opponents:
-    # прошлый матч, текущий и два следующих, как вкладки недель на странице. Номер текущего матча ESPN
-    # меняет только утром по ET, поэтому берём с запасом: соседний матч лишним не будет
+    # the previous matchup, the current one and the next two, like the week tabs on the page. ESPN changes
+    # the current matchup number only in the morning ET, hence the margin: a neighbouring matchup does no harm
     MATCHUPS_BEFORE = 1
     MATCHUPS_AHEAD = 3
 
@@ -63,15 +63,15 @@ class Opponents:
 
     @staticmethod
     def roster_row(entry):
-        """[имя, позиция, команда НХЛ, слот, травма] — по текущей расстановке."""
+        """[name, position, NHL team, slot, injury] from the current lineup."""
         p = entry['playerPoolEntry']['player']
         return [p['fullName'], p['defaultPositionId'], p.get('proTeamId'), entry.get('lineupSlotId'),
                 INJURY.get(p.get('injuryStatus'), '')]
 
     @staticmethod
     def lineup_row(entry):
-        """[имя, позиция, команда НХЛ, слот, сыграл 1/0] — расстановка за прошедший день из боксскора.
-        Вратарь считается сыгравшим, только если начинал матч (GS)."""
+        """[name, position, NHL team, slot, played 1/0]: a past day's lineup from the box score.
+        A goalie counts as played only if he started the game (GS)."""
         p = entry['playerPoolEntry']['player']
         z = next((q['stats'] for q in (p.get('stats') or [])
                   if q.get('statSplitTypeId') == SINGLE_PERIOD_SPLIT and q.get('stats')), None)

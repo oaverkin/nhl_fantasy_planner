@@ -1,13 +1,13 @@
-// Лимит добавлений на матч: 5/7 за каждый игровой день (или сколько задано в настройках лиги ESPN),
-// дни без игр (праздники) не считаются. ESPN округляет до ближайшего целого: 4 игровых дня = 2,86 = 3,
-// 6 дней = 4,29 = 4 (сверено с историей добавлений всех команд лиги).
+// Per-matchup acquisition limit: 5/7 per game day (or whatever the ESPN league settings say),
+// days without games (holidays) do not count. ESPN rounds to the nearest integer: 4 game days = 2.86 = 3,
+// 6 days = 4.29 = 4 (checked against the acquisition history of every team in the league).
 class AcquisitionLimit {
   constructor(calendar, data) {
     this.calendar = calendar;
     this.data = data;
   }
 
-  /** Сколько дней матча имеют игры (вне расписания из данных считаем день игровым). */
+  /** How many days of the matchup have games (a day outside the data's schedule counts as a game day). */
   gameDays(weekStart) {
     let count = 0;
     const n = this.calendar.lengthOf(weekStart);
@@ -18,27 +18,27 @@ class AcquisitionLimit {
     return count;
   }
 
-  /** Максимум добавлений: 7 дней = 5, 14 дней = 10, 6 игровых дней = 4, 4 игровых дня = 3.
-   *  Если в лиге лимит задан на весь матч (pp = 0), он не зависит от числа игровых дней. */
+  /** Maximum acquisitions: 7 days = 5, 14 days = 10, 6 game days = 4, 4 game days = 3.
+   *  If the league sets the limit per matchup (pp = 0), it does not depend on the number of game days. */
   limit(weekStart) {
     const { rate, pp } = this.rule();
     return Math.max(0, Math.round((pp ? this.gameDays(weekStart) * rate : rate) + 1e-9));
   }
 
-  /** Правило лимита: из настроек лиги ESPN, а без синхронизации 5/7 за игровой день. */
+  /** The limit rule: from the ESPN league settings, without a sync 5/7 per game day. */
   rule() {
     const a = this.data.acq || {};
     return typeof a.rate === 'number' ? { rate: a.rate, pp: a.pp !== 0 } : { rate: ADDS_PER_GAME_DAY, pp: true };
   }
 
-  /** Лимиты недель { начало недели: лимит } — чтобы при синхронизации заметить, что лимит изменился. */
+  /** Week limits { week start: limit }, to notice on sync that a limit changed. */
   limitsOf(weeks) {
     const out = {};
     weeks.forEach(w => { if (this.calendar.byStart[w]) out[w] = this.limit(w); });
     return out;
   }
 
-  /** Сколько добавлений уже сделано в этом матче (по данным ESPN). */
+  /** How many acquisitions are already made in this matchup (per ESPN). */
   used(weekStart) {
     const id = this.calendar.matchupId(weekStart);
     return id == null ? 0 : (this.data.acq.used[String(id)] || 0);

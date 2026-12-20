@@ -1,4 +1,4 @@
-"""Запуск приложения: ключи, сервер, открытие браузера."""
+"""App start: keys, server, opening the browser."""
 import logging
 import sys
 import threading
@@ -13,7 +13,7 @@ from .team_lookup import find_team_id
 
 
 def resolve_team(settings, client, store):
-    """Находит свою команду по SWID и запоминает её номер в espn_config.json."""
+    """Finds my team by SWID and stores its number in espn_config.json."""
     try:
         teams = client.teams()
     except EspnError as e:

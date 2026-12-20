@@ -1,15 +1,15 @@
-// Планы в файле espn_plans.json рядом с программой (работает, когда страница открыта через локальный сервер).
-// Файл можно держать в OneDrive: тогда планы одинаковы на всех компьютерах.
+// Plans in espn_plans.json next to the program (works when the page is opened through the local server).
+// The file can live in OneDrive: then the plans are the same on every computer.
 class PlanSync {
   constructor(app) {
     this.app = app;
-    this.ready = false;      // файл прочитан, можно записывать (иначе перетрём его старыми данными из браузера)
-    this.mtime = 0;          // время изменения файла на момент последнего чтения или записи
-    this.last = '';          // последняя записанная версия планов
+    this.ready = false;      // the file is read and may be written (otherwise old browser data would overwrite it)
+    this.mtime = 0;          // file modification time as of the last read or write
+    this.last = '';          // the last written version of the plans
     this.timer = null;
   }
 
-  /** Читает файл. Без initial подхватывает его, только если он новее нашей версии. Возвращает true, если планы заменены. */
+  /** Reads the file. Without initial takes it only if it is newer than our version. Returns true if the plans were replaced. */
   async load(initial) {
     const j = await this.app.liveApi.fetchPlans();
     if (!initial && !(j.mt > this.mtime)) return false;
@@ -24,7 +24,7 @@ class PlanSync {
     return true;
   }
 
-  /** Записывает планы в файл после изменений (с небольшой задержкой, без записи, если ничего не изменилось). */
+  /** Writes the plans to the file after changes (with a short delay, and not at all if nothing changed). */
   push() {
     if (!this.app.live || !this.ready) return;
     const body = this.body();
@@ -42,14 +42,14 @@ class PlanSync {
     }, 400);
   }
 
-  /** Содержимое файла: планы по неделям и избранные игроки. */
+  /** File contents: plans by week and favorite players. */
   body() { return JSON.stringify({ ...this.app.plans, [FAVORITES_FILE_KEY]: this.app.favorites }); }
 
-  /** При возврате в окно подхватывает изменения, сделанные на другом компьютере. */
+  /** On return to the window picks up changes made on another computer. */
   watch() {
     const refresh = async () => {
       if (document.hidden || !this.ready) return;
-      try { if (await this.load(false)) this.app.render(); } catch (e) { /* файл недоступен, останемся на своих планах */ }
+      try { if (await this.load(false)) this.app.render(); } catch (e) { /* file unavailable, keep our own plans */ }
     };
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);

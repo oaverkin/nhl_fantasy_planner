@@ -1,4 +1,4 @@
-// Тесты доменной логики фронтенда (без браузера). Запуск: node tests/test_domain.js
+// Frontend domain logic tests (no browser). Run: node tests/test_domain.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
@@ -28,12 +28,12 @@ test('лимит добавлений считается по игровым д�
   data.dataEnd = '2027-01-28';
   const lim = new AcquisitionLimit(cal, data);
   assert.strictEqual(lim.gameDays('2026-12-21'), 4);
-  assert.strictEqual(lim.limit('2026-12-21'), 3);   // 4 × 5/7 = 2,86, ESPN округляет до ближайшего
+  assert.strictEqual(lim.limit('2026-12-21'), 3);   // 4 × 5/7 = 2.86, ESPN rounds to the nearest
 });
 
 test('лимит: 6 игровых дней = 4, правило лиги из ESPN и лимит на весь матч', () => {
   const all = []; for (let i = 0; i < 60; i++) all.push(DateUtil.addDays('2026-11-16', i));
-  const six = all.filter(d => d !== '2026-11-18');   // 16–22 ноября без одного дня
+  const six = all.filter(d => d !== '2026-11-18');   // November 16–22 minus one day
   const data = mkData({ 1: ['AAA', six] });
   data.dataEnd = '2027-01-28';
   data.histStart = '2026-11-16';
@@ -41,9 +41,9 @@ test('лимит: 6 игровых дней = 4, правило лиги из ES
   assert.strictEqual(lim.gameDays('2026-11-16'), 6);
   assert.strictEqual(lim.limit('2026-11-16'), 4);   // 4,29
   data.acq = { cur: 9, used: {}, rate: 1, pp: 1 };
-  assert.strictEqual(lim.limit('2026-11-16'), 6);   // по одному за игровой день
+  assert.strictEqual(lim.limit('2026-11-16'), 6);   // one per game day
   data.acq = { cur: 9, used: {}, rate: 3, pp: 0 };
-  assert.strictEqual(lim.limit('2026-11-16'), 3);   // три на весь матч
+  assert.strictEqual(lim.limit('2026-11-16'), 3);   // three per matchup
   assert.deepStrictEqual(lim.limitsOf(['2026-11-16', '2026-11-17']), { '2026-11-16': 3 });
 });
 
@@ -52,7 +52,7 @@ test('правило лимита приходит с сервера в acq', ()
   d.apply({ roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, acq: { cur: 13, used: { 13: 2 }, rate: 0.7142857142857143, pp: 1 } });
   assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 0.7142857142857143, pp: true });
   d.apply({ roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, acq: { cur: 13, used: {} } });
-  assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 5 / 7, pp: true });   // старый ответ сервера
+  assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 5 / 7, pp: true });   // an old server answer
 });
 
 test('лимит полной недели = 5, двух недель = 10', () => {
@@ -71,7 +71,7 @@ const P = (name, pos, extra = {}) => ({ name, pos, team: 1, ir: false, added: fa
 
 test('слоты: 10 нападающих при 9 слотах F + UTIL, игрок сверх лимита на скамейке', () => {
   const players = Array.from({ length: 12 }, (_, i) => P('F' + i, 2));
-  const d = calc.day(players, 1); // 1 декабря
+  const d = calc.day(players, 1); // December 1
   assert.deepStrictEqual([d.fF, d.util, d.benchSk], [9, 2, 1]);
 });
 
@@ -140,13 +140,13 @@ test('поиск: игрок другой команды добавляется 
   d.addSearch('mcd', { p: [['Connor McDavid', 1, 1, 99.9, '', 0, 77, 'Wolves'], ['Free Mcd', 2, 1, 0.1, '', 0, 78, '']],
                        st: { 'Connor McDavid': [1, 2] } });
   assert.strictEqual(d.searchResults('mcd').length, 2);
-  assert.deepStrictEqual(d.searchResults('mcdav').map(p => p.name), ['Connor McDavid']);   // пока ответа нет — отбор из «mcd»
+  assert.deepStrictEqual(d.searchResults('mcdav').map(p => p.name), ['Connor McDavid']);   // no answer yet: filtered from 'mcd'
   assert.strictEqual(d.findPlayer('Free Mcd').ot, undefined);
   const plan = new WeekPlan([]);
   plan.add(d.findPlayer('Connor McDavid'), week, '2026-12-01');
   assert.strictEqual(plan.players[0].ot, 'Wolves');
   assert.strictEqual(plan.plannedAdds, 0);
-  // после обновления данных: всё ещё у другой команды — остаётся в плане с новым названием команды
+  // after a data refresh: still on another team, stays in the plan with the new team name
   d.apply({ roster: [], sk: [], g: [], teams: {}, start: '2026-11-30', pt: { 77: 'Wolves 2' } });
   assert.deepStrictEqual(d.stats['Connor McDavid'], [1, 2]);
   const { plans, report } = PlanMerger.merge({ '2026-11-30': plan }, [], d, cal);
@@ -173,7 +173,7 @@ test('DayTotals: итог дня как в ESPN (без скамейки и IR, 
 });
 
 test('ATOI: доли секунды отбрасываются, как в ESPN', () => {
-  // реальный день: 8 игроков, в сумме 10399 с, среднее 1299.875 → ESPN показывает 21:39
+  // a real day: 8 players, 10399 s in total, average 1299.875 -> ESPN shows 21:39
   const tois = [1189, 1572, 1565, 1096, 1353, 1424, 945, 1255];
   const rows = Object.fromEntries(tois.map((t, i) => [i, [1, 0, 0, 0, 0, 0, 0, 0, 0, 20, t, 0, 0, 0, 0, 0, 3]]));
   assert.strictEqual(PlayerStatsView.format('ATOI', DayTotals.compute(rows, false).values[9]), '21:39');
@@ -204,7 +204,7 @@ test('WeekPlan.carryFrom: добавленный раньше игрок в со
   const n = w2.players.find(p => p.name === 'New');
   assert.ok(n && n.carried && !n.added && !n.from);
   assert.strictEqual(w2.plannedAdds, 0);
-  // убран на второй неделе → на третьей его нет; отменили добавление на первой → пропал и со второй
+  // dropped on the second week -> gone on the third; the add cancelled on the first -> gone from the second too
   w2.drop(w2.players.indexOf(n), new Week('2026-12-07', cal), '2026-12-02');
   const w3 = WeekPlan.fresh(roster, '2026-12-14').carryFrom([w1, w2], roster, '2026-12-14');
   assert.ok(!w3.players.some(p => p.name === 'New'));
@@ -213,8 +213,8 @@ test('WeekPlan.carryFrom: добавленный раньше игрок в со
   assert.ok(!w2.players.some(p => p.name === 'New'));
 });
 
-// Соперник в матче 10 (30 ноября – 6 декабря): команда 7. Сегодня 2 декабря.
-// Команда НХЛ 1 играет 1, 2 и 4 декабря, команда 2 — только 1 декабря.
+// Opponent in matchup 10 (November 30 – December 6): team 7. Today is December 2.
+// NHL team 1 plays on December 1, 2 and 4, team 2 only on December 1.
 const vsData = () => {
   const d = new LeagueData();
   d.apply({ roster: [], sk: [], g: [], start: '2026-11-30', tid: 8,
@@ -238,7 +238,7 @@ test('MatchupCompare: соперник по матчу недели', () => {
 
 test('MatchupCompare: прошедший день по боксскору — скамейка с игрой считается, IR нет, вратарь без старта не играл', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
-  const d = vs.days(week, new WeekPlan([]))[1];   // 1 декабря
+  const d = vs.days(week, new WeekPlan([]))[1];   // December 1
   assert.ok(d.past);
   assert.deepStrictEqual([d.me.sk, d.me.g, d.me.benchSk], [1, 0, 1]);
   assert.deepStrictEqual(d.me.names, [{ name: 'Me Bench', why: 'bench' }]);
@@ -247,9 +247,9 @@ test('MatchupCompare: прошедший день по боксскору — с
 
 test('MatchupCompare: сегодня у соперника его расстановка, травмированный на скамейке', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
-  const d = vs.days(week, new WeekPlan([]))[2];   // 2 декабря
+  const d = vs.days(week, new WeekPlan([]))[2];   // December 2
   assert.ok(d.today);
-  // 12 F и D (DTD) стоят в слотах и считаются; на скамейке травмированный и третий вратарь
+  // 12 F and a D (DTD) are in slots and count; on the bench an injured player and the third goalie
   assert.deepStrictEqual([d.op.sk, d.op.g, d.op.benchSk, d.op.benchG], [13, 2, 1, 1]);
   assert.deepStrictEqual(d.op.names.map(n => n.why), ['inj', 'bench']);
 });
@@ -257,30 +257,30 @@ test('MatchupCompare: сегодня у соперника его расстан
 test('MatchupCompare: будущий день соперника — лучшая расстановка, лишние на скамейке, DTD играет', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
   const plan = new WeekPlan([P('Mine', 2)]);
-  const d = vs.days(week, plan)[4];   // 4 декабря
-  // 12 F: 9 в F, 2 в UTIL, 1 не влез; D (DTD) в слоте D; OUT на скамейке; IR не считается
+  const d = vs.days(week, plan)[4];   // December 4
+  // 12 F: 9 in F, 2 in UTIL, 1 does not fit; D (DTD) in a D slot; OUT on the bench; IR does not count
   assert.deepStrictEqual([d.op.sk, d.op.benchSk, d.op.g, d.op.benchG], [12, 2, 2, 1]);
   assert.deepStrictEqual(d.op.names.map(n => n.why), ['inj', 'over', 'g3']);
-  assert.strictEqual(d.me.sk, 1);     // свой день — по плану
+  assert.strictEqual(d.me.sk, 1);     // my day follows the plan
   const t = MatchupCompare.totals(vs.days(week, plan));
-  assert.strictEqual(t.op.bench, 2 + 3);   // 2 дек: травма и вратарь; 4 дек: травма, не влез, вратарь
+  assert.strictEqual(t.op.bench, 2 + 3);   // Dec 2: injury and goalie; Dec 4: injury, did not fit, goalie
 });
 
 test('вкладки: прошлая неделя перед текущей, закончившиеся матчи отмечены', () => {
   assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28', 1), ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']);
   assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28'), ['2026-12-07', '2026-12-14', '2026-12-21']);
-  assert.deepStrictEqual(cal.weeksFrom('2026-09-30', 3, '2027-01-28', 1), ['2026-09-29', '2026-10-05', '2026-10-12']);   // первый матч сезона
+  assert.deepStrictEqual(cal.weeksFrom('2026-09-30', 3, '2027-01-28', 1), ['2026-09-29', '2026-10-05', '2026-10-12']);   // the season's first matchup
   assert.ok(cal.isPast('2026-11-30', '2026-12-07'));
   assert.ok(!cal.isPast('2026-12-07', '2026-12-07'));
-  assert.ok(cal.isPast('2026-12-08', '2026-12-07'));   // такой недели нет в календаре
+  assert.ok(cal.isPast('2026-12-08', '2026-12-07'));   // no such week in the calendar
 });
 
 test('прошлая неделя по боксскорам: пришёл, ушёл, IR', () => {
   const w = new Week('2026-11-30', cal), lu = {};
   w.days.forEach(({ iso }, i) => {
     lu[iso] = [['Stay', 2, 1, 3, 1], ['Hurt', 4, 1, i < 3 ? 4 : IR, 0]];
-    if (i >= 2) lu[iso].push(['New', 1, 1, 7, 0]);        // пришёл в среду
-    if (i < 4) lu[iso].push(['Gone', 5, 1, 5, 1]);       // последний день в четверг
+    if (i >= 2) lu[iso].push(['New', 1, 1, 7, 0]);        // arrived on Wednesday
+    if (i < 4) lu[iso].push(['Gone', 5, 1, 5, 1]);       // last day on Thursday
   });
   const byName = Object.fromEntries(WeekPlan.fromLineups(w, lu).players.map(p => [p.name, p]));
   assert.ok(Object.values(byName).every(p => p.locked && !p.added));
@@ -309,9 +309,9 @@ test('история с прошлой недели: расписание ест
   assert.ok(d.hasSchedule('2026-11-30') && !d.hasSchedule('2026-11-29'));
   assert.ok(d.isOffDay('2026-11-30') && !d.isOffDay('2026-12-01'));
   assert.strictEqual(new AcquisitionLimit(cal, d).gameDays('2026-11-30'), 1);
-  d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', teams: {} });   // старый ответ сервера без hs
+  d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', teams: {} });   // an old server answer without hs
   assert.strictEqual(d.histStart, '2026-12-07');
-  assert.strictEqual(new AcquisitionLimit(cal, d).gameDays('2026-11-30'), 7);   // нет данных — считаем игровыми
+  assert.strictEqual(new AcquisitionLimit(cal, d).gameDays('2026-11-30'), 7);   // no data: count as game days
 });
 
 const scoreData = () => {
@@ -329,14 +329,14 @@ test('MatchupScore: счёт матча недели, как на ESPN', () => {
   const s = MatchupScore.of(scoreData(), cal, '2026-12-07');
   assert.deepStrictEqual([s.me.name, MatchupScore.wltText(s.me.wlt), MatchupScore.recordText(s.me)], ['Black Sea Rangers', '5-9-6', '7-3-0, 2nd']);
   assert.deepStrictEqual([s.op.name, MatchupScore.wltText(s.op.wlt), MatchupScore.recordText(s.op)], ['Gilead Billy-Bumblers', '9-5-6', '7-2-1, 1st']);
-  assert.ok(MatchupScore.won(s, 'me', 3) && !MatchupScore.won(s, 'op', 3));   // +/-: -9 лучше -13
-  assert.ok(MatchupScore.won(s, 'op', 1) && !MatchupScore.won(s, 'me', 0) && !MatchupScore.won(s, 'op', 0));  // ничья не подсвечена
+  assert.ok(MatchupScore.won(s, 'me', 3) && !MatchupScore.won(s, 'op', 3));   // +/-: -9 beats -13
+  assert.ok(MatchupScore.won(s, 'op', 1) && !MatchupScore.won(s, 'me', 0) && !MatchupScore.won(s, 'op', 0));  // a tie is not highlighted
   assert.strictEqual(MatchupScore.of(scoreData(), cal, '2026-12-14'), null);
   assert.strictEqual(MatchupScore.of(new LeagueData(), cal, '2026-12-07'), null);
 });
 
 test('MatchupScore: значения категорий в формате ESPN', () => {
-  assert.strictEqual(MatchupScore.format('ATOI', 1178.38095238), '19:38');   // доли отбрасываются
+  assert.strictEqual(MatchupScore.format('ATOI', 1178.38095238), '19:38');   // fractions are dropped
   assert.strictEqual(MatchupScore.format('ATOI', 1179.88), '19:39');
   assert.strictEqual(MatchupScore.format('GAA', 2.50173732), '2.502');
   assert.strictEqual(MatchupScore.format('GAA', 0.5), '0.500');
@@ -364,7 +364,7 @@ test('Favorites: добавить, убрать и лимит 50', () => {
   assert.ok(f.full);
   assert.strictEqual(f.toggle('Extra'), 'full');
   assert.ok(!f.has('Extra') && f.size === 50);
-  assert.strictEqual(f.toggle('P0'), 'removed');            // убрать можно и при полном списке
+  assert.strictEqual(f.toggle('P0'), 'removed');            // removing works with a full list too
   assert.strictEqual(f.toggle('Extra'), 'added');
 });
 
@@ -384,17 +384,17 @@ test('избранное в файле планов не превращаетс�
 test('ходы, которые ESPN проведёт завтра: следующая неделя по новому составу, текущая без изменений', () => {
   const roster = [
     { name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
-    { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },        // сброшен сегодня, уходит завтра
-    { name: 'Nichushkin', pos: 3, team: 1, ir: false, acq: '2026-12-21', out: '' },   // добавлен сегодня, приходит завтра
+    { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },        // dropped today, leaves tomorrow
+    { name: 'Nichushkin', pos: 3, team: 1, ir: false, acq: '2026-12-21', out: '' },   // added today, arrives tomorrow
   ];
   const names = plan => plan.players.map(p => p.name);
   const cur = WeekPlan.fresh(roster, '2026-12-14', [], '2026-12-20');
-  assert.deepStrictEqual(names(cur), ['Stay', 'Kadri']);                 // в текущей неделе Kadri играет до конца
+  assert.deepStrictEqual(names(cur), ['Stay', 'Kadri']);                 // Kadri plays the current week to the end
   assert.ok(!cur.players[1].dropped);
   const next = WeekPlan.fresh(roster, '2026-12-21', [], '2026-12-27');
   assert.deepStrictEqual(names(next), ['Stay', 'Nichushkin']);
-  assert.strictEqual(next.players[1].from, undefined);                   // со первого дня недели
-  // посреди недели: уходящий — «призрак» до завтра, пришедший — с завтра
+  assert.strictEqual(next.players[1].from, undefined);                   // from the week's first day
+  // mid-week: the leaving player is a "ghost" until tomorrow, the arriving one counts from tomorrow
   const mid = WeekPlan.fresh(roster.map(r => ({ ...r, out: r.out && '2026-12-17', acq: r.acq && '2026-12-17' })), '2026-12-14', [], '2026-12-20');
   assert.deepStrictEqual(mid.players.map(p => [p.name, !!p.dropped, p.dropFrom, p.from, !!p.locked]),
     [['Stay', false, undefined, undefined, false], ['Kadri', true, '2026-12-17', undefined, true], ['Nichushkin', false, undefined, '2026-12-17', false]]);
@@ -408,7 +408,7 @@ test('сохранённый план следующей недели подхв
   ];
   const saved = new WeekPlan([
     { name: 'Stay', pos: 2, team: 1, ir: false, added: false, dropped: false },
-    { name: 'Kadri', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-21' },   // был в плане
+    { name: 'Kadri', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-21' },   // was in the plan
     { name: 'Kempe', pos: 3, team: 1, ir: false, added: true, dropped: false, from: '2026-12-21' },
   ]);
   saved.carryFrom([], roster, '2026-12-21', '2026-12-27');
@@ -433,7 +433,7 @@ test('слияние: завтрашние ходы ESPN в отчёте', () =>
 });
 
 test('статы запланированного игрока другой команды есть после перезагрузки страницы', () => {
-  // после перезагрузки нет результатов поиска: статы приходят только с данными сервера (st)
+  // after a reload there are no search results: stats come only with the server data (st)
   const row = [32, 10, 17, 27, -4, 32, 11, 0, 0, 738, 1176, 1, 99, 34, 9, 0];
   const payload = { roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, pt: { 3114802: 'Gilead Billy-Bumblers' }, st: { 'Adrian Kempe': row } };
   const d = new LeagueData();
@@ -441,7 +441,7 @@ test('статы запланированного игрока другой ко
   assert.deepStrictEqual(d.searches, {});
   const html = PlayerStatsView.html(d.stats, 'Adrian Kempe', 3);
   assert.ok(html.includes('<table') && !html.includes('Статов нет'));
-  d.apply({ ...payload, st: {} });                                  // сервер статов не прислал — так было до исправления
+  d.apply({ ...payload, st: {} });                                  // the server sent no stats: as it was before the fix
   assert.ok(PlayerStatsView.html(d.stats, 'Adrian Kempe', 3).includes('Статов нет'));
 });
 

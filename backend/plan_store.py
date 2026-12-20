@@ -1,4 +1,4 @@
-"""Хранение планов недель в файле espn_plans.json (рядом с проектом, например в папке OneDrive)."""
+"""Keeps week plans in espn_plans.json (next to the project, for example in a OneDrive folder)."""
 import json
 import os
 
@@ -12,7 +12,7 @@ class PlanStore:
         self.path = path
 
     def read(self):
-        """(планы, время изменения файла); пустой словарь и 0, если файла нет."""
+        """(plans, file modification time); an empty dict and 0 if there is no file."""
         try:
             with open(self.path, encoding='utf-8') as f:
                 plans = json.load(f)

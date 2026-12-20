@@ -1,22 +1,22 @@
-"""Счёт матча по категориям (H2H most categories): общий W-L-T и значения каждой категории, как на ESPN."""
+"""Matchup score by category (H2H most categories): overall W-L-T and every category's values, as on ESPN."""
 from .utils import team_name
 
-# Категории лиги в порядке таблицы ESPN: G A PTS +/- PIM PPP SHP GWG SHFT ATOI HAT SOG HIT BLK DEF | W SV SO GAA SV%
+# League categories in ESPN's table order: G A PTS +/- PIM PPP SHP GWG SHFT ATOI HAT SOG HIT BLK DEF | W SV SO GAA SV%
 CATEGORY_IDS = (13, 14, 16, 15, 17, 38, 39, 22, 25, 27, 28, 29, 31, 32, 33, 1, 6, 7, 10, 11)
 RESULT = {'WIN': 1, 'LOSS': -1, 'TIE': 0}
 
 
 class MatchupScore:
-    # прошлый и текущий матч: у будущих счёта ещё нет
+    # the previous and the current matchup: future ones have no score yet
     MATCHUPS_BEFORE = 1
 
     def __init__(self, settings):
         self.s = settings
 
     def build(self, current, schedule):
-        """{'m': {матч: {'t': [мой id, id соперника], 'w': [[В, П, Н] мои, соперника],
-        'v': [значения категорий мои, соперника], 'r': [итог категории для меня 1/0/-1/None]}},
-        'rec': {id: [название, В, П, Н, место]}}. schedule — ответ ESPN matchups() (общий с Opponents)."""
+        """{'m': {matchup: {'t': [my id, opponent id], 'w': [[W, L, T] mine, opponent's],
+        'v': [category values mine, opponent's], 'r': [category result for me 1/0/-1/None]}},
+        'rec': {id: [name, W, L, T, seed]}}. schedule is ESPN's matchups() answer (shared with Opponents)."""
         if not current:
             return {}
         periods = list(range(max(1, current - self.MATCHUPS_BEFORE), current + 1))

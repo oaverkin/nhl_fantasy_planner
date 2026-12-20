@@ -1,11 +1,11 @@
-// Перенос плана на новые данные ESPN: что взяла другая команда, что изменилось в составе.
+// Carries the plan over to new ESPN data: what another team took, what changed on the roster.
 class PlanMerger {
   /**
-   * @param prevPlans { неделя: WeekPlan } до обновления
-   * @param prevRoster состав до обновления
-   * @param data LeagueData уже с новыми данными
-   * @param calendar LeagueCalendar (нужен, чтобы найти убранных игроков недели)
-   * @param today сегодня (ET): планы закончившихся недель переносятся как есть, без проверок
+   * @param prevPlans { week: WeekPlan } before the refresh
+   * @param prevRoster roster before the refresh
+   * @param data LeagueData already with the new data
+   * @param calendar LeagueCalendar (needed to find the week's dropped players)
+   * @param today today (ET): plans of finished weeks are carried as is, without checks
    * @returns { plans, report: Set<string> }
    */
   static merge(prevPlans, prevRoster, data, calendar, today) {
@@ -24,7 +24,7 @@ class PlanMerger {
         if (p.added) {
           PlanMerger._carryAdded(p, next, data, nowRoster, plannedAdds, report);
         } else if (p.carried && !next.players.some(x => x.name === p.name)) {
-          next.players.push({ ...p });   // добавлен на прошлой неделе; App.planFor сверит с ней
+          next.players.push({ ...p });   // added on an earlier week; App.planFor checks it against that week
         } else {
           PlanMerger._carryRoster(p, next, prevRoster);
         }
@@ -50,7 +50,7 @@ class PlanMerger {
         added: true, dropped: false, wv: x.wv, from: p.from, edit: p.edit,
       });
     } else if (p.ot && p.id && data.taken[p.id]) {
-      next.players.push({ ...p, ot: data.taken[p.id] });   // взят из другой команды намеренно, остаётся
+      next.players.push({ ...p, ot: data.taken[p.id] });   // taken from another team on purpose, stays
     } else if (p.id && data.taken[p.id]) {
       report.add(p.name + ': забрала команда «' + data.taken[p.id] + '», убран из плана');
     } else report.add(p.name + ': нет среди свободных агентов на ESPN, убран из плана');

@@ -1,8 +1,8 @@
-// Блок синхронизации с ESPN: кнопка, подписи и отчёт об изменениях.
+// ESPN sync block: the button, captions and the change report.
 class SyncPanel {
   constructor(app) { this.app = app; }
 
-  /** Кнопка «Обновить данные с ESPN»: загружает данные через сервер (python run.py). */
+  /** The "Обновить данные с ESPN" button: loads data through the server (python run.py). */
   onSyncButton() {
     if (this.app.live) { this.app.liveSync(false); return; }
     this.showError('сервер не отвечает. Запустите программу (python run.py) и откройте страницу по её адресу.');
@@ -16,18 +16,18 @@ class SyncPanel {
 
   showError(message) { Html.byId('synced').textContent = 'Не удалось обновить: ' + message; }
 
-  /** Подпись «Синхронизировано с ESPN …» после успешного обновления. */
+  /** The "Синхронизировано с ESPN …" caption after a successful refresh. */
   showSynced(ts) {
     const t = ts ? new Date(ts) : new Date();
     Html.byId('synced').textContent = 'Синхронизировано с ESPN ' + SyncPanel.formatTime(t);
   }
 
-  /** Подпись про время снимка, пока нет синхронизации. */
+  /** Caption about the snapshot time, until the first sync. */
   showStoredTime(ts) {
     if (ts) Html.byId('synced').textContent = 'Данные с ESPN от ' + SyncPanel.formatTime(new Date(ts));
   }
 
-  /** Подпись про файл планов; красным, если запись не удалась. */
+  /** Caption about the plans file; red if writing failed. */
   showPlansInfo(text, bad) {
     const e = Html.byId('plansInfo');
     e.textContent = text;
@@ -38,7 +38,7 @@ class SyncPanel {
     return t.toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   }
 
-  /** Отчёт об изменениях в составе и на вейверах. */
+  /** Report of changes on the roster and on waivers. */
   showReport(report, auto) {
     const box = Html.byId('syncReport');
     if (report.size || !auto) {

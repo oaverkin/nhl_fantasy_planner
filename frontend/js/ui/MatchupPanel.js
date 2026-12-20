@@ -1,5 +1,5 @@
-// Панель «Против соперника»: по каждому дню недели мои игры в слотах против игр соперника и скамейка.
-// Полная полоска: все слоты полевых и небольшой запас под скамейку
+// "Against the opponent" panel: for each week day my games in slots against the opponent's games, and the bench.
+// A full bar: all skater slots and a little room for the bench
 const VS_BAR_MAX = SLOT_LIMITS.F + SLOT_LIMITS.D + SLOT_LIMITS.U + 2;
 
 class MatchupPanel {
