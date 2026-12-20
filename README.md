@@ -94,7 +94,9 @@ nhl_fantasy_planner/
   счётчик добавлений.
 - **Запросы к ESPN.** Данные обновляются по кнопке «Обновить данные с ESPN», при открытии страницы и автоматически
   раз в 30 минут, но только пока вкладка на экране: фоновая или свёрнутая вкладка запросов не делает. Завершённые дни,
-  итог закончившегося матча и (при автообновлении) настройки лиги сервер берёт из памяти, а не запрашивает заново.
+  и (при автообновлении) настройки лиги и составы будущих соперников сервер берёт из памяти. У ESPN запрашивается
+  только нужное: сезонная статистика игроков, составы соперников (не всей лиги), матчи только недель на вкладках —
+  около 3 МБ за обновление вместо 5,4 МБ.
 - **Ходы, которые ESPN проведёт завтра.** Если добавить или сбросить игрока после начала сегодняшних игр (например,
   в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
   берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
@@ -262,7 +264,9 @@ nhl_fantasy_planner/
   waivers (skaters and goalies, with stats), NHL team schedules, per-day box scores, the acquisition counter.
 - **ESPN requests.** Data refreshes on the "Обновить данные с ESPN" button, on page load and automatically every
   30 minutes, but only while the tab is visible: a background or minimized tab makes no requests. Finished days, the
-  final score of a finished matchup and (on auto-refresh) the league settings are served from the server's memory.
+  league settings and future opponents' rosters (on auto-refresh) are served from the server's memory. Only what is
+  needed is asked from ESPN: season player stats, the opponents' rosters (not the whole league), matchups of the
+  shown weeks only — about 3 MB per refresh instead of 5.4 MB.
 - **Moves ESPN applies tomorrow.** Adds and drops made after today's games start (e.g. on Sunday for the next
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
   player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right

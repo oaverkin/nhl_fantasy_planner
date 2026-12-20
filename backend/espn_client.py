@@ -48,8 +48,15 @@ class EspnClient:
         """Команды лиги с владельцами (нужны, чтобы найти свою по SWID)."""
         return (self.get('%s?view=mTeam' % self.league) or {}).get('teams', [])
 
+    def season_stats_only(self):
+        """Player filter part: only season-total actual stats. Without it ESPN sends 7 stat sets per player
+        (last 7/15/30 days, projections, previous season), which doubles the response."""
+        return {'filterStatsForExternalIds': {'value': [self.s.season]},
+                'filterStatsForSourceIds': {'value': [0]},
+                'filterStatsForSplitTypeIds': {'value': [0]}}
+
     def free_agents(self, slot_ids, limit, statuses=('FREEAGENT', 'WAIVERS')):
-        f = {'players': {'filterStatus': {'value': list(statuses)},
+        f = {'players': {**self.season_stats_only(), 'filterStatus': {'value': list(statuses)},
                          'filterSlotIds': {'value': slot_ids},
                          'sortPercOwned': {'sortPriority': 1, 'sortAsc': False},
                          'limit': limit, 'offset': 0}}
@@ -69,26 +76,24 @@ class EspnClient:
     def transactions(self, scoring_period):
         return self.get('%s?view=mTransactions2&scoringPeriodId=%d' % (self.league, scoring_period))
 
-    def matchups(self):
-        """Расписание матчей лиги: кто с кем играет в каждом матче."""
-        return self.get('%s?view=mMatchupScore' % self.league)
-
-    def matchup_scores(self, periods):
-        """Матчи лиги в периодах periods: счёт по категориям (scoreByStat) и рекорды команд."""
+    def matchups(self, periods):
+        """League matchups in the given periods, one request for both uses: who plays whom and the
+        category score (scoreByStat), plus teams with records and standings. About 680 KB for 4 periods,
+        instead of the whole-season schedule (205 KB) plus mMatchup with rosters (750 KB)."""
         f = {'schedule': {'filterMatchupPeriodIds': {'value': list(periods)}}}
-        return self.get('%s?view=mMatchup&view=mTeam' % self.league, filt=f)
+        return self.get('%s?view=mMatchupScore&view=mScoreboard&view=mTeam' % self.league, filt=f)
 
-    def league_rosters(self):
-        """Составы всех команд лиги с текущей расстановкой и травмами."""
-        return self.get('%s?view=mRoster&view=mTeam' % self.league)
+    def team_lineup(self, team_id):
+        """One league team's current roster and lineup with injuries (~140 KB, the whole league is ~1.3 MB)."""
+        return self.get('%s?view=mRoster&view=mTeam&forTeamId=%d' % (self.league, team_id))
 
     def search_players(self, name, limit):
         """Игроки любого статуса, у которых имя или фамилия начинается с name."""
-        f = {'players': {'filterName': {'value': name},
+        f = {'players': {**self.season_stats_only(), 'filterName': {'value': name},
                          'sortPercOwned': {'sortPriority': 1, 'sortAsc': False},
                          'limit': limit, 'offset': 0}}
         return self.get('%s?view=kona_player_info' % self.league, filt=f)
 
     def players_by_ids(self, ids):
-        f = {'players': {'filterIds': {'value': list(ids)}}}   # без limit: ESPN требует к нему сортировку
+        f = {'players': {**self.season_stats_only(), 'filterIds': {'value': list(ids)}}}   # no limit: ESPN wants a sort with it
         return self.get('%s?view=kona_player_info' % self.league, filt=f)
