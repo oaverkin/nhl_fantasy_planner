@@ -18,6 +18,9 @@ class DateUtil {
   /** Индекс дня недели, понедельник = 0. */
   static weekdayIndex(iso) { return (DateUtil.parse(iso).getUTCDay() + 6) % 7; }
 
+  /** «20 декабря». */
+  static formatDay(iso) { const d = DateUtil.parse(iso); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
+
   /** «7–13 декабря» или «30 ноября – 6 декабря». */
   static formatRange(startIso, endIso) {
     const a = DateUtil.parse(startIso), b = DateUtil.parse(endIso);

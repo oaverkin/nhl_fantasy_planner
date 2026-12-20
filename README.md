@@ -92,6 +92,10 @@ nhl_fantasy_planner/
 - **Данные.** `PlannerDataBuilder` собирает ответ из нескольких запросов к ESPN: состав с датами прихода игроков,
   свободные агенты и вейверы (полевые и вратари, со статистикой), расписание команд НХЛ, боксскоры по дням,
   счётчик добавлений.
+- **Ходы, которые ESPN проведёт завтра.** Если добавить или сбросить игрока после начала сегодняшних игр (например,
+  в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
+  берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
+  включительно. Следующая неделя сразу строится по новому составу, а в отчёте об изменениях видно, кто пришёл и ушёл.
 - **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям в `espn_plans.json` (и в `localStorage`
   браузера как запасной вариант). Файл можно держать в OneDrive: планы одинаковы на всех компьютерах, изменения,
   сделанные в другом месте, подхватываются при возврате в окно. При обновлении данных `PlanMerger` переносит план
@@ -253,6 +257,10 @@ nhl_fantasy_planner/
 
 - **Data.** `PlannerDataBuilder` combines several ESPN requests: roster with acquisition dates, free agents and
   waivers (skaters and goalies, with stats), NHL team schedules, per-day box scores, the acquisition counter.
+- **Moves ESPN applies tomorrow.** Adds and drops made after today's games start (e.g. on Sunday for the next
+  matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
+  player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right
+  away, and the change report lists who came and left.
 - **Plan.** Adds, drops and IR moves are stored per week in `espn_plans.json` (and in the browser's `localStorage`
   as a fallback). The file can live in OneDrive so plans are the same on every computer; changes made elsewhere are
   picked up when the window regains focus. On refresh, `PlanMerger` carries the plan over to the new roster and

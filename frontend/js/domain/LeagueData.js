@@ -45,7 +45,8 @@ class LeagueData {
   apply(d) {
     this.schedule = new Schedule(d.teams);
     this.stats = { ...this.searchStats, ...(d.st || {}) };
-    this.roster = d.roster.map(a => ({ name: a[0], pos: +a[1], team: +a[2], ir: !!a[3], acq: a[4] || '' }));
+    // out — дата, с которой игрок уходит из состава (сброс на ESPN уже сделан, но проводится с завтрашнего дня)
+    this.roster = d.roster.map(a => ({ name: a[0], pos: +a[1], team: +a[2], ir: !!a[3], acq: a[4] || '', out: a[5] || '' }));
     const agent = LeagueData.agent;
     this.skaters = d.sk.map(agent);
     this.goalies = d.g.map(agent);

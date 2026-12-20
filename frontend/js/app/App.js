@@ -55,15 +55,16 @@ class App {
     if (this.isPastWeek(start)) return this.pastPlan(start);
     const drops = this.dropsFor(start);
     const earlier = this.weeks.filter(w => w < start && !this.isPastWeek(w)).map(w => this.plans[w]);
-    const base = (!fresh && this.plans[start]) || WeekPlan.fresh(this.data.roster, start, drops);
-    return base.withDrops(drops).carryFrom(earlier, this.data.roster, start);
+    const end = this.calendar.end(start);
+    const base = (!fresh && this.plans[start]) || WeekPlan.fresh(this.data.roster, start, drops, end);
+    return base.withDrops(drops).carryFrom(earlier, this.data.roster, start, end);
   }
 
   /** Прошедшая неделя: состав по дням с ESPN; если боксскоров нет, сохранённый план (только просмотр). */
   pastPlan(start) {
     const week = new Week(start, this.calendar);
     const plan = WeekPlan.fromLineups(week, this.data.myLineups())
-      || this.plans[start] || WeekPlan.fresh(this.data.roster, start, this.dropsFor(start));
+      || this.plans[start] || WeekPlan.fresh(this.data.roster, start, this.dropsFor(start), this.calendar.end(start));
     return plan.locked();
   }
 

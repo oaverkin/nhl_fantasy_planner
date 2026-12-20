@@ -3,13 +3,25 @@ class WeekPlan {
   constructor(players = []) { this.players = players; }
 
   /** Текущий состав с ESPN. Игроки, пришедшие в течение недели, считаются с даты прихода;
-   *  убранные на этой неделе (drops) остаются в списке «призраками» до дня сброса. */
-  static fresh(roster, weekStart, drops = []) {
-    return new WeekPlan([...roster.map(p => WeekPlan._fromRoster(p, weekStart)), ...drops.map(g => ({ ...g }))]);
+   *  убранные на этой неделе (drops) остаются в списке «призраками» до дня сброса.
+   *  weekEnd нужен для ходов, которые ESPN проведёт завтра: пришедший после конца недели в неё не попадает,
+   *  уходящий после её конца играет всю неделю. */
+  static fresh(roster, weekStart, drops = [], weekEnd = '9999-12-31') {
+    return new WeekPlan([...WeekPlan._rosterRows(roster, weekStart, weekEnd), ...drops.map(g => ({ ...g }))]);
   }
 
-  static _fromRoster(p, weekStart) {
-    return { ...p, ir0: p.ir, from: (p.acq && p.acq > weekStart) ? p.acq : undefined, added: false, dropped: false };
+  static _rosterRows(roster, weekStart, weekEnd) {
+    return roster.map(p => WeekPlan._fromRoster(p, weekStart, weekEnd)).filter(Boolean);
+  }
+
+  /** Строка плана из строки состава или null, если на этой неделе игрока в составе нет. */
+  static _fromRoster(p, weekStart, weekEnd = '9999-12-31') {
+    if (p.acq && p.acq > weekEnd) return null;
+    if (p.out && p.out <= weekStart) return null;
+    const row = { ...p, ir0: p.ir, from: (p.acq && p.acq > weekStart) ? p.acq : undefined, added: false, dropped: false };
+    delete row.out;
+    if (p.out && p.out <= weekEnd) { row.dropped = true; row.dropFrom = p.out; row.locked = true; }   // уже сделано на ESPN
+    return row;
   }
 
   /** Прошедшая неделя как она была на ESPN: состав по дням из боксскоров (lineups: { дата: строки
@@ -51,19 +63,18 @@ class WeekPlan {
    *  убранные там игроки здесь уже не показываются, добавленные там числятся в составе с начала недели.
    *  Перенесённые добавления помечены carried: если на прошлой неделе действие отменили,
    *  при следующем вызове всё вернётся к составу ESPN. */
-  carryFrom(earlier, roster, weekStart) {
+  carryFrom(earlier, roster, weekStart, weekEnd = '9999-12-31') {
     const dropped = new Set(), added = new Map();
     earlier.forEach(w => (w && w.players || []).forEach(p => {
       if (p.locked) return;   // уже случилось на ESPN, состав это учитывает
       if (p.dropped) { dropped.add(p.name); added.delete(p.name); }
       else if (p.added) { added.set(p.name, p); dropped.delete(p.name); }
     }));
+    const gone = new Set(roster.filter(r => r.out && r.out <= weekStart).map(r => r.name));   // ушёл на ESPN до недели
     this.players = this.players.filter(p =>
-      p.added || p.locked || (!dropped.has(p.name) && !(p.carried && !added.has(p.name))));
-    roster.forEach(r => {
-      if (!dropped.has(r.name) && !this.players.some(p => p.name === r.name)) {
-        this.players.push(WeekPlan._fromRoster(r, weekStart));
-      }
+      p.added || p.locked || (!gone.has(p.name) && !dropped.has(p.name) && !(p.carried && !added.has(p.name))));
+    WeekPlan._rosterRows(roster, weekStart, weekEnd).forEach(r => {
+      if (!dropped.has(r.name) && !this.players.some(p => p.name === r.name)) this.players.push(r);
     });
     added.forEach((p, name) => {
       if (this.players.some(q => q.name === name)) return;

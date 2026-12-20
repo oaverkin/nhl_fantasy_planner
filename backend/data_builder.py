@@ -38,6 +38,9 @@ class PlannerDataBuilder:
         schedule = self.client.pro_schedule()
         periods = ScoringPeriods(schedule)
         roster_resp = self.client.team_roster(periods.period_of(today))
+        # состав на завтрашний игровой день: добавления и сбросы, сделанные после начала сегодняшних игр
+        # (например, в воскресенье на следующий матч), ESPN проводит только с него
+        next_resp = self._safely(lambda: self.client.team_roster(periods.period_of(today) + 1), None)
         latest = (roster_resp.get('status') or {}).get('latestScoringPeriod')
         history = WeekHistory(self.s, self.client, self.packer, periods, self._past_cache(periods, hs, latest))
         data = {
@@ -47,7 +50,7 @@ class PlannerDataBuilder:
             'tid': self.s.team_id,
             'tn': self._team_name(roster_resp),
             'acq': self._acquisitions(roster_resp),
-            'roster': self._roster(roster_resp, stats),
+            'roster': self._roster(roster_resp, stats, next_resp, today + timedelta(days=1)),
             'sk': self._free_agents(self.SKATER_SLOTS, self.SKATERS_LIMIT, stats),
             'g': self._free_agents(self.GOALIE_SLOTS, self.GOALIES_LIMIT, stats),
             'teams': self._schedule(schedule, hs, end),
@@ -109,15 +112,39 @@ class PlannerDataBuilder:
             return {}                  # -1 или нет значения: лимита на матч нет или он неизвестен
         return {'rate': rate, 'pp': 1 if a.get('matchupLimitPerScoringPeriod') else 0}
 
-    def _roster(self, resp, stats):
-        out = []
+    def _roster(self, resp, stats, next_resp=None, tomorrow=None):
+        """[имя, позиция, команда НХЛ, IR 1/0, дата прихода, дата ухода]. Состав на сегодня плюс изменения,
+        которые ESPN проведёт завтра: пришедший завтра получает дату прихода tomorrow, уходящий — дату ухода."""
+        out, today_ids = [], set()
         for e in self._my_team(resp)['roster']['entries']:
-            p = e['playerPoolEntry']['player']
-            self._put_stats(stats, p)
-            acquired = et_date(e['acquisitionDate']).isoformat() if e.get('acquisitionDate') else ''
-            out.append([p['fullName'], p['defaultPositionId'], p['proTeamId'],
-                        1 if e.get('lineupSlotId') == IR_SLOT_ID else 0, acquired])
+            today_ids.add(e.get('playerId'))
+            out.append(self._roster_row(e, stats))
+        entries = self._next_entries(next_resp)
+        if entries is None:
+            return out
+        next_ids = {e.get('playerId') for e in entries}
+        day = tomorrow.isoformat()
+        for row, e in zip(out, self._my_team(resp)['roster']['entries']):
+            if e.get('playerId') not in next_ids:
+                row.append(day)
+        for e in entries:
+            if e.get('playerId') not in today_ids:
+                row = self._roster_row(e, stats)
+                row[4] = day
+                out.append(row)
         return out
+
+    def _next_entries(self, next_resp):
+        """Строки состава на завтра или None, если ответа нет (последний день сезона, ошибка)."""
+        team = next((t for t in (next_resp or {}).get('teams', []) if t.get('id') == self.s.team_id), None)
+        entries = ((team or {}).get('roster') or {}).get('entries')
+        return entries if entries else None
+
+    def _roster_row(self, e, stats):
+        p = e['playerPoolEntry']['player']
+        self._put_stats(stats, p)
+        acquired = et_date(e['acquisitionDate']).isoformat() if e.get('acquisitionDate') else ''
+        return [p['fullName'], p['defaultPositionId'], p['proTeamId'], 1 if e.get('lineupSlotId') == IR_SLOT_ID else 0, acquired]
 
     # Сколько свободных агентов брать по проценту владения. При 90 полевых отсекались
     # игроки с владением ниже ~5 % (например, Will Borgen с 4 %); 300 доходит примерно до 0,3 %.

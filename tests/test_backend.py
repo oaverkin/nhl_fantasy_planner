@@ -29,7 +29,7 @@ NOW_MS = int(time.time() * 1000)
 
 class FakeClient:
     def team_roster(self, scoring_period=None):
-        self.roster_period = scoring_period
+        self.roster_periods = getattr(self, 'roster_periods', []) + [scoring_period]
         return {'status': {'currentMatchupPeriod': 10, 'latestScoringPeriod': 64}, 'teams': [
             {'id': 7, 'roster': {'entries': []}},
             {'id': 8, 'transactionCounter': {'matchupAcquisitionTotals': {'10': 4}}, 'roster': {'entries': [
@@ -186,7 +186,36 @@ class BuilderTest(unittest.TestCase):
         # ESPN ещё на периоде 63, а по ET уже 64: состав просим на сегодня, иначе пропадут добавленные с сегодняшнего дня
         client = FakeClient()
         PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())).build()
-        self.assertEqual(client.roster_period, 64)
+        self.assertEqual(client.roster_periods, [64, 65])     # и на завтра: ходы, которые ESPN проведёт с него
+
+    def test_moves_effective_tomorrow(self):
+        class Client(FakeClient):
+            def team_roster(self, scoring_period=None):
+                resp = super().team_roster(scoring_period)
+                if scoring_period == 65:     # завтра: 'A B' сброшен, вместо него 'New Guy'
+                    me = resp['teams'][1]['roster']['entries']
+                    me[0] = {'lineupSlotId': 3, 'playerId': 5, 'playerPoolEntry': {'player': {
+                        'fullName': 'New Guy', 'defaultPositionId': 2, 'proTeamId': 4,
+                        'stats': [{'id': '002027', 'stats': {'30': 5}}]}}}
+                return resp
+
+        d = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard())).build()
+        tomorrow = (datetime.now(tz=ET).date() + timedelta(days=1)).isoformat()
+        self.assertEqual(d['roster'][0][0], 'A B')
+        self.assertEqual(d['roster'][0][5], tomorrow)                # уходит с завтрашнего дня
+        self.assertEqual(len(d['roster'][1]), 5)                     # 'C D' остаётся, даты ухода нет
+        self.assertEqual(d['roster'][2], ['New Guy', 2, 4, 0, tomorrow])
+        self.assertIn('New Guy', d['st'])
+
+    def test_no_roster_for_tomorrow(self):
+        class Client(FakeClient):
+            def team_roster(self, scoring_period=None):
+                if scoring_period == 65:
+                    raise EspnError('нет периода')
+                return super().team_roster(scoring_period)
+
+        d = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard())).build()
+        self.assertEqual([len(r) for r in d['roster']], [5, 5])
 
     def test_history_from_previous_week(self):
         class Client(FakeClient):
