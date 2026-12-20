@@ -21,6 +21,7 @@ class LeagueData {
     this.timestamp = null;
     this.teamName = 'Ваша команда';   // replaced by the ESPN name after a sync
     this.teamId = null;
+    this.ids = {};          // { player name: ESPN id } for the player card: every player the page shows
   }
 
   /** The built-in snapshot (data/snapshot.js) until the first sync. */
@@ -66,7 +67,23 @@ class LeagueData {
     this.timestamp = d.ts || null;
     if (d.tn) this.teamName = d.tn;
     if (d.tid) this.teamId = d.tid;
+    this.ids = LeagueData.idsOf(d);
+    Object.values(this.searches).flat().forEach(p => { if (p.id) this.ids[p.name] = p.id; });
   }
+
+  /** { name: id } from the server answer: the id ends the rows of the roster (7th), free agents (7th),
+   *  dropped players (5th) and opponents' lineups (6th). Older answers without ids give an empty map. */
+  static idsOf(d) {
+    const ids = {}, put = (rows, k) => (rows || []).forEach(a => { if (a && a[k]) ids[a[0]] = a[k]; });
+    put(d.roster, 6); put(d.sk, 6); put(d.g, 6); put(d.pa, 6); put(d.dr, 4);
+    const op = d.op || {};
+    Object.values(op.t || {}).forEach(t => put(t.r, 5));
+    Object.values(op.p || {}).forEach(day => Object.values(day).forEach(rows => put(rows, 5)));
+    return ids;
+  }
+
+  /** The player's ESPN id for the card, or undefined (snapshot data, an old answer). */
+  idOf(name) { return this.ids[name]; }
 
   /** A free agent row from the server; the eighth element (for search results) is the owner team. */
   static agent(a) {
@@ -78,6 +95,7 @@ class LeagueData {
   /** Stores the /api/search answer for a search text (lower case). */
   addSearch(query, d) {
     this.searches[query] = (d.p || []).map(LeagueData.agent);
+    this.searches[query].forEach(p => { if (p.id) this.ids[p.name] = p.id; });
     Object.assign(this.searchStats, d.st || {});
     Object.assign(this.stats, d.st || {});
   }

@@ -104,6 +104,13 @@
 </main>
 </div>
 
+<div class="pc-back" id="playerCard" hidden>
+  <div class="pc card" role="dialog" aria-modal="true" aria-labelledby="pcName">
+    <button type="button" class="pc-close" id="pcClose" data-a="cardclose" aria-label="Закрыть">×</button>
+    <div id="pcBody"></div>
+  </div>
+</div>
+
 <script src="js/config/constants.js"></script>
 <script src="js/config/matchups.js"></script>
 <script src="js/utils/DateUtil.js"></script>
@@ -137,6 +144,7 @@
 <script src="js/ui/TodayCard.js"></script>
 <script src="js/ui/RosterTable.js"></script>
 <script src="js/ui/FreeAgentList.js"></script>
+<script src="js/ui/PlayerCard.js"></script>
 <script src="js/ui/SyncPanel.js"></script>
 <script src="js/ui/SectionNav.js"></script>
 <script src="js/app/App.js"></script>

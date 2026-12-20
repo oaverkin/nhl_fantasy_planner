@@ -83,3 +83,36 @@ table.sct td.tn small{display:block;font-weight:400;font-size:11.5px;color:var(-
 table.sct .wl{border-right:1px solid var(--line);padding-right:14px;white-space:nowrap}
 table.sct td.wl{font-size:17px;font-weight:700;color:var(--ink)}
 table.sct td.win{background:var(--good-s);color:var(--good);font-weight:700}
+/* Player name that opens the player card: looks like the name, underlined on hover */
+button.plink{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;line-height:inherit}
+button.plink:hover{background:none;color:var(--acc);text-decoration:underline}
+button.plink:active{transform:none}
+/* Player card: a pop-up over the page, like the one on the ESPN site */
+.pc-back{position:fixed;inset:0;background:rgba(31,29,26,.35);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
+.pc-back[hidden]{display:none}
+.pc{position:relative;width:min(1000px,100%);padding:20px 22px 16px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.pc-close{position:absolute;top:10px;right:12px;border:0;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--mut)}
+.pc-close:hover{background:var(--line2);color:var(--ink)}
+.pc-head{display:flex;gap:18px;align-items:flex-start;padding-bottom:14px;border-bottom:1px dashed var(--line);margin-bottom:6px}
+.pc-photo{width:120px;height:88px;object-fit:cover;object-position:top;border-radius:10px;background:var(--side)}
+.pc-who{flex:1;min-width:0}
+.pc-name{font-size:20px;font-weight:400;margin:0 0 8px;padding-right:28px}
+.pc-name b{font-weight:700}
+.pc-name .num{color:var(--past-ink);margin-right:8px;font-weight:300}
+.pc-who dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}
+.pc-who dt{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.06em;align-self:center}
+.pc-who dd{margin:0}
+.pc .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.pc .dot.g{background:var(--good)} .pc .dot.a{background:var(--amb)} .pc .dot.r{background:var(--bad)}
+.pc-nums{display:flex;flex-direction:column;gap:10px;padding:0 28px 0 18px;border-left:1px solid var(--line);min-width:150px}
+.pc-nums h3{margin:0 0 2px}
+.pc-nums b{font-size:22px}
+.pc-nums small{color:var(--mut)}
+.pc-sec{margin:14px 0 6px}
+table.pc-t{border-collapse:collapse;font-size:12.5px;width:100%;font-variant-numeric:tabular-nums}
+table.pc-t th,table.pc-t td{padding:5px 7px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}
+table.pc-t th{color:var(--mut);font-weight:500;font-size:11px;border-bottom:1px solid var(--line)}
+table.pc-t .l{text-align:left}
+table.pc-t tr:nth-child(even) td{background:var(--zebra)}
+table.pc-t tr.td td{font-weight:650}
+.pc-more{display:block;margin:10px auto 0;font-size:13px}

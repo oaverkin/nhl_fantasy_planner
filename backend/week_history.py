@@ -73,7 +73,7 @@ class WeekHistory:
         return {}
 
     def drops(self, latest, start, today, on_roster, stats):
-        """Players dropped since start who are not on the roster: [name, position, team, drop date ET]."""
+        """Players dropped since start who are not on the roster: [name, position, team, drop date ET, player id]."""
         dropped = {}
         for sp, _ in self.periods.week_periods(latest, start, today):
             for t in self._get('tr', sp, latest, self.client.transactions).get('transactions', []):
@@ -94,5 +94,5 @@ class WeekHistory:
             packed = self.packer.pack(q)
             if packed is not None:
                 stats[q['fullName']] = packed
-            out.append([q['fullName'], q['defaultPositionId'], q['proTeamId'], dropped[p['id']]])
+            out.append([q['fullName'], q['defaultPositionId'], q['proTeamId'], dropped[p['id']], p['id']])
         return out

@@ -137,7 +137,7 @@ class FreeAgentList {
   }
 
   missingHtml(name, nStats) {
-    return `<tr class="gone"><td class="pl">${this.starHtml(name)}<span class="pn">${Html.text(name)}</span><span class="meta">сейчас нет среди свободных агентов</span></td>` +
+    return `<tr class="gone"><td class="pl">${this.starHtml(name)}<span class="pn">${PlayerCard.link(this.app.data, name)}</span><span class="meta">сейчас нет среди свободных агентов</span></td>` +
       `<td colspan="${nStats + 5}"></td></tr>`;
   }
 
@@ -176,7 +176,7 @@ class FreeAgentList {
     const st = a.data.stats[p.name], idx = FreeAgentList.statIndex(f.sort);
     const cells = labels.map((l, i) => `<td class="st${i ? '' : ' s0'}${i === idx ? ' on' : ''}" data-c="${i}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
     // one line, as in the roster: star, name, «NYR F», tags; then the week's game days in their own column
-    return `<tr><td class="pl">${this.starHtml(p.name)}<span class="pn">${p.name}${RosterTable.metaHtml(p, a.data)}</span>${tags}</td><td class="dw">${dots}</td>` +
+    return `<tr><td class="pl">${this.starHtml(p.name)}<span class="pn">${PlayerCard.link(a.data, p.name)}${RosterTable.metaHtml(p, a.data)}</span>${tags}</td><td class="dw">${dots}</td>` +
       cells + `<td class="gm${f.sort === 'games' ? ' on' : ''}">${games}</td><td class="ow${f.sort === 'own' ? ' on' : ''}">${p.own}</td>` +
       `<td class="dl"><span class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</span></td>` +
       `<td class="ad"><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button></td></tr>`;

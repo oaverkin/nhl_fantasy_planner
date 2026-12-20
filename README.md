@@ -54,8 +54,9 @@ nhl_fantasy_planner/
 │   ├── plan_store.py            PlanStore: чтение и запись планов в espn_plans.json
 │   ├── my_team.py               MyTeam: свой состав, название, использованные добавления; правило лимита
 │   ├── players.py               PlayerLists: свободные агенты и вейверы, запланированные игроки, поиск по имени
+│   ├── player_card.py           PlayerCard: карточка игрока как на ESPN (сезон, 7 дней, журнал игр)
 │   ├── data_builder.py          PlannerDataBuilder: собирает части в ответ /api/data, кэши, одна сборка за раз
-│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/search, /api/plans
+│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/search, /api/player, /api/plans
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
@@ -81,7 +82,7 @@ nhl_fantasy_planner/
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerStatsView, SyncPanel
+│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -119,6 +120,11 @@ nhl_fantasy_planner/
 
 ## Что добавлено в последних версиях
 
+- **Карточка игрока, как на ESPN.** Нажмите на имя игрока (в составе, у свободных агентов, в панели дня, на скамейке в
+  «Против соперника»), и откроется окно: команда, позиция, владелец, статус, место по позиции, % в составах; статистика
+  за сезон и последние 7 дней по всем 16 категориям лиги (у вратарей 8); журнал игр — 5 последних, «Показать ещё» — 15,
+  сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
+  запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
@@ -238,8 +244,9 @@ nhl_fantasy_planner/
 │   ├── plan_store.py            PlanStore: reads and writes plans in espn_plans.json
 │   ├── my_team.py               MyTeam: my roster, team name, acquisitions used; the limit rule
 │   ├── players.py               PlayerLists: free agents and waivers, planned players, name search
+│   ├── player_card.py           PlayerCard: a player's card as on ESPN (season, last 7 days, game log)
 │   ├── data_builder.py          PlannerDataBuilder: puts the parts into the /api/data answer, caches, one build at a time
-│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/search, /api/plans
+│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/search, /api/player, /api/plans
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
@@ -265,7 +272,7 @@ nhl_fantasy_planner/
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerStatsView, SyncPanel
+│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -301,6 +308,11 @@ nhl_fantasy_planner/
 
 ## Recent features
 
+- **Player card, as on ESPN.** Click a player's name (on the roster, among free agents, in the day panel, on the bench in
+  "Vs opponent") to open a pop-up: team, position, manager, status, position rank, % rostered; season and last 7 days
+  stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
+  and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
+  (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score"
   and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`). Above the roster: the matchup score, a "Today" card (today's games in slots,

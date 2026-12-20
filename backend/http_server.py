@@ -1,5 +1,5 @@
 """Local HTTP server: serves frontend/, ESPN data at /api/data, player search at /api/search
-and plans at /api/plans."""
+the player card at /api/player and plans at /api/plans."""
 import json
 import mimetypes
 import os
@@ -54,6 +54,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
             return self._api_data()
         if path == '/api/search':
             return self._api_search()
+        if path == '/api/player':
+            return self._api_player()
         if path == '/api/plans':
             plans, mtime = self.plans.read()
             return self._json(200, {'plans': plans, 'mt': mtime, 'file': self.plans.path})
@@ -101,6 +103,17 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._json(502, {'error': str(e)})
         except Exception as e:
             self._json(500, {'error': 'Ошибка поиска: %s' % e})
+
+    def _api_player(self):
+        pid = parse_qs(self.path.partition('?')[2]).get('id', [''])[0]
+        if not pid.isdigit() or len(pid) > 12:
+            return self._json(400, {'error': 'Нужен id игрока'})
+        try:
+            self._json(200, self.builder.player_card(int(pid)))
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка карточки игрока: %s' % e})
 
     def _static(self, path):
         rel = 'index.html' if path in ('/', '') else path.lstrip('/')

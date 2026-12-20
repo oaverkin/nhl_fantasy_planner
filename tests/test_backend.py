@@ -19,6 +19,7 @@ from backend.game_results import GameResults  # noqa: E402
 from backend.http_server import make_server  # noqa: E402
 from backend.matchup_score import MatchupScore  # noqa: E402
 from backend.opponents import Opponents  # noqa: E402
+from backend.player_card import PlayerCard  # noqa: E402
 from backend.plan_store import PlanStore  # noqa: E402
 from backend.scoring_periods import ScoringPeriods  # noqa: E402
 from backend.settings import ET  # noqa: E402
@@ -101,11 +102,11 @@ class FakeClient:
 
     def team_lineup(self, team_id):
         self.lineups_asked = getattr(self, 'lineups_asked', []) + [team_id]
-        player = lambda name, pos, slot, inj: {'lineupSlotId': slot, 'playerPoolEntry': {'player': {
+        player = lambda name, pos, slot, inj, pid: {'lineupSlotId': slot, 'playerId': pid, 'playerPoolEntry': {'player': {
             'fullName': name, 'defaultPositionId': pos, 'proTeamId': 9, 'injuryStatus': inj}}}
         teams = {
-            7: {'id': 7, 'name': 'Eagles', 'roster': {'entries': [player('Op One', 2, 3, 'ACTIVE'), player('Op Hurt', 4, 7, 'OUT')]}},
-            3: {'id': 3, 'location': 'Gilead', 'nickname': 'Bumblers', 'roster': {'entries': [player('Op G', 5, 5, 'SUSPENSION')]}},
+            7: {'id': 7, 'name': 'Eagles', 'roster': {'entries': [player('Op One', 2, 3, 'ACTIVE', 71), player('Op Hurt', 4, 7, 'OUT', 72)]}},
+            3: {'id': 3, 'location': 'Gilead', 'nickname': 'Bumblers', 'roster': {'entries': [player('Op G', 5, 5, 'SUSPENSION', 73)]}},
             5: {'id': 5, 'name': 'Old', 'roster': {'entries': []}}}
         return {'teams': [teams[team_id]] if team_id in teams else []}
 
@@ -122,6 +123,46 @@ class FakeClient:
 
     def players_by_ids(self, ids):
         return {'players': [{'id': 99, 'player': {'fullName': 'Dropped Guy', 'defaultPositionId': 3, 'proTeamId': 29}}]}
+
+
+class CardClient(FakeClient):
+    """A player card answer shaped like ESPN's kona_playercard (checked on Jason Robertson, Dec 20, 2026)."""
+    cards = 0
+
+    def player_card(self, player_id, scoring_period=None):
+        CardClient.cards += 1
+        self.card_period = scoring_period
+        if player_id != 4233875:
+            return {'players': []}
+        game = lambda gid, season, team, stats: {'id': '05' + gid, 'externalId': gid, 'seasonId': season, 'proTeamId': team,
+                                                 'statSourceId': 0, 'statSplitTypeId': 5, 'stats': stats}
+        return {'players': [{'id': 4233875, 'status': 'ONTEAM', 'onTeamId': 3, 'ratings': {'0': {'positionalRanking': 5}},
+                             'player': {'id': 4233875, 'fullName': 'Jason Robertson', 'jersey': '21', 'defaultPositionId': 2,
+                                        'proTeamId': 9, 'injuryStatus': 'ACTIVE',
+                                        'ownership': {'percentOwned': 99.57, 'percentChange': 0.04}, 'stats': [
+            {'id': '002027', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 0,
+             'stats': {'30': 34, '13': 18, '14': 25, '16': 43, '15': 14, '27': 1183.64705882}},
+            {'id': '012027', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 1,
+             'stats': {'30': 3, '13': 1, '14': 2, '27': 1177.33333333}},
+            {'id': '102027', 'seasonId': 2027, 'statSourceId': 1, 'statSplitTypeId': 0, 'stats': {'30': 84, '13': 42}},
+            game('1', 2027, 9, {'30': 1, '14': 1, '15': -3, '29': 5, '26': 1318, '27': 1318}),
+            game('3', 2027, 6, {'30': 1, '13': 2, '26': 1200}),        # with his old team before a trade
+            game('9', 2026, 9, {'30': 1, '13': 3, '26': 1000})]}}]}   # the previous season: not in the log
+
+
+DAY = 86400000
+
+
+def card_schedule(today_ms):
+    """DAL (9) games: 3 days ago at 6 (he played for 6 then), 2 days ago, yesterday (did not play), today, two ahead."""
+    g = lambda gid, days, home, away: {'id': int(gid), 'date': today_ms + days * DAY, 'homeProTeamId': home, 'awayProTeamId': away}
+    return {'settings': {'proTeams': [
+        {'id': 9, 'abbrev': 'DAL', 'proGamesByScoringPeriod': {
+            '1': [g('1', -2, 52, 9)], '2': [g('2', -1, 9, 4)], '3': [g('4', 0, 9, 6)],
+            '4': [g('5', 1, 52, 9)], '5': [g('8', 2, 9, 52)]}},
+        {'id': 6, 'abbrev': 'BUF', 'proGamesByScoringPeriod': {'0': [g('3', -3, 6, 4)], '3': [g('4', 0, 9, 6)]}},
+        {'id': 52, 'abbrev': 'WPG', 'proGamesByScoringPeriod': {}},
+        {'id': 4, 'abbrev': 'EDM', 'proGamesByScoringPeriod': {}}]}}
 
 
 class FakeBoard:
@@ -178,7 +219,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(d['tid'], 8)
         self.assertIn('tn', d)
         today = datetime.now(tz=ET).date().isoformat()
-        self.assertEqual(d['dr'], [['Dropped Guy', 3, 29, today]])   # player 1 is on the roster, not taken
+        self.assertEqual(d['dr'], [['Dropped Guy', 3, 29, today, 99]])   # player 1 is on the roster, not taken
         row = d['ds'][today]['A B']
         self.assertEqual((row[:4], row[9], row[10], row[16]), ([0, 1, 2, 3], 20, 1100, 3))   # ATOI from the total time, slot 3
         self.assertNotIn('C D', d['ds'][today])               # no day stats: did not play
@@ -219,8 +260,9 @@ class BuilderTest(unittest.TestCase):
         tomorrow = (datetime.now(tz=ET).date() + timedelta(days=1)).isoformat()
         self.assertEqual(d['roster'][0][0], 'A B')
         self.assertEqual(d['roster'][0][5], tomorrow)                # leaves from tomorrow
-        self.assertEqual(len(d['roster'][1]), 5)                     # 'C D' stays, no leave date
-        self.assertEqual(d['roster'][2], ['New Guy', 2, 4, 0, tomorrow])
+        self.assertEqual(d['roster'][0][6], 1)                       # the player id ends the row
+        self.assertEqual(d['roster'][1][5], '')                      # 'C D' stays, no leave date
+        self.assertEqual(d['roster'][2], ['New Guy', 2, 4, 0, tomorrow, '', 5])
         self.assertIn('New Guy', d['st'])
 
     def test_no_roster_for_tomorrow(self):
@@ -231,7 +273,7 @@ class BuilderTest(unittest.TestCase):
                 return super().team_roster(scoring_period)
 
         d = PlannerDataBuilder(Settings(), Client(), GameResults(FakeBoard())).build()
-        self.assertEqual([len(r) for r in d['roster']], [5, 5])
+        self.assertEqual([r[5] for r in d['roster']], ['', ''])       # nobody leaves
 
     def test_history_from_previous_week(self):
         class Client(FakeClient):
@@ -432,6 +474,86 @@ class BuildConcurrencyTest(unittest.TestCase):
         self.assertEqual(d['sc'], {})                               # the page works without this part
 
 
+class PlayerCardTest(unittest.TestCase):
+    def _card(self, client=None):
+        today = datetime.now(tz=ET).date()
+        noon = int(datetime(today.year, today.month, today.day, 12, tzinfo=ET).timestamp() * 1000)
+        sched = card_schedule(noon)
+        return PlayerCard(Settings(), client or CardClient(), StatsPacker(2027), lambda t: {3: 'Wolves'}.get(t)).build(
+            4233875, sched, ScoringPeriods(sched), today), today
+
+    def test_header_and_totals(self):
+        c, _ = self._card()
+        self.assertEqual((c['name'], c['num'], c['pos'], c['team'], c['inj']), ('Jason Robertson', '21', 2, 9, ''))
+        self.assertEqual((c['own'], c['ownCh'], c['rank'], c['st'], c['owner']), (99.6, 0.0, 5, 'T', 'Wolves'))
+        # the same columns as the page: GP G A PTS +/- ...; ATOI 19:43 and 19:37 as on ESPN (fractions dropped)
+        self.assertEqual(c['season'][:5] + [c['season'][10]], [34, 18, 25, 43, 14, 1183])
+        self.assertEqual(c['l7'][:3] + [c['l7'][10]], [3, 1, 2, 1177])
+
+    def test_game_log(self):
+        c, today = self._card()
+        day = lambda n: (today + timedelta(days=n)).isoformat()
+        # newest first: the team plays today, so nothing after today; the previous season left out
+        self.assertEqual([r[:3] for r in c['log']], [
+            [day(0), 'BUF', 1], [day(-1), 'EDM', 1], [day(-2), 'WPG', 0], [day(-3), 'EDM', 1]])
+        self.assertEqual([r[3] is None for r in c['log']], [True, True, False, False])   # dashes where he did not play
+        played = c['log'][2][3]
+        self.assertEqual((played[2], played[4], played[10], played[12]), (1, -3, 1318, 5))     # A, +/-, TOI 21:58, SOG
+        self.assertEqual(c['log'][3][3][1], 2)                   # the game with his old team BUF, against EDM at home
+
+    def test_no_game_today_shows_tomorrow(self):
+        today = datetime.now(tz=ET).date()
+        noon = int(datetime(today.year, today.month, today.day, 12, tzinfo=ET).timestamp() * 1000)
+        sched = card_schedule(noon)
+        for t in sched['settings']['proTeams'][:2]:
+            del t['proGamesByScoringPeriod']['3']                               # DAL (and BUF) have no game today
+        card = PlayerCard(Settings(), CardClient(), StatsPacker(2027), lambda t: '').build(4233875, sched, ScoringPeriods(sched), today)
+        day = lambda n: (today + timedelta(days=n)).isoformat()
+        self.assertEqual([r[0] for r in card['log'][:2]], [day(1), day(-1)])        # tomorrow, not the game in two days
+
+    def test_log_is_cut_like_espn(self):
+        today = datetime.now(tz=ET).date()
+        noon = int(datetime(today.year, today.month, today.day, 12, tzinfo=ET).timestamp() * 1000)
+        games = {str(i): [{'id': 100 + i, 'date': noon - i * DAY, 'homeProTeamId': 9, 'awayProTeamId': 4}] for i in range(30)}
+        sched = {'settings': {'proTeams': [{'id': 9, 'abbrev': 'DAL', 'proGamesByScoringPeriod': games},
+                                           {'id': 4, 'abbrev': 'EDM', 'proGamesByScoringPeriod': {}}]}}
+        c = PlayerCard(Settings(), CardClient(), StatsPacker(2027), lambda t: '').build(4233875, sched, ScoringPeriods(sched), today)
+        self.assertEqual(len(c['log']), PlayerCard.LOG_ROWS)
+
+    def test_goalie(self):
+        class Goalie(CardClient):
+            def player_card(self, player_id, scoring_period=None):
+                return {'players': [{'id': player_id, 'status': 'FREEAGENT', 'player': {
+                    'id': player_id, 'fullName': 'Brandon Bussi', 'defaultPositionId': 5, 'proTeamId': 9,
+                    'injuryStatus': 'DAY_TO_DAY', 'stats': [
+                        {'id': '002027', 'stats': {'0': 14, '1': 9, '4': 31, '6': 310, '7': 1, '8': 47640, '10': 2.34, '11': 0.909}},
+                        {'id': '05' + '1', 'externalId': '1', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 5,
+                         'stats': {'0': 1, '1': 0, '4': 1, '6': 27, '8': 3480, '10': 1.03, '11': 0.964}}]}}]}
+
+        c, _ = self._card(Goalie())
+        self.assertEqual((c['inj'], c['st'], c['owner'], c['rank'], c['l7']), ('DTD', 'F', '', None, None))
+        self.assertEqual(c['season'], [14, 9, 31, 310, 1, 794, 2.34, 0.909])   # GS W GA SV SO MIN GAA SV%
+        self.assertEqual(c['log'][2][3][:4], [1, 0, 1, 27])
+
+    def test_unknown_player(self):
+        today = datetime.now(tz=ET).date()
+        sched = card_schedule(NOW_MS)
+        with self.assertRaises(EspnError):
+            PlayerCard(Settings(), CardClient(), StatsPacker(2027), lambda t: '').build(1, sched, ScoringPeriods(sched), today)
+
+    def test_builder_keeps_cards_for_a_while(self):
+        c = CardClient()
+        b = PlannerDataBuilder(Settings(), c, GameResults(FakeBoard()))
+        CardClient.cards = 0
+        self.assertEqual(b.player_card(4233875)['name'], 'Jason Robertson')
+        self.assertEqual(c.card_period, 64)                    # asked for today's scoring period, like the ESPN site
+        b.player_card(4233875)
+        self.assertEqual(CardClient.cards, 1)                  # the second opening comes from memory
+        b._cards[4233875] = (time.monotonic() - b.CARD_SECONDS, b._cards[4233875][1])
+        b.player_card(4233875)
+        self.assertEqual(CardClient.cards, 2)                  # stale: asked again
+
+
 class TeamNameTest(unittest.TestCase):
     def test_team_name(self):
         from backend.utils import team_name
@@ -469,7 +591,7 @@ class OpponentsTest(unittest.TestCase):
         op = Opponents(Settings(), client).build(10, lambda ids: asked.append(ids) or {'2026-12-01': {}},
                                                  client.matchups(Opponents.periods(10)))
         self.assertEqual(op['m'], {'9': 5, '10': 7, '11': 3})  # the 13th is past the tabs
-        self.assertEqual(op['t']['7'], {'n': 'Eagles', 'r': [['Op One', 2, 9, 3, ''], ['Op Hurt', 4, 9, 7, 'OUT']]})
+        self.assertEqual(op['t']['7'], {'n': 'Eagles', 'r': [['Op One', 2, 9, 3, '', 71], ['Op Hurt', 4, 9, 7, 'OUT', 72]]})
         self.assertEqual(op['t']['3']['n'], 'Gilead Bumblers')
         self.assertEqual(op['t']['3']['r'][0][4], 'SUSP')
         self.assertEqual(op['t']['5']['n'], 'Old')              # the previous matchup's opponent: for the past week tab
@@ -503,7 +625,7 @@ class OpponentsTest(unittest.TestCase):
             def box_score(self, sp):
                 Client.calls += 1
                 entry = lambda name, pos, slot, stats: {'lineupSlotId': slot, 'playerPoolEntry': {'player': {
-                    'fullName': name, 'defaultPositionId': pos, 'proTeamId': 9,
+                    'id': len(name), 'fullName': name, 'defaultPositionId': pos, 'proTeamId': 9,
                     'stats': [{'statSplitTypeId': 5, 'stats': stats}] if stats else []}}}
                 return {'schedule': [
                     {'home': {'teamId': 8}, 'away': {'teamId': 7}},       # another matchup without lineups
@@ -516,8 +638,8 @@ class OpponentsTest(unittest.TestCase):
         h = WeekHistory(Settings(), Client(), StatsPacker(2027), Periods())
         out = h.lineups(64, date(2026, 11, 30), date(2026, 12, 1), [8, 7])
         self.assertEqual(list(out), ['2026-11-30'])              # today is not included
-        self.assertEqual(out['2026-11-30']['8'], [['Me', 2, 9, 3, 1], ['Me G', 5, 9, 5, 0], ['Me Bn', 4, 9, 7, 0]])
-        self.assertEqual(out['2026-11-30']['7'], [['Op G', 5, 9, 5, 1]])
+        self.assertEqual(out['2026-11-30']['8'], [['Me', 2, 9, 3, 1, 2], ['Me G', 5, 9, 5, 0, 4], ['Me Bn', 4, 9, 7, 0, 5]])
+        self.assertEqual(out['2026-11-30']['7'], [['Op G', 5, 9, 5, 1, 4]])   # the player id ends the row
         h.day_stats(64, date(2026, 11, 30), date(2026, 12, 1))
         self.assertEqual(Client.calls, 2)                         # box scores asked once for both calculations
 
@@ -710,6 +832,14 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(c.exception.code, 400)
         post(b'{"w": {"players": []}}', {'X-BSR': '1'})
         self.assertEqual(json.load(get('/api/plans'))['plans'], {'w': {'players': []}})
+
+    def test_player_card_route(self):
+        get = self._run(CardClient())
+        self.assertEqual(json.load(get('/api/player?id=4233875'))['name'], 'Jason Robertson')
+        for bad, code in (('/api/player?id=x', 400), ('/api/player', 400), ('/api/player?id=1', 502)):
+            with self.assertRaises(urllib.error.HTTPError) as c:
+                get(bad)
+            self.assertEqual(c.exception.code, code)
 
     def test_error_and_path_traversal(self):
         get = self._run(FailingClient())

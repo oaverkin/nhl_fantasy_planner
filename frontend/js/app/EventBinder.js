@@ -23,6 +23,9 @@ class EventBinder {
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
     Html.byId('reset').addEventListener('click', () => a.resetPlan());
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
+    // the player card closes with Esc or a click outside it
+    Html.byId('playerCard').addEventListener('click', e => { if (e.target === e.currentTarget) a.playerCard.close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && a.playerCard.isOpen) a.playerCard.close(); });
     document.addEventListener('mouseover', e => this.onStatColumn(e, true));
     document.addEventListener('mouseout', e => this.onStatColumn(e, false));
   }
@@ -35,11 +38,14 @@ class EventBinder {
     table.querySelectorAll(`[data-c="${cell.dataset.c}"]`).forEach(c => c.classList.toggle('hc', on));
   }
 
-  /** Row buttons: add, drop, IR, cancel, restore, favorite, column sort. */
+  /** Row buttons: add, drop, IR, cancel, restore, favorite, column sort, player card. */
   onButton(e) {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const a = this.app, action = b.dataset.a, i = +b.dataset.i;
+    if (action === 'card') { a.playerCard.open(b.dataset.name); return; }
+    if (action === 'cardmore') { a.playerCard.toggleMore(); return; }
+    if (action === 'cardclose') { a.playerCard.close(); return; }
     if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }
     if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
