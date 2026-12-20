@@ -144,7 +144,7 @@ class FreeAgentList {
   /** Header: the season stats and the gain; a click on a column sorts by it. */
   headHtml(labels, f) {
     const arrow = key => f.sort === key ? (this.reversed ? ' ↑' : ' ↓') : '';
-    const th = (key, text, cls, title) => `<th class="${cls}${f.sort === key ? ' on' : ''}"><button type="button" data-a="sort" data-sort="${key}" title="${title}">${text}${arrow(key)}</button></th>`;
+    const th = (key, text, cls, title) => `<th class="${cls}${f.sort === key ? ' on' : ''}"${key[0] === 's' ? ` data-c="${key.slice(1)}"` : ''}><button type="button" data-a="sort" data-sort="${key}" title="${title}">${text}${arrow(key)}</button></th>`;
     return '<thead><tr><th class="pl">Игрок</th>' +
       labels.map((l, i) => th('s' + i, l, 'st', 'Сортировать по ' + l)).join('') +
       th('delta', 'Прирост', 'dl', 'На сколько игр в слотах вырастет неделя') + '<th class="ad"></th></tr></thead>';
@@ -173,7 +173,7 @@ class FreeAgentList {
     const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
       : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
     const st = a.data.stats[p.name], idx = FreeAgentList.statIndex(f.sort);
-    const cells = labels.map((l, i) => `<td class="st${i === idx ? ' on' : ''}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
+    const cells = labels.map((l, i) => `<td class="st${i === idx ? ' on' : ''}" data-c="${i}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
     return `<tr><td class="pl"><div class="n">${this.starHtml(p.name)}${p.name}${tags}</div><div class="m">${RosterTable.metaHtml(p, a.data, ` · ${games} игр · ${p.own}%`)}${dots}</div></td>` +
       cells + `<td class="dl${f.sort === 'delta' ? ' on' : ''}"><span class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</span></td>` +
       `<td class="ad"><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button></td></tr>`;

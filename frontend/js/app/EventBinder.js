@@ -23,6 +23,16 @@ class EventBinder {
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
     Html.byId('reset').addEventListener('click', () => a.resetPlan());
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
+    document.addEventListener('mouseover', e => this.onStatColumn(e, true));
+    document.addEventListener('mouseout', e => this.onStatColumn(e, false));
+  }
+
+  /** Under the cursor a season stat column (G, PTS...) is highlighted top to bottom: roster and free agents. */
+  onStatColumn(e, on) {
+    const cell = e.target.closest('[data-c]');
+    if (!cell) return;
+    const table = cell.closest('table');
+    table.querySelectorAll(`[data-c="${cell.dataset.c}"]`).forEach(c => c.classList.toggle('hc', on));
   }
 
   /** Row buttons: add, drop, IR, cancel, restore, favorite, column sort. */

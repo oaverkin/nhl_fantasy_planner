@@ -8,7 +8,7 @@ class RosterTable {
   /** Season stat cells next to the name: skaters 16, goalies 8 (the rest stay empty). */
   static statCells(stats, p) {
     const labels = p.pos === GOALIE_ID ? GOALIE_STAT_LABELS : SKATER_STAT_LABELS, s = stats[p.name];
-    return labels.map((l, i) => `<td class="st${i === 0 ? ' s0' : ''}">${s ? PlayerStatsView.format(l, s[i]) : '-'}</td>`).join('') +
+    return labels.map((l, i) => `<td class="st${i === 0 ? ' s0' : ''}" data-c="${i}">${s ? PlayerStatsView.format(l, s[i]) : '-'}</td>`).join('') +
       (SKATER_STAT_LABELS.length > labels.length ? `<td class="st" colspan="${SKATER_STAT_LABELS.length - labels.length}"></td>` : '');
   }
 
@@ -19,7 +19,7 @@ class RosterTable {
     const past = iso => iso < today;
     const sections = [['F', 'Нападающие'], ['D', 'Защитники'], ['G', 'Вратари']];
 
-    const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}">${l}</th>`).join('') +
+    const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}" data-c="${i}">${l}</th>`).join('') +
       (nSt > labels.length ? `<th colspan="${nSt - labels.length}"></th>` : '');
     let h = `<thead><tr><th class="name">Игрок</th>${statHead(SKATER_STAT_LABELS)}` +
       days.map((d, k) => {
