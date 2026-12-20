@@ -15,5 +15,8 @@
   // league and team for /api/data (one user for now). ESPN keys are not needed for a league open for viewing;
   // if it is closed, set ESPN_S2 and SWID as secrets (Settings -> Variables and Secrets), never here
   "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" },
+  // previews of pull request branches (Workers Builds runs `wrangler preview` there): the same league,
+  // safe because ESPN is only read
+  "previews": { "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" } },
   "observability": { "enabled": true }
 }
