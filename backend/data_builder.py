@@ -10,6 +10,7 @@ from .game_results import GameResults
 from .matchup_score import MatchupScore
 from .my_team import MyTeam, acquisition_rule
 from .opponents import Opponents
+from .player_card import PlayerCard
 from .players import PlayerLists
 from .scoring_periods import ScoringPeriods
 from .settings import ET, FORECAST_DAYS, Settings
@@ -32,9 +33,16 @@ class PlannerDataBuilder:
         # one build at a time: two tabs or windows must not query ESPN in parallel or touch the caches together
         self._lock = threading.Lock()
         self._last = None     # (time.monotonic(), key, data) of the last build, reused by auto-refreshes
+        self.schedule = None  # NHL schedule of the last build: the player card takes dates and opponents from it
+        self.card = PlayerCard(settings, client, self.packer, self.players.team_label)
+        self._cards = {}      # {player id: (time.monotonic(), card)}
+        self._cards_lock = threading.Lock()
 
     # an auto-refresh or page load gets the last result if it is this fresh; the refresh button always rebuilds
     REUSE_SECONDS = 300
+
+    # a player's card is asked again after this long: stats change during games
+    CARD_SECONDS = 300
 
     # how far before the current Monday history may be asked: the previous matchup is up to 14 days long
     MAX_HISTORY_DAYS = 21
@@ -61,6 +69,7 @@ class PlannerDataBuilder:
         hs = hist_start if hist_start and start - timedelta(days=self.MAX_HISTORY_DAYS) <= hist_start <= start else start
         stats = {}
         schedule = self.client.pro_schedule()
+        self.schedule = schedule
         periods = ScoringPeriods(schedule)
         roster_resp = self.client.team_roster(periods.period_of(today))
         # roster for tomorrow's game day: adds and drops made after today's games started
@@ -120,6 +129,22 @@ class PlannerDataBuilder:
         except Exception as e:
             log.warning('%s not loaded: %s: %s', what, type(e).__name__, e)
         return default
+
+    def player_card(self, player_id):
+        """A player's card for the page (/api/player); see PlayerCard.build. Kept CARD_SECONDS:
+        opening the same player again does not ask ESPN. Does not wait for a running build."""
+        now = time.monotonic()
+        with self._cards_lock:
+            for k in [k for k, (t, _) in self._cards.items() if now - t >= self.CARD_SECONDS]:
+                del self._cards[k]
+            if player_id in self._cards:
+                return self._cards[player_id][1]
+        schedule = self.schedule or self.client.pro_schedule()
+        self.schedule = schedule
+        card = self.card.build(player_id, schedule, ScoringPeriods(schedule), datetime.now(tz=ET).date())
+        with self._cards_lock:
+            self._cards[player_id] = (time.monotonic(), card)
+        return card
 
     def search(self, name):
         """Name search for the page (/api/search); see PlayerLists.search."""

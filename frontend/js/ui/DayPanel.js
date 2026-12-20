@@ -70,7 +70,7 @@ class DayPanel {
       const bench = raw && DayTotals.slotOf(raw) === BENCH_SLOT_ID;
       const dim = p.dropped && iso >= (p.dropFrom || '9') ? ' dm' : '';
       const note = tag === 'не играл' ? 'в протоколе матча статистики нет' : 'нажмите «Обновить данные»';
-      h += `<tr class="${dim}${n % 2 ? '' : ' z'}"><td class="l">${p.name} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
+      h += `<tr class="${dim}${n % 2 ? '' : ' z'}"><td class="l">${PlayerCard.link(a.data, p.name)} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
         `${bench ? ' <span class="bn" title="На скамейке: в общий итог не входит">Б</span>' : ''}</td>${this.gameCells(p.team, iso)}` +
         `<td class="tg ${tag === 'матч' ? 'm' : ''}">${tag}</td>` +
         (cells ? labels.map((l, i) => '<td>' + PlayerStatsView.format(l, cells[i]) + '</td>').join('')

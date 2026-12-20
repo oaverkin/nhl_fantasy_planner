@@ -94,6 +94,18 @@ class EspnClient:
                          'limit': limit, 'offset': 0}}
         return self.get('%s?view=kona_player_info' % self.league, filt=f)
 
+    def player_card(self, player_id, scoring_period=None):
+        """One player as in ESPN's player card pop-up: season and last 7 days totals, stats of single games
+        (the last GAMES of them, the previous season's included), ownership, position rank, injury status."""
+        f = {'players': {'filterIds': {'value': [player_id]},
+                         'filterStatsForTopScoringPeriodIds': {
+                             'value': self.CARD_GAMES,
+                             'additionalValue': ['00%s' % self.s.season, '01%s' % self.s.season]}}}
+        url = '%s?view=kona_playercard' % self.league
+        return self.get(url + ('&scoringPeriodId=%d' % scoring_period if scoring_period else ''), filt=f)
+
+    CARD_GAMES = 82    # single games in the player card answer: a whole season, as the ESPN site asks
+
     def players_by_ids(self, ids):
         f = {'players': {**self.season_stats_only(), 'filterIds': {'value': list(ids)}}}   # no limit: ESPN wants a sort with it
         return self.get('%s?view=kona_player_info' % self.league, filt=f)

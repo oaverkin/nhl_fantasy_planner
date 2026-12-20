@@ -26,6 +26,7 @@ class App {
     this.scoreCard = new ScoreCard(this);
     this.todayCard = new TodayCard(this);
     this.agents = new FreeAgentList(this);
+    this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
     this.nav = new SectionNav();
 

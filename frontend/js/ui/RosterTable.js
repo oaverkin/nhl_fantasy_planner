@@ -87,7 +87,7 @@ class RosterTable {
       ? `<button type="button" data-a="undrop" data-i="${i}">Вернуть</button>`
       : `<button type="button" data-a="${p.added ? 'remove' : 'drop'}" data-i="${i}">${p.added ? 'Отменить' : 'Убрать'}</button>`;
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
-    return `<tr class="${cls}"><td class="name"><span class="pn">${p.name}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>` +
+    return `<tr class="${cls}"><td class="name"><span class="pn">${PlayerCard.link(a.data, p.name)}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>` +
       RosterTable.statCells(a.data.stats, p) + `${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
   }
 

@@ -12,7 +12,7 @@ class TodayCard {
     const me = x.me.sk + x.me.g, op = x.op.sk + x.op.g;
     const lead = me > op ? 'pos' : me < op ? 'neg' : '';
     const bench = [['у вас', x.me], ['у соперника', x.op]].filter(([, s]) => s.names.length)
-      .map(([who, s]) => `<span class="o">Скамейка ${who}: ${s.names.map(MatchupPanel.nameText).join(', ')}</span>`).join('');
+      .map(([who, s]) => `<span class="o">Скамейка ${who}: ${s.names.map(n => MatchupPanel.nameText(n)).join(', ')}</span>`).join('');
     card.innerHTML = `<h3>Сегодня · ${PlanSummary.dayLabel(x.iso)}</h3>` +
       (me + op
         ? `<span class="score"><b class="${lead}">${me} : ${op}</b><span class="o">игр в слотах<br>вы : соперник</span></span>` +

@@ -29,6 +29,14 @@ class LiveApi {
     return d;
   }
 
+  /** A player's card: header, season and last 7 days totals, game log (see backend/player_card.py). */
+  async fetchPlayer(id) {
+    const r = await fetch('/api/player?id=' + encodeURIComponent(id));
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || ('ответ ' + r.status));
+    return d;
+  }
+
   /** Plans from espn_plans.json: { plans, mt (file modification time) }. */
   async fetchPlans() {
     const r = await fetch('/api/plans');

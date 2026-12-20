@@ -63,17 +63,18 @@ class Opponents:
 
     @staticmethod
     def roster_row(entry):
-        """[name, position, NHL team, slot, injury] from the current lineup."""
+        """[name, position, NHL team, slot, injury, player id] from the current lineup."""
         p = entry['playerPoolEntry']['player']
         return [p['fullName'], p['defaultPositionId'], p.get('proTeamId'), entry.get('lineupSlotId'),
-                INJURY.get(p.get('injuryStatus'), '')]
+                INJURY.get(p.get('injuryStatus'), ''), entry.get('playerId') or p.get('id')]
 
     @staticmethod
     def lineup_row(entry):
-        """[name, position, NHL team, slot, played 1/0]: a past day's lineup from the box score.
+        """[name, position, NHL team, slot, played 1/0, player id]: a past day's lineup from the box score.
         A goalie counts as played only if he started the game (GS)."""
         p = entry['playerPoolEntry']['player']
         z = next((q['stats'] for q in (p.get('stats') or [])
                   if q.get('statSplitTypeId') == SINGLE_PERIOD_SPLIT and q.get('stats')), None)
         played = bool(z) and (p.get('defaultPositionId') != GOALIE_POSITION_ID or bool(z.get('0')))
-        return [p['fullName'], p.get('defaultPositionId'), p.get('proTeamId'), entry.get('lineupSlotId'), 1 if played else 0]
+        return [p['fullName'], p.get('defaultPositionId'), p.get('proTeamId'), entry.get('lineupSlotId'), 1 if played else 0,
+                entry.get('playerId') or p.get('id')]

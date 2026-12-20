@@ -35,7 +35,7 @@ class MatchupPanel {
   benchHtml(x) {
     const lines = [['я', x.me], ['соп.', x.op]]
       .filter(([, s]) => s.names.length)
-      .map(([who, s]) => `<span>${who}:</span> ${s.names.map(MatchupPanel.nameText).join(', ')}`);
+      .map(([who, s]) => `<span>${who}:</span> ${s.names.map(n => MatchupPanel.nameText(n, this.app.data)).join(', ')}`);
     return `<div class="vbl">${lines.length ? 'Скамейка<br>' + lines.join('<br>') : '<span>Скамейка: —</span>'}</div>`;
   }
 
@@ -48,10 +48,13 @@ class MatchupPanel {
       `<div class="vbl">Скамейка<br><span>я:</span> ${t.me.bench} &nbsp;<span>соп.:</span> ${t.op.bench}</div></div>`;
   }
 
-  static nameText(n) {
+  /** A bench name: the last name, a button to the player card when data is given (not inside the Today card,
+   *  which is a button itself). */
+  static nameText(n, data) {
     if (n.why === 'over') return `не влезли: ${n.n}`;
     if (n.why === 'g3') return `лишний вратарь: ${n.n}`;
-    const last = Html.text(n.name.split(' ').slice(1).join(' ') || n.name);
+    const text = Html.text(n.name.split(' ').slice(1).join(' ') || n.name);
+    const last = data ? PlayerCard.link(data, n.name, text) : text;
     return n.why === 'inj' ? `${last} (травма)` : last;
   }
 

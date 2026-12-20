@@ -2,13 +2,13 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
-  'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
+  'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/PlayerStatsView.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -469,6 +469,39 @@ test('статы запланированного игрока другой ко
   assert.deepStrictEqual(d.stats['Adrian Kempe'], row);
   d.apply({ ...payload, st: {} });                                  // the server sent no stats: as it was before the fix
   assert.strictEqual(d.stats['Adrian Kempe'], undefined);
+});
+
+test('id игроков для карточки: из состава, агентов, убранных, соперников и поиска', () => {
+  const d = new LeagueData();
+  d.apply({
+    start: '2026-12-14', teams: {}, roster: [['A B', 1, 9, 0, '', '', 11], ['Old Row', 1, 9, 0, '']],
+    sk: [['Sk', 2, 9, 5, '', 0, 21]], g: [['Gk', 5, 9, 5, '', 0, 22]], pa: [], dr: [['Gone', 3, 4, '2026-12-15', 31]],
+    op: { m: {}, t: { 7: { n: 'Eagles', r: [['Op One', 2, 9, 3, '', 41]] } }, p: { '2026-12-14': { 7: [['Op Past', 4, 9, 7, 0, 42]] } } },
+  });
+  assert.deepStrictEqual(['A B', 'Sk', 'Gk', 'Gone', 'Op One', 'Op Past'].map(n => d.idOf(n)), [11, 21, 22, 31, 41, 42]);
+  assert.strictEqual(d.idOf('Old Row'), undefined);          // an older answer without ids: no card
+  d.addSearch('sta', { p: [['Other Star', 1, 9, 2, '', 0, 51, 'Wolves']], st: {} });
+  assert.strictEqual(d.idOf('Other Star'), 51);
+  d.apply({ start: '2026-12-14', teams: {}, roster: [], sk: [], g: [] });
+  assert.strictEqual(d.idOf('Other Star'), 51);              // found players keep their id after a refresh
+});
+
+test('карточка игрока: ссылка на имени только при известном id, журнал как на ESPN', () => {
+  const d = new LeagueData();
+  d.ids = { 'Jason Robertson': 4233875 };
+  assert.ok(PlayerCard.link(d, 'Jason Robertson').includes('data-a="card" data-name="Jason Robertson"'));
+  assert.strictEqual(PlayerCard.link(d, 'No <Id>'), 'No &lt;Id&gt;');
+  assert.deepStrictEqual(PlayerCard.logLabels(false).slice(0, 10), ['G', 'A', 'PTS', '+/-', 'PIM', 'PPP', 'SHP', 'GWG', 'SHFT', 'TOI']);
+  assert.deepStrictEqual(PlayerCard.logLabels(true), ['W', 'GA', 'SV', 'SO', 'MIN', 'GAA', 'SV%']);
+  assert.strictEqual(PlayerCard.oppText(['2026-12-20', 'WPG', 0, null]), '@WPG');
+  assert.strictEqual(PlayerCard.oppText(['2026-12-16', 'WSH', 1, null]), 'WSH');
+  assert.strictEqual(PlayerCard.dateText('2026-12-05'), '05.12');
+  assert.deepStrictEqual([0, 3, -1].map(v => PlayerCard.format('+/-', v)), ['+0', '+3', '-1']);   // as in the ESPN pop-up
+  assert.strictEqual(PlayerCard.format('ATOI', 1183.6), '19:43');
+  const log = Array.from({ length: 15 }, (_, i) => [DateUtil.addDays('2026-12-21', -i), 'X', 1, null]);
+  assert.strictEqual(PlayerCard.visibleLog(log, false).length, 5);
+  assert.strictEqual(PlayerCard.visibleLog(log, true).length, 15);
+  assert.deepStrictEqual(PlayerCard.visibleLog(undefined, false), []);
 });
 
 console.log('\nПройдено тестов: ' + passed);
