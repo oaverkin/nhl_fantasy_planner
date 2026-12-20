@@ -15,10 +15,10 @@ td.g::before{background:var(--acc-s);color:var(--acc)}
 td.g.past::before{background:var(--past);color:var(--past-ink)}
 td.gx::before{background:none;color:var(--past-ink);text-decoration:line-through}
 td.past{color:var(--past-ink)}
-tr.dropped td.name,tr.dropped td.pos,tr.dropped td.tm{text-decoration:line-through;color:var(--mut)}
+tr.dropped td.name{text-decoration:line-through;color:var(--mut)}
 tr.added td.name{color:var(--acc)}
 tr.ir td{color:var(--mut)}
-td.pos,td.tm{color:var(--mut);font-size:12.5px;font-weight:400}
+td.name .meta{color:var(--mut);font-size:11.5px;font-weight:400;margin-left:6px}   /* «DAL F» right after the name */
 .tag{display:inline-block;font-size:11px;padding:1px 7px;margin-left:6px;border-radius:99px;background:var(--good-s);color:var(--good);font-weight:600;text-decoration:none}
 .tag.w{background:var(--amb-s);color:var(--amb)}
 .tag.d{background:#eef0f6;color:#4b5573}

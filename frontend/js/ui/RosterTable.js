@@ -5,11 +5,11 @@ class RosterTable {
   /** Draws the table, returns the names of all players shown. */
   render(summary) {
     const a = this.app, P = a.plan.players, days = a.week.days, today = a.today;
-    const cols = days.length + 6;
+    const cols = days.length + 4;
     const past = iso => iso < today;
     const sections = [['F', 'Нападающие'], ['D', 'Защитники'], ['G', 'Вратари']];
 
-    let h = `<thead><tr><th class="name">Игрок</th><th>Поз</th><th>Ком.</th>` +
+    let h = `<thead><tr><th class="name">Игрок</th>` +
       days.map(d => {
         const off = a.data.isOffDay(d.iso, a.defaultWeekStart());
         const open = a.dayPanel.has(d.iso) ? ' open' : '';
@@ -34,7 +34,7 @@ class RosterTable {
     const a = this.app, days = a.week.days, today = a.today, P = a.plan.players;
     const calcs = a.calc.days(P);
     const past = d => days[d].iso < today ? ' past' : '';
-    const line = (label, fn, cls) => `<tr class="sum"><td class="name">${label}</td><td></td><td></td>` +
+    const line = (label, fn, cls) => `<tr class="sum"><td class="name">${label}</td>` +
       calcs.map((c, d) => `<td class="${cls ? cls(c) : ''}${past(d)}">${fn(c)}</td>`).join('') + `<td></td><td></td><td></td></tr>`;
     let h = '';
     h += line('F играют (из 9)', c => c.F);
@@ -44,10 +44,10 @@ class RosterTable {
     h += line('Свободно слотов (F/D/UTIL)', c => c.freeSk, c => c.freeSk ? 'ok' : '');
     h += line('Свободно G', c => c.freeG, c => c.freeG ? 'ok' : '');
     h += line('Скамейка (игроков с игрой)', c => c.benchSk + c.benchG, c => (c.benchSk + c.benchG) ? 'bad' : '');
-    h += `<tr class="sum"><td class="name">Игр в слотах за день</td><td></td><td></td>` +
+    h += `<tr class="sum"><td class="name">Игр в слотах за день</td>` +
       calcs.map((c, d) => `<td class="${past(d).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;
     const left = calcs.map((c, d) => days[d].iso < today ? 0 : c.played);
-    h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td><td></td><td></td>` +
+    h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td>` +
       left.map((v, d) => `<td class="${past(d).trim()}"><b>${v}</b></td>`).join('') + `<td><b>${left.reduce((x, y) => x + y, 0)}</b></td><td></td><td></td></tr>`;
     return h;
   }
@@ -70,10 +70,18 @@ class RosterTable {
       ? `<button type="button" data-a="undrop" data-i="${i}">Вернуть</button>`
       : `<button type="button" data-a="${p.added ? 'remove' : 'drop'}" data-i="${i}">${p.added ? 'Отменить' : 'Убрать'}</button>`;
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
-    const main = `<tr class="${cls}"><td class="name">${a.statsToggle.buttonHtml(p.name, 'r')}${p.name}${this.tagsHtml(p)}</td><td class="pos">${POSITIONS[p.pos]}</td><td class="tm">${a.data.schedule.abbr(p.team)}</td>${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
+    const main = `<tr class="${cls}"><td class="name">${a.statsToggle.buttonHtml(p.name, 'r')}${p.name}${RosterTable.metaHtml(p, a.data)}${this.tagsHtml(p)}</td>${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
     return a.statsToggle.has(p.name, 'r')
-      ? main + `<tr class="statrow"><td colspan="${days.length + 6}">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</td></tr>`
+      ? main + `<tr class="statrow"><td colspan="${days.length + 4}">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</td></tr>`
       : main;
+  }
+
+  /**
+   * The line under the name, as on ESPN: team and slot group, «DAL F»; the exact position (LW, C...) in the tooltip.
+   * extra: more text after it (games, ownership in the free agent list).
+   */
+  static metaHtml(p, data, extra = '') {
+    return `<span class="meta" title="${POSITIONS[p.pos] || ''}">${data.schedule.abbr(p.team)} ${PlayerRules.group(p)}${extra}</span>`;
   }
 
   /** Marks in the name: added, waivers, "с Чт 3", "убран с…", "IR с…". */

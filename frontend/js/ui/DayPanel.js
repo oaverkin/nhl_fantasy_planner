@@ -93,7 +93,7 @@ class DayPanel {
       ? '<div class="stwrap">' + this.groupTable(iso, rows, false) + this.groupTable(iso, rows, true) + '</div>'
       : '<div class="stwrap dim">В этот день у ваших игроков нет игр.</div>';
     const note = iso >= a.today ? 'Статистика сезона, матч ещё не сыгран.' : 'Статистика за матч; «сезон» — если игрок в этот день ещё не играл.';
-    return `<tr class="dayrow"><td colspan="${a.week.days.length + 6}"><div class="dayhead"><b>${DayPanel.dayLong(iso)}</b> · игроков с играми: ${rows.length} ` +
+    return `<tr class="dayrow"><td colspan="${a.week.days.length + 4}"><div class="dayhead"><b>${DayPanel.dayLong(iso)}</b> · игроков с играми: ${rows.length} ` +
       `(${rows.length - goalies} Полевые / ${goalies} Вратари) <span class="dim">· ${note}</span> ` +
       `<button type="button" class="sx" data-a="closeday" data-date="${iso}">×</button></div>${body}</td></tr>`;
   }

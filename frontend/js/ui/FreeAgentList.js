@@ -103,7 +103,7 @@ class FreeAgentList {
     const list = this.entries({ kind: 'sk', pos: '', sort: 'delta', query: '', hideInjured: true, favOnly: false }).slice(0, 5);
     Html.byId('faCount').textContent = a.data.skaters.length + a.data.goalies.length || '';
     Html.byId('faTop').innerHTML = list.length ? list.map(({ p, delta }) =>
-      `<div class="mini"><div class="n">${Html.text(p.name)}<small>${POSITIONS[p.pos]} · ${a.data.schedule.abbr(p.team)} · ${p.own}%</small></div>` +
+      `<div class="mini"><div class="n">${Html.text(p.name)}<small>${RosterTable.metaHtml(p, a.data, ` · ${p.own}%`)}</small></div>` +
       `<b class="${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</b>` +
       `<button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${limitReached ? 'disabled title="Добавлений на эту неделю больше нет"' : 'title="Добавить в план"'}>+</button></div>`).join('')
       : '<p class="note">Свободных агентов пока нет: обновите данные с ESPN.</p>';
@@ -159,6 +159,6 @@ class FreeAgentList {
     const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
       : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
     const stats = a.statsToggle.has(p.name, 'f') ? `<div class="fstat">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</div>` : '';
-    return `<div class="fa"><div><div class="n">${this.starHtml(p.name)}${a.statsToggle.buttonHtml(p.name, 'f')}${p.name}${tags}</div><div class="m">${POSITIONS[p.pos]} · ${a.data.schedule.abbr(p.team)} · ${games} игр · ${p.own}%${this.statValueHtml(p, f)}${dots}</div></div><div class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</div><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>${stats}</div>`;
+    return `<div class="fa"><div><div class="n">${this.starHtml(p.name)}${a.statsToggle.buttonHtml(p.name, 'f')}${p.name}${tags}</div><div class="m">${RosterTable.metaHtml(p, a.data, ` · ${games} игр · ${p.own}%`)}${this.statValueHtml(p, f)}${dots}</div></div><div class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</div><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>${stats}</div>`;
   }
 }
