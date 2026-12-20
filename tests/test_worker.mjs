@@ -96,6 +96,9 @@ await test('ESPN client: keys only when both are set, errors in Russian', async 
   const denied = new EspnClient(s, async () => new Response('', { status: 401 }));
   try { await denied.leagueSettings(); throw new Error('no error'); }
   catch (e) { if (!(e instanceof EspnError) || !e.message.includes('401')) throw e; }
+  const limited = new EspnClient(s, async () => { throw new Error('Too many subrequests by single Worker invocation.'); });
+  try { await limited.teams(); throw new Error('no error'); }
+  catch (e) { if (!(e instanceof EspnError) || !e.message.includes('Cloudflare')) throw e; }
   const c = new EspnClient(s, async () => { throw new Error('offline'); });
   try { await c.teams(); throw new Error('no error'); }
   catch (e) { if (!(e instanceof EspnError) || !e.message.startsWith('Нет связи')) throw e; }
