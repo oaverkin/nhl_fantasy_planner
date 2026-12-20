@@ -18,13 +18,33 @@ class MatchupScore {
     return { period: id, me: side(0), op: side(1), results: m.r };
   }
 
-  /** The matchup for the score card: the selected week's, or the current one if that week has no score (future). */
+  /**
+   * A matchup that has not started yet: me against that week's opponent, 0-0-0 and zero in every category,
+   * as ESPN shows it before the first game. null if the opponent of that week is unknown.
+   */
+  static upcoming(data, calendar, weekStart) {
+    const id = calendar.matchupId(weekStart), opId = id != null ? data.opp.m[String(id)] : null;
+    const team = opId != null && data.opp.t[String(opId)];
+    if (!team) return null;
+    const rec = data.score.rec || {}, n = MATCHUP_SKATER_LABELS.length + MATCHUP_GOALIE_LABELS.length;
+    const side = (tid, fallback) => {
+      const r = rec[String(tid)];
+      return { id: tid, name: ((r && r[0]) || fallback).trim(), wlt: [0, 0, 0], rec: r ? r.slice(1, 4) : null,
+        seed: r ? r[4] : 0, vals: new Array(n).fill(0) };
+    };
+    return { period: id, me: side(data.teamId, data.teamName), op: side(opId, team.n || 'Соперник'),
+      results: new Array(n).fill(null), upcoming: true };
+  }
+
+  /**
+   * The matchup of the selected week: its score from ESPN, or for a week that has not started yet
+   * a zero score against that week's opponent. null when there is nothing to show.
+   */
   static pick(data, calendar, weekStart, today) {
     const own = MatchupScore.of(data, calendar, weekStart);
     if (own) return { start: weekStart, score: own };
-    const cur = calendar.matchups.find(m => today >= m[1] && today <= m[2]);
-    const score = cur && MatchupScore.of(data, calendar, cur[1]);
-    return score ? { start: cur[1], score } : null;
+    const score = weekStart > today ? MatchupScore.upcoming(data, calendar, weekStart) : null;
+    return score ? { start: weekStart, score } : null;
   }
 
   /** Whether a side (me / op) won category i: that is how ESPN highlights the cell. */

@@ -346,10 +346,22 @@ test('MatchupScore: значения категорий в формате ESPN',
   assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(MatchupScore.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
 });
 
-test('MatchupScore: на будущей неделе карточка показывает текущий матч', () => {
+test('MatchupScore: будущая неделя — матч ещё не начался, счёт 0-0-0 и нули в категориях', () => {
   const d = scoreData();
-  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', '2026-12-10').start, '2026-12-07');
-  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-07', '2026-12-10').score.period, 11);
+  d.opp = { m: { 12: 3 }, t: { 3: { n: 'Kuznya Brozzers', r: [] } }, p: {} };
+  d.score.rec[3] = ['Kuznya Brozzers', 3, 7, 0, 9];
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-07', '2026-12-10').score.period, 11);   // current week: its own score
+  const f = MatchupScore.pick(d, cal, '2026-12-14', '2026-12-10');
+  assert.strictEqual(f.start, '2026-12-14');
+  const s = f.score;
+  assert.ok(s.upcoming);
+  assert.deepStrictEqual([s.me.name, s.op.name, MatchupScore.recordText(s.op)], ['Black Sea Rangers', 'Kuznya Brozzers', '3-7-0, 9th']);
+  assert.deepStrictEqual([MatchupScore.wltText(s.me.wlt), MatchupScore.wltText(s.op.wlt)], ['0-0-0', '0-0-0']);
+  assert.strictEqual(s.me.vals.length, 20);
+  assert.ok(s.me.vals.every(v => v === 0) && s.op.vals.every(v => v === 0));
+  assert.ok(s.results.every((_, i) => !MatchupScore.won(s, 'me', i) && !MatchupScore.won(s, 'op', i)));
+  assert.deepStrictEqual(['ATOI', 'GAA', 'SV%'].map(l => MatchupScore.format(l, 0)), ['0:00', '0.000', '.0000']);
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-21', '2026-12-10'), null);   // opponent unknown
   assert.strictEqual(MatchupScore.pick(new LeagueData(), cal, '2026-12-14', '2026-12-10'), null);
 });
 

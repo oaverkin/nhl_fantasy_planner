@@ -127,7 +127,7 @@ nhl_fantasy_planner/
   1380 пикселей карточки встают в ряд над таблицей. Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий: зелёным — выигранные.
-  На прошлой неделе показан итог прошлого матча, на будущих — счёт текущего.
+  На прошлой неделе показан итог прошлого матча, на будущих — матч с их соперником, который ещё не начался: 0-0-0 и нули.
 - **Панель «Против соперника»**: по каждому дню недели — сколько ваших игроков играет в слотах и сколько у
   соперника, разница, вратари и скамейка (с фамилиями: травма без IR, не влез, лишний вратарь, не поставили).
   Прошедшие дни — как было в ESPN, свои будущие — по плану, у соперника — его состав на сегодня. IR не учитывается,
@@ -306,8 +306,8 @@ nhl_fantasy_planner/
   "Drop" and "IR" buttons appear on row hover, explanations are folded under "How to read the table". On screens
   narrower than 1380 px the cards line up above the table. A long ESPN change report is folded into one line.
 - **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season
-  record and standing, as on ESPN. Click the card to open all 20 categories; won categories are green. The previous-week tab
-  shows the final score of the last matchup, future tabs show the current one.
+  record and standing, as on ESPN. Click the card to open all 20 categories; won categories are green. The previous week
+  shows the final score of the last matchup; a future week shows its not-yet-started matchup: 0-0-0 and zeros.
 - **"Vs opponent" panel**: for each day of the week, how many of your players play in slots versus the opponent's,
   the difference, goalies and the bench (with names: injured but not on IR, no room, extra goalie, not started).
   Past days come from ESPN, your future days from the plan, the opponent's from their current roster. IR is ignored,
