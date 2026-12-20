@@ -4,7 +4,7 @@ th{color:var(--mut);font-weight:500;font-size:12px;padding:9px 6px;border-bottom
 th small{display:block;color:var(--ink);font-size:13px;font-weight:600}
 th.past,th.past small{color:var(--past-ink)}
 td.name,th.name{text-align:left;padding-left:14px}
-td.name{min-width:190px;white-space:normal;font-weight:550}
+td.name{min-width:250px;white-space:normal;font-weight:550}
 tbody tr:hover td{background:#fcfbf8}
 tr.sect td{background:none;color:var(--mut);padding:14px 14px 4px;font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.08em;font-weight:600;border-bottom:0}
 tbody tr.sect:hover td{background:none}
@@ -18,7 +18,11 @@ td.past{color:var(--past-ink)}
 tr.dropped td.name{text-decoration:line-through;color:var(--mut)}
 tr.added td.name{color:var(--acc)}
 tr.ir td{color:var(--mut)}
+td.name .pn{white-space:nowrap}   /* the name and «DAL F» stay on one line; tags may wrap */
 td.name .meta{color:var(--mut);font-size:11.5px;font-weight:400;margin-left:6px}   /* «DAL F» right after the name */
+td.name .meta b{font-weight:700;color:var(--ink)}   /* the position stands out, as on ESPN */
+.meta b{font-weight:inherit}
+tr.dropped td.name .meta b,tr.ir td.name .meta b{color:inherit}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;margin-left:6px;border-radius:99px;background:var(--good-s);color:var(--good);font-weight:600;text-decoration:none}
 .tag.w{background:var(--amb-s);color:var(--amb)}
 .tag.d{background:#eef0f6;color:#4b5573}

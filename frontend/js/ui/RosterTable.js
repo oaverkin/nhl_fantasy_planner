@@ -70,7 +70,7 @@ class RosterTable {
       ? `<button type="button" data-a="undrop" data-i="${i}">Вернуть</button>`
       : `<button type="button" data-a="${p.added ? 'remove' : 'drop'}" data-i="${i}">${p.added ? 'Отменить' : 'Убрать'}</button>`;
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
-    const main = `<tr class="${cls}"><td class="name">${a.statsToggle.buttonHtml(p.name, 'r')}${p.name}${RosterTable.metaHtml(p, a.data)}${this.tagsHtml(p)}</td>${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
+    const main = `<tr class="${cls}"><td class="name"><span class="pn">${a.statsToggle.buttonHtml(p.name, 'r')}${p.name}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>${cells}<td class="num">${counted}</td><td>${contrib}</td><td><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
     return a.statsToggle.has(p.name, 'r')
       ? main + `<tr class="statrow"><td colspan="${days.length + 4}">${PlayerStatsView.html(a.data.stats, p.name, p.pos)}</td></tr>`
       : main;
@@ -81,7 +81,7 @@ class RosterTable {
    * extra: more text after it (games, ownership in the free agent list).
    */
   static metaHtml(p, data, extra = '') {
-    return `<span class="meta" title="${POSITIONS[p.pos] || ''}">${data.schedule.abbr(p.team)} ${PlayerRules.group(p)}${extra}</span>`;
+    return `<span class="meta" title="${POSITIONS[p.pos] || ''}">${data.schedule.abbr(p.team)} <b>${PlayerRules.group(p)}</b>${extra}</span>`;
   }
 
   /** Marks in the name: added, waivers, "с Чт 3", "убран с…", "IR с…". */
