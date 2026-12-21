@@ -355,6 +355,7 @@ test('MatchupScore: значения категорий в формате ESPN',
   assert.strictEqual(MatchupScore.format('ATOI', 1179.88), '19:39');
   assert.strictEqual(MatchupScore.format('GAA', 2.50173732), '2.502');
   assert.strictEqual(MatchupScore.format('GAA', 0.5), '0.500');
+  assert.strictEqual(MatchupScore.format('GAA', 'Infinity'), '0.000');   // goalies without minutes yet
   assert.strictEqual(MatchupScore.format('SV%', 0.88636364), '.8864');
   assert.strictEqual(MatchupScore.format('+/-', -13), '-13');
   assert.strictEqual(MatchupScore.format('SHFT', 593), '593');
