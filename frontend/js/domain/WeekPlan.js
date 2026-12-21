@@ -53,9 +53,18 @@ class WeekPlan {
     return new WeekPlan(this.players.map(p => { const q = { ...p, locked: true }; delete q.edit; return q; }));
   }
 
-  /** Adds the dropped players missing from a saved plan. */
-  withDrops(drops) {
-    drops.forEach(g => { if (!this.players.some(p => p.name === g.name)) this.players.push({ ...g }); });
+  /**
+   * Brings drops already made on ESPN into a saved plan: drops (ghosts of players gone during the week) and
+   * roster players ESPN lets go later this week (roster, with weekStart/weekEnd). What ESPN did wins over the plan:
+   * a planned drop of the same player is replaced by the locked ESPN row with ESPN's date.
+   */
+  withDrops(drops, roster = [], weekStart = '', weekEnd = '9999-12-31') {
+    const leaving = roster.map(p => WeekPlan._fromRoster(p, weekStart, weekEnd)).filter(p => p && p.locked);
+    [...drops, ...leaving].forEach(g => {
+      const k = this.players.findIndex(p => p.name === g.name && !p.added);
+      if (k < 0) this.players.push({ ...g });
+      else if (!this.players[k].locked) this.players[k] = { ...g };
+    });
     return this;
   }
 

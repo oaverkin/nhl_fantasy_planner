@@ -58,7 +58,8 @@ class PlanMerger {
 
   static _carryRoster(p, next, prevRoster) {
     const cur = next.players.find(x => x.name === p.name), base = prevRoster.find(r => r.name === p.name);
-    if (!cur) return;
+    // locked: the move is already made on ESPN, its row and date win over what was planned
+    if (!cur || cur.locked) return;
     if (p.dropped) { cur.dropped = true; cur.dropFrom = p.dropFrom; cur.edit = p.edit; }
     if (base && p.ir !== base.ir) {
       cur.ir = p.ir; cur.ir0 = base.ir;

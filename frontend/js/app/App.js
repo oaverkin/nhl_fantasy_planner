@@ -63,7 +63,7 @@ class App {
     const earlier = this.weeks.filter(w => w < start && !this.isPastWeek(w)).map(w => this.plans[w]);
     const end = this.calendar.end(start);
     const base = (!fresh && this.plans[start]) || WeekPlan.fresh(this.data.roster, start, drops, end);
-    return base.withDrops(drops).carryFrom(earlier, this.data.roster, start, end);
+    return base.withDrops(drops, this.data.roster, start, end).carryFrom(earlier, this.data.roster, start, end);
   }
 
   /** A past week: roster by day from ESPN; without box scores, the saved plan (view only). */
