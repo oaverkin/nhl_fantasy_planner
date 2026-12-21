@@ -46,6 +46,9 @@ class LiveApi {
     return d;
   }
 
+  /** Today's score while games are on: { day, gm: { team: { day: game row } }, ds: { day: mine }, od: { day: opponent's } }. */
+  fetchLive() { return LiveApi.json('/api/live'); }
+
   /** Player name search across all league teams: { p: rows like sk/g + owner, st: stats }. */
   async searchPlayers(query) {
     const r = await fetch('/api/search?q=' + encodeURIComponent(query));

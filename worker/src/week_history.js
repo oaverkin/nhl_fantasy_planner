@@ -1,7 +1,7 @@
 // What has happened since the start of the previous (or this) week (backend/week_history.py).
 import { Opponents } from './opponents.js';
 import { GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT } from './settings.js';
-import { etDate } from './dates.js';
+import { addDays, etDate } from './dates.js';
 
 export class WeekHistory {
   /** cache: Map {'kind:period': answer} for finished days, shared by all builds; null disables it. */
@@ -42,6 +42,29 @@ export class WeekHistory {
     return out;
   }
 
+  /** {date: {name: [stats..., slot]}} for yesterday and today: game stats of the team I played that day. */
+  async opponentDays(latest, start, today) {
+    const out = {};
+    for (const [day, resp] of await this.weekBoxes(latest, start, today)) {
+      const rows = day >= addDays(today, -1) ? this.opponentRows(resp) : null;
+      if (rows && Object.keys(rows).length) out[day] = rows;
+    }
+    return out;
+  }
+
+  /** {name: [stats..., slot]} of the team I play in a day's box score; only that day's matchup has the lineups. */
+  opponentRows(resp) {
+    for (const m of resp.schedule || []) {
+      const sides = [m.home || {}, m.away || {}];
+      const ids = sides.map((x) => x.teamId);
+      if (!ids.includes(this.s.teamId)) continue;
+      const [mine, theirs] = ids[0] === this.s.teamId ? [sides[0], sides[1]] : [sides[1], sides[0]];
+      const roster = mine.rosterForCurrentScoringPeriod;
+      if (roster && Object.keys(roster).length) return this.dayRows(theirs);
+    }
+    return {};
+  }
+
   /** {date: {team id: [Opponents.lineupRow rows]}} for past days (today excluded). */
   async lineups(latest, start, today, teamIds) {
     const out = {};
@@ -65,18 +88,23 @@ export class WeekHistory {
       const key = ['home', 'away'].find((k) => (m[k] || {}).teamId === this.s.teamId);
       const roster = key ? m[key].rosterForCurrentScoringPeriod : null;
       if (!roster || !Object.keys(roster).length) continue;
-      const rows = {};
-      for (const e of roster.entries || []) {
-        const p = e.playerPoolEntry.player;
-        const z = (p.stats || []).find((q) => q.statSplitTypeId === SINGLE_PERIOD_SPLIT && q.stats && Object.keys(q.stats).length);
-        if (z) {
-          const goalie = p.defaultPositionId === GOALIE_POSITION_ID;
-          rows[p.fullName] = [...this.packer.packRow(z.stats, goalie), e.lineupSlotId ?? null];
-        }
-      }
-      return rows;
+      return this.dayRows(m[key]);
     }
     return {};
+  }
+
+  /** {name: [stats..., slot]} of a box score side: the players with stats that day. */
+  dayRows(side) {
+    const rows = {};
+    for (const e of ((side || {}).rosterForCurrentScoringPeriod || {}).entries || []) {
+      const p = e.playerPoolEntry.player;
+      const z = (p.stats || []).find((q) => q.statSplitTypeId === SINGLE_PERIOD_SPLIT && q.stats && Object.keys(q.stats).length);
+      if (z) {
+        const goalie = p.defaultPositionId === GOALIE_POSITION_ID;
+        rows[p.fullName] = [...this.packer.packRow(z.stats, goalie), e.lineupSlotId ?? null];
+      }
+    }
+    return rows;
   }
 
   /** Players dropped since start who are not on the roster: [name, position, team, drop date, id]. */

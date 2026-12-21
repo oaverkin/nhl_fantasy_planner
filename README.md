@@ -33,7 +33,7 @@ node tests/test_worker.mjs                      # облачный сервер 
 ```
 
 Тест `tests/test_worker_parity.py` (запускается вместе с бэкендом, нужен Node.js) сверяет, что облачный
-сервер отдаёт странице тот же `/api/data`, поиск и карточку игрока, что и Python-сервер. Тесты облачного
+сервер отдаёт странице тот же `/api/data`, `/api/live`, поиск и карточку игрока, что и Python-сервер. Тесты облачного
 сервера нужны Node.js 22 или новее (база D1 в них подменяется встроенным `node:sqlite`).
 
 Оба набора не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
@@ -57,7 +57,7 @@ nhl_fantasy_planner/
 │   ├── utils.py                 вспомогательные функции (дата по ET, название команды)
 │   ├── scoring_periods.py       ScoringPeriods: соответствие даты и игрового периода ESPN, дни игр команд НХЛ
 │   ├── week_history.py          WeekHistory: статистика по дням, расстановки и убранные игроки с начала прошлой недели
-│   ├── game_results.py          Scoreboard, GameResults: соперники и счета матчей по дням
+│   ├── game_results.py          Scoreboard, GameResults: соперники, время начала и счета матчей по дням
 │   ├── matchup_score.py         MatchupScore: счёт матча по категориям и рекорды команд
 │   ├── opponents.py             Opponents: соперники по матчам лиги и их составы
 │   ├── plan_store.py            PlanStore: чтение и запись планов в espn_plans.json
@@ -65,7 +65,7 @@ nhl_fantasy_planner/
 │   ├── players.py               PlayerLists: свободные агенты и вейверы, запланированные игроки, поиск по имени
 │   ├── player_card.py           PlayerCard: карточка игрока как на ESPN (сезон, 7 дней, журнал игр)
 │   ├── data_builder.py          PlannerDataBuilder: собирает части в ответ /api/data, кэши, одна сборка за раз
-│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/search, /api/player, /api/plans
+│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/live, /api/search, /api/player, /api/plans
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
@@ -88,11 +88,13 @@ nhl_fantasy_planner/
 │       │   ├── DayTotals        итог за день как строка TOTALS в ESPN
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
+│       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
 │       │   └── Favorites        избранные свободные агенты (до 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды)
+│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
+│       │                        NhlScores (раздел «NHL scores»)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -112,7 +114,9 @@ nhl_fantasy_planner/
   около 3 МБ за обновление вместо 5,4 МБ. Сервер собирает данные по одному запросу за раз: вторая вкладка или окно
   при открытии и автообновлении получают ответ, собранный меньше 5 минут назад, кнопка всегда берёт свежие данные.
   Если какая-то второстепенная часть (история, счёт, соперники) не загрузилась, в окне сервера появляется строка
-  с предупреждением.
+  с предупреждением. Пока открыт раздел «NHL scores» и идёт сегодняшняя игра, страница раз в минуту спрашивает
+  `/api/live`: это два запроса (табло НХЛ и боксскор сегодняшнего дня), а не полное обновление; ответ общий для всех
+  вкладок в течение 30 секунд.
 - **Ходы, которые ESPN проведёт завтра.** Если добавить или сбросить игрока после начала сегодняшних игр (например,
   в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
   берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
@@ -130,14 +134,21 @@ nhl_fantasy_planner/
 
 ## Что добавлено в последних версиях
 
+- **Раздел «NHL scores».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
+  Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
+  игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
+  `LIVE`, период и время, после — `Финал` и OT/SO. Значки справа: сколько в игре ваших игроков и игроков соперника.
+  Нажмите на игру, чтобы увидеть их: до начала — статистика сезона, во время и после — за матч, скамейка и IR
+  приглушены. Вчера — составы, как они были в боксскоре ESPN, и соперник того дня. Пока идут сегодняшние игры, счёт
+  и статистика обновляются сами раз в минуту (`/api/live`). Логотипы команд берутся с сайта ESPN.
 - **Карточка игрока, как на ESPN.** Нажмите на имя игрока (в составе, у свободных агентов, в панели дня, на скамейке в
   «Против соперника»), и откроется окно: команда, позиция, владелец, статус, место по позиции, % в составах; статистика
   за сезон и последние 7 дней по всем 16 категориям лиги (у вратарей 8); журнал игр — 5 последних, «Показать ещё» — 15,
   сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
-  агенты», «Счёт по категориям» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
-  (`#plan`, `#vs`, `#agents`, `#score`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
+  агенты», «Счёт по категориям», «NHL scores» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Что сделать» (предупреждения плана и игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
   на строку, пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
@@ -233,7 +244,7 @@ node tests/test_worker.mjs                      # cloud server (Cloudflare Worke
 ```
 
 The `tests/test_worker_parity.py` test (runs with the backend suite, needs Node.js) checks that the cloud
-server gives the page the same `/api/data`, search and player card as the Python server. The cloud server
+server gives the page the same `/api/data`, `/api/live`, search and player card as the Python server. The cloud server
 tests need Node.js 22 or newer (they stand in for the D1 database with the built-in `node:sqlite`).
 
 Neither suite touches the network or needs ESPN keys. A passing run ends with `OK` (Python) and
@@ -257,7 +268,7 @@ nhl_fantasy_planner/
 │   ├── utils.py                 helpers (ET date, team name)
 │   ├── scoring_periods.py       ScoringPeriods: maps dates to ESPN scoring periods, NHL teams' game days
 │   ├── week_history.py          WeekHistory: per-day stats, lineups and dropped players since the previous week
-│   ├── game_results.py          Scoreboard, GameResults: opponents and scores of games by day
+│   ├── game_results.py          Scoreboard, GameResults: opponents, start times and scores of games by day
 │   ├── matchup_score.py         MatchupScore: matchup score by category and team records
 │   ├── opponents.py             Opponents: league matchup opponents and their rosters
 │   ├── plan_store.py            PlanStore: reads and writes plans in espn_plans.json
@@ -265,7 +276,7 @@ nhl_fantasy_planner/
 │   ├── players.py               PlayerLists: free agents and waivers, planned players, name search
 │   ├── player_card.py           PlayerCard: a player's card as on ESPN (season, last 7 days, game log)
 │   ├── data_builder.py          PlannerDataBuilder: puts the parts into the /api/data answer, caches, one build at a time
-│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/search, /api/player, /api/plans
+│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/live, /api/search, /api/player, /api/plans
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
@@ -288,11 +299,13 @@ nhl_fantasy_planner/
 │       │   ├── DayTotals        day totals like ESPN's TOTALS row
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
+│       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
 │       │   └── Favorites        favorite free agents (up to 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice)
+│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
+│       │                        NhlScores (the "NHL scores" section)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -311,6 +324,8 @@ nhl_fantasy_planner/
   shown weeks only — about 3 MB per refresh instead of 5.4 MB. The server builds one response at a time: another tab
   or window gets a response built less than 5 minutes ago on page load and auto-refresh, while the button always
   fetches fresh data. If an optional part (history, score, opponents) fails to load, the server window shows a warning.
+  While the "NHL scores" section is open and a game of today is on, the page asks `/api/live` once a minute: two
+  requests (the NHL scoreboard and today's box score), not a full refresh; all tabs share the answer for 30 seconds.
 - **Moves ESPN applies tomorrow.** Adds and drops made after today's games start (e.g. on Sunday for the next
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
   player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right
@@ -328,14 +343,21 @@ nhl_fantasy_planner/
 
 ## Recent features
 
+- **"NHL scores" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
+  The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
+  shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the
+  period and clock, after it `Финал` with OT/SO. Badges on the right: how many of your players and the opponent's are
+  in the game. Click a game to see them: season stats before it, game stats during and after, bench and IR dimmed.
+  Yesterday shows the lineups as they were in ESPN's box score and that day's opponent. While today's games are on,
+  the score and stats refresh by themselves once a minute (`/api/live`). Team logos come from ESPN's site.
 - **Player card, as on ESPN.** Click a player's name (on the roster, among free agents, in the day panel, on the bench in
   "Vs opponent") to open a pop-up: team, position, manager, status, position rank, % rostered; season and last 7 days
   stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
-- **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score"
-  and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
-  (`#plan`, `#vs`, `#agents`, `#score`). Above the roster: the matchup score, a "Today" card (today's games in slots,
+- **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
+  "NHL scores" and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Above the roster: the matchup score, a "Today" card (today's games in slots,
   yours and the opponent's, and who is benched) and a "To do" block (plan warnings and benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
   hover, explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
 - **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season

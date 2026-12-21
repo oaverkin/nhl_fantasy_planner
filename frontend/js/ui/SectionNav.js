@@ -1,7 +1,7 @@
-// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score).
+// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games).
 // The section is in the address (#vs, #agents...), so it survives a reload and can be bookmarked;
 // without one the last chosen section from localStorage opens.
-const SECTIONS = ['plan', 'vs', 'agents', 'score'];
+const SECTIONS = ['plan', 'vs', 'agents', 'score', 'nhl'];
 
 class SectionNav {
   constructor() {
@@ -26,6 +26,7 @@ class SectionNav {
   render() {
     document.querySelectorAll('section.view').forEach(v => { v.hidden = v.dataset.view !== this.current; });
     document.querySelector('.topbtns').hidden = this.current !== 'plan';   // roster buttons only next to the roster
+    document.querySelector('.top').hidden = this.current === 'nhl';        // the week's summary is not about the day's games
     document.querySelectorAll('#nav .it').forEach(b => {
       const on = b.dataset.sec === this.current;
       b.classList.toggle('on', on);

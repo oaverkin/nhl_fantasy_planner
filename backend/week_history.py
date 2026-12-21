@@ -1,4 +1,6 @@
 """What has already happened since the start of the previous (or this) week: stats by day, lineups, dropped players."""
+from datetime import timedelta
+
 from .opponents import Opponents
 from .scoring_periods import ScoringPeriods
 from .settings import GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT
@@ -40,6 +42,28 @@ class WeekHistory:
                 out[day.isoformat()] = rows
         return out
 
+    def opponent_days(self, latest, start, today):
+        """{date: {name: [stats..., slot]}} for yesterday and today: game stats of the team I played that day
+        (from the box scores already asked for day_stats); a day without stats is left out."""
+        out = {}
+        for day, resp in self._week_boxes(latest, start, today):
+            rows = self.opponent_rows(resp) if day >= today - timedelta(days=1) else None
+            if rows:
+                out[day.isoformat()] = rows
+        return out
+
+    def opponent_rows(self, resp):
+        """{name: [stats..., slot]} of the team I play in a day's box score. The answer lists the whole season's
+        matchups; only that day's one has the lineups."""
+        for m in resp.get('schedule', []):
+            sides = [m.get('home') or {}, m.get('away') or {}]
+            ids = [x.get('teamId') for x in sides]
+            if self.s.team_id in ids:
+                mine, theirs = (sides[0], sides[1]) if ids[0] == self.s.team_id else (sides[1], sides[0])
+                if mine.get('rosterForCurrentScoringPeriod'):
+                    return self._day_rows(theirs)
+        return {}
+
     def lineups(self, latest, start, today, team_ids):
         """{date: {team id: [Opponents.lineup_row rows]}} for past days from start (today excluded)."""
         out = {}
@@ -55,22 +79,28 @@ class WeekHistory:
                             Opponents.lineup_row(e) for e in roster.get('entries', [])]
         return out
 
+    def my_rows(self, resp):
+        """{name: [stats..., slot]} of my team in a day's box score."""
+        return self._my_day_rows(resp)
+
     def _my_day_rows(self, resp):
         for m in resp.get('schedule', []):
             side = next((m.get(k) for k in ('home', 'away') if (m.get(k) or {}).get('teamId') == self.s.team_id), None)
-            roster = (side or {}).get('rosterForCurrentScoringPeriod')
-            if not roster:
-                continue
-            rows = {}
-            for e in roster.get('entries', []):
-                p = e['playerPoolEntry']['player']
-                z = next((q for q in (p.get('stats') or [])
-                          if q.get('statSplitTypeId') == SINGLE_PERIOD_SPLIT and q.get('stats')), None)
-                if z:
-                    goalie = p.get('defaultPositionId') == GOALIE_POSITION_ID
-                    rows[p['fullName']] = self.packer.pack_row(z['stats'], goalie) + [e.get('lineupSlotId')]
-            return rows
+            if (side or {}).get('rosterForCurrentScoringPeriod'):
+                return self._day_rows(side)
         return {}
+
+    def _day_rows(self, side):
+        """{name: [stats..., slot]} of a box score side: the players with stats that day."""
+        rows = {}
+        for e in ((side or {}).get('rosterForCurrentScoringPeriod') or {}).get('entries', []):
+            p = e['playerPoolEntry']['player']
+            z = next((q for q in (p.get('stats') or [])
+                      if q.get('statSplitTypeId') == SINGLE_PERIOD_SPLIT and q.get('stats')), None)
+            if z:
+                goalie = p.get('defaultPositionId') == GOALIE_POSITION_ID
+                rows[p['fullName']] = self.packer.pack_row(z['stats'], goalie) + [e.get('lineupSlotId')]
+        return rows
 
     def drops(self, latest, start, today, on_roster, stats):
         """Players dropped since start who are not on the roster: [name, position, team, drop date ET, player id]."""

@@ -19,6 +19,7 @@ export class PlannerDataBuilder {
   static REUSE_MS = 300000;      // an auto-refresh gets the last result if it is this fresh
   static MAX_HISTORY_DAYS = 21;  // how far before the current Monday history may be asked
   static CARD_MS = 300000;       // a player's card is asked again after this long: stats change during games
+  static LIVE_MS = 30000;        // /api/live answers are shared this long: tabs polling during games ask ESPN once
 
   /** past: cache of finished days' box scores and transactions; they are the same for every team of a league,
    *  so the Worker passes one Map per league. */
@@ -38,6 +39,7 @@ export class PlannerDataBuilder {
     this.schedule = null;          // NHL schedule of the last build: the player card takes dates from it
     this.card = new PlayerCard(settings, client, this.packer, (id) => this.players.teamLabel(id));
     this.cards = new Map();        // {player id: {t, card}}
+    this.lastLive = null;          // {t, p}: the last /api/live answer (a promise, shared by requests at the same time)
   }
 
   /** A player's card for /api/player, kept CARD_MS; does not wait for a running build. */
@@ -49,6 +51,33 @@ export class PlannerDataBuilder {
     const card = await this.card.build(playerId, schedule, new ScoringPeriods(schedule), etDate(now));
     this.cards.set(playerId, { t: now, card });
     return card;
+  }
+
+  /** Today's score while games are on, for /api/live (backend/data_builder.py live): the scoreboard and
+   *  today's box score, two requests; shared LIVE_MS. Does not wait for a running build. */
+  live(now = Date.now()) {
+    if (this.lastLive && now - this.lastLive.t < PlannerDataBuilder.LIVE_MS) return this.lastLive.p;
+    const p = this.doLive(now);
+    this.lastLive = { t: now, p };
+    p.catch(() => { if (this.lastLive && this.lastLive.p === p) this.lastLive = null; });   // a failure is asked again
+    return p;
+  }
+
+  async doLive(now) {
+    const today = etDate(now);
+    const schedule = this.schedule || await this.client.proSchedule();
+    this.schedule = schedule;
+    const periods = new ScoringPeriods(schedule);
+    const out = { day: today, gm: await safely(() => this.gameResults.today(schedule, today), {}, 'NHL game results'), ds: {}, od: {} };
+    const sp = periods.periodOf(today);
+    if (sp !== null) {
+      const box = await this.client.boxScore(sp);
+      const history = new WeekHistory(this.s, this.client, this.packer, periods);
+      for (const [key, rows] of [['ds', history.myDayRows(box)], ['od', history.opponentRows(box)]]) {
+        if (Object.keys(rows).length) out[key][today] = rows;
+      }
+    }
+    return out;
   }
 
   /** Name search for /api/search; see PlayerLists.search. */
@@ -107,9 +136,10 @@ export class PlannerDataBuilder {
 
     const matchupsP = cur ? safely(() => c.matchups(Opponents.periods(cur)), {}, 'league matchups') : Promise.resolve({});
     const listed = new Set([...sk, ...g].map((row) => row[6]));
-    const [dr, ds, gm, rule, matchups, planned] = await Promise.all([
+    const [dr, ds, od, gm, rule, matchups, planned] = await Promise.all([
       safely(() => history.drops(latest, hs, today, me.playerIds(), stats), [], 'dropped players'),
       safely(() => history.dayStats(latest, hs, today), {}, 'stats by day'),
+      safely(() => history.opponentDays(latest, hs, today), {}, "opponent's stats"),
       gmP,
       ruleP,
       matchupsP,
@@ -117,14 +147,14 @@ export class PlannerDataBuilder {
     ]);
     this.acqRule = rule || this.acqRule;
     Object.assign(acq, this.acqRule || {});
-    const op = await safely(() => new Opponents(this.s, c, this.oppRosters).build(
-      cur, (ids) => history.lineups(latest, hs, today, ids), matchups, !auto), {}, 'opponents');
+    const op = await safely(() => new Opponents(this.s, c, this.oppRosters, this.packer).build(
+      cur, (ids) => history.lineups(latest, hs, today, ids), matchups, !auto, stats), {}, 'opponents');
     const sc = await safely(() => new MatchupScore(this.s).build(cur, matchups), {}, 'matchup score');
 
     // the same keys and order as the Python server
     return {
       start, hs, ts: new Date(now).toISOString(), tid: this.s.teamId, tn: me.name, acq, roster, sk, g,
-      teams: periods.gameDays(hs, end), st: stats, dr, ds, gm, op, sc, pa: planned[0], pt: planned[1],
+      teams: periods.gameDays(hs, end), st: stats, dr, ds, od, gm, op, sc, pa: planned[0], pt: planned[1],
     };
   }
 

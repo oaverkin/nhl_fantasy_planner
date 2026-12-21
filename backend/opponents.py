@@ -12,10 +12,11 @@ class Opponents:
     MATCHUPS_BEFORE = 1
     MATCHUPS_AHEAD = 3
 
-    def __init__(self, settings, client, rosters=None):
+    def __init__(self, settings, client, rosters=None, packer=None):
         self.s = settings
         self.client = client
-        # {team id: {'n': name, 'r': roster rows}}: opponents' rosters kept between builds
+        self.packer = packer
+        # {team id: {'n': name, 'r': roster rows, 's': {name: season stats}}}: opponents' rosters kept between builds
         self.rosters = {} if rosters is None else rosters
 
     @classmethod
@@ -23,11 +24,12 @@ class Opponents:
         """Matchup periods shown as week tabs: the previous one, the current one and the next ones."""
         return list(range(max(1, current - cls.MATCHUPS_BEFORE), current + cls.MATCHUPS_AHEAD))
 
-    def build(self, current, history_lineups, schedule, refresh_all=True):
+    def build(self, current, history_lineups, schedule, refresh_all=True, stats=None):
         """{'m': {matchup: opponent id}, 't': {id: {'n': name, 'r': roster}}, 'p': {date: {id: lineup}}}.
         schedule: ESPN matchups response for periods(current). history_lineups(ids) returns past days' lineups.
         The current opponent's roster is read on every build, the others only when refresh_all
-        (refresh button, server start) or when they are not in memory yet."""
+        (refresh button, server start) or when they are not in memory yet.
+        stats {name: season stats} gets the opponents' players (they come in the same roster answer)."""
         if not current:
             return {}
         wanted = self.periods(current)
@@ -49,7 +51,11 @@ class Opponents:
                 team = self._team(tid)
                 if team:
                     self.rosters[tid] = team
-        teams = {str(t): self.rosters[t] for t in need if t in self.rosters}
+        teams = {str(t): {'n': self.rosters[t]['n'], 'r': self.rosters[t]['r']} for t in need if t in self.rosters}
+        if stats is not None:
+            for t in sorted(need):
+                for name, row in (self.rosters.get(t) or {}).get('s', {}).items():
+                    stats.setdefault(name, row)
         # past days' lineups: mine and the opponents' (a day's box score only has the team I played)
         ids = [self.s.team_id] + sorted(need)
         return {'m': opp, 't': teams, 'p': history_lineups(ids)}
@@ -59,7 +65,12 @@ class Opponents:
         t = next((x for x in self.client.team_lineup(team_id).get('teams', []) if x.get('id') == team_id), None)
         if not t:
             return None
-        return {'n': team_name(t), 'r': [self.roster_row(e) for e in (t.get('roster') or {}).get('entries', [])]}
+        entries = (t.get('roster') or {}).get('entries', [])
+        season = {}
+        if self.packer:
+            for e in entries:
+                self.packer.put(season, e['playerPoolEntry']['player'])
+        return {'n': team_name(t), 'r': [self.roster_row(e) for e in entries], 's': season}
 
     @staticmethod
     def roster_row(entry):

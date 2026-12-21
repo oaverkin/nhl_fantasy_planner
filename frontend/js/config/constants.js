@@ -18,6 +18,7 @@ const FORECAST_DAYS = 60;         // how many days ahead the data has a schedule
 const DEFAULT_DATA_END = '2027-01-28';
 const AUTO_SYNC_MS = 30 * 60 * 1000;    // ESPN auto-refresh: not more often, and only while the tab is on screen
 const AUTO_SYNC_CHECK_MS = 60 * 1000;   // how often to check whether it is time
+const LIVE_POLL_MS = 60 * 1000;         // today's score in the NHL section while games are on: not more often
 const SEARCH_MIN_CHARS = 3;         // search for other teams' players on ESPN: from this text length
 const SEARCH_DELAY_MS = 400;        // and this long after the last key press
 

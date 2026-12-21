@@ -24,6 +24,7 @@ class App {
     this.roster = new RosterTable(this);
     this.matchupPanel = new MatchupPanel(this);
     this.scoreCard = new ScoreCard(this);
+    this.nhl = new NhlScores(this);
     this.todayCard = new TodayCard(this);
     this.agents = new FreeAgentList(this);
     this.playerCard = new PlayerCard(this);
@@ -222,6 +223,9 @@ class App {
     this.liveSync(true);
     setInterval(() => this.autoSync(), AUTO_SYNC_CHECK_MS);
     document.addEventListener('visibilitychange', () => this.autoSync());
+    // today's score in the NHL section: the section itself decides whether it is time (games on, shown, on screen)
+    setInterval(() => this.nhl.tick(), LIVE_POLL_MS / 4);
+    document.addEventListener('visibilitychange', () => this.nhl.tick());
     this.planSync.watch();
   }
 
@@ -232,6 +236,7 @@ class App {
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
     this.weekTabs.render();
     this.scoreCard.render();
+    this.nhl.render();
     this.todayCard.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
     this.tiles.render(summary, this.benchNames());

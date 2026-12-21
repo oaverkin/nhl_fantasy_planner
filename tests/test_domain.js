@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -390,6 +390,63 @@ test('MatchupScore: текущая неделя до первой игры — �
   assert.ok(MatchupScore.pick(d, cal, '2026-12-14', cal.end('2026-12-14')).score.upcoming);   // last day of the week
   // a finished week without a score shows nothing
   assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', DateUtil.addDays(cal.end('2026-12-14'), 1)), null);
+});
+
+test('NhlGames: игры дня по одному разу, со временем, счётом и часами', () => {
+  const d = mkData({ 1: ['DAL', ['2026-12-21']], 2: ['MTL', ['2026-12-21']], 3: ['EDM', ['2026-12-21']], 4: ['VAN', ['2026-12-21']] });
+  d.games = {
+    1: { '2026-12-21': ['MTL', 0, 501, 1, 2, 3, '', 2000, '2nd - 4:12'] },
+    2: { '2026-12-21': ['DAL', 1, 501, 1, 3, 2, '', 2000, '2nd - 4:12'] },
+    3: { '2026-12-21': ['VAN', 1, 502, 0, 0, 0, '', 1000, ''] },
+    4: { '2026-12-21': ['EDM', 0, 502, 0, 0, 0, '', 1000, ''], '2026-12-22': ['EDM', 1, 503, 0, 0, 0, '', 9000, ''] },
+  };
+  const g = NhlGames.ofDay(d, '2026-12-21');
+  assert.deepStrictEqual(g.map(x => x.id), [502, 501]);                 // by start time, each game once
+  assert.deepStrictEqual([g[1].away.abbr, g[1].away.goals, g[1].home.abbr, g[1].home.goals], ['DAL', 2, 'MTL', 3]);
+  assert.deepStrictEqual([g[1].state, g[1].clock, g[0].start], [1, '2nd - 4:12', 1000]);
+  // older rows without the start and clock still give games
+  d.games = { 1: { '2026-12-21': ['MTL', 0, 501, 2, 2, 3, 'OT'] } };
+  assert.deepStrictEqual(NhlGames.ofDay(d, '2026-12-21').map(x => [x.start, x.suffix, x.home.abbr]), [[null, 'OT', 'MTL']]);
+});
+
+test('NhlGames: игроки игры и что показывать до и после начала', () => {
+  const d = mkData({});
+  d.roster = [{ name: 'Mine', pos: 1, team: 1, ir: false, acq: '', out: '' },
+    { name: 'Gone', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
+    { name: 'Later', pos: 1, team: 1, ir: false, acq: '2026-12-22', out: '' },
+    { name: 'Other', pos: 4, team: 9, ir: false, acq: '', out: '' }];
+  const game = { id: 1, state: 0, home: { team: 2 }, away: { team: 1 } };
+  const mine = NhlGames.inGame(game, NhlGames.myPlayers(d, '2026-12-21'));
+  assert.deepStrictEqual(mine.map(p => p.name), ['Mine']);
+  const opp = NhlGames.oppPlayers({ roster: [['G1', 5, 2, 5, '', 1], ['F1', 1, 2, 7, 'DTD', 2], ['Hurt', 3, 2, 8, 'OUT', 3]] });
+  assert.deepStrictEqual(NhlGames.inGame(game, opp).map(p => [p.name, p.bench, p.ir]), [['F1', true, false], ['Hurt', false, true], ['G1', false, false]]);
+  const season = { Mine: [30, 10, 12] };
+  assert.deepStrictEqual(NhlGames.statsFor(mine[0], game, {}, season), { cells: [10, 12], tag: 'сезон', slot: null });
+  const live = { ...game, state: 1 }, row = [0, 1, 0, 1, 0, 0, 0, 0, 0, 20, 900, 0, 2, 0, 0, 0, 3];
+  const s = NhlGames.statsFor(mine[0], live, { Mine: row }, season);
+  assert.deepStrictEqual([s.tag, s.cells.length, s.cells[0], s.slot], ['матч', 15, 1, 3]);
+  assert.strictEqual(NhlGames.statsFor(mine[0], { ...game, state: 2 }, {}, season).tag, 'не играл');
+});
+
+test('NhlGames: живой счёт дополняет данные, вчерашние составы из протокола, когда спрашивать снова', () => {
+  const d = new LeagueData();
+  d.games = { 1: { '2026-12-20': ['MTL', 0, 400, 2, 1, 2, '', 1, ''], '2026-12-21': ['MTL', 0, 501, 0, 0, 0, '', 2, ''] } };
+  d.dayStats = { '2026-12-21': { Old: [1] } };
+  d.oppDay = { '2026-12-21': { Theirs: [1] } };
+  d.applyLive({ day: '2026-12-21', gm: { 1: { '2026-12-21': ['MTL', 0, 501, 1, 2, 0, '', 2, '1st - 5:00'] }, 2: { '2026-12-21': ['DAL', 1, 501, 1, 0, 2, '', 2, '1st - 5:00'] } },
+    ds: { '2026-12-21': { New: [2] } }, od: {} });
+  assert.deepStrictEqual([d.games[1]['2026-12-21'][3], d.games[1]['2026-12-21'][8], d.games[2]['2026-12-21'][0]], [1, '1st - 5:00', 'DAL']);
+  assert.strictEqual(d.games[1]['2026-12-20'][2], 400);                       // other days stay
+  assert.deepStrictEqual(Object.keys(d.dayStats['2026-12-21']), ['New']);
+  assert.deepStrictEqual(Object.keys(d.oppDay['2026-12-21']), ['Theirs']);   // an empty part keeps what was there
+  d.applyLive(null);
+  assert.deepStrictEqual(NhlGames.lineupPlayers([['A', 1, 5, 7, 1, 9], ['B', 4, 5, 8, 0, 10], ['C', 5, 5, 5, 1, 11]])
+    .map(p => [p.name, p.team, p.bench, p.ir]), [['A', 5, true, false], ['B', 5, false, true], ['C', 5, false, false]]);
+  const g = (state, start) => ({ state, start });
+  assert.strictEqual(NhlGames.anyLive([g(2, 1), g(0, 5000)], 4000), false);   // finished, next one not yet
+  assert.strictEqual(NhlGames.anyLive([g(2, 1), g(0, 5000)], 6000), true);    // should have started
+  assert.strictEqual(NhlGames.anyLive([g(1, 1)], 0), true);
+  assert.strictEqual(NhlGames.anyLive([g(0, null)], 9e12), false);            // no start time: not asked
 });
 
 test('Favorites: добавить, убрать и лимит 50', () => {

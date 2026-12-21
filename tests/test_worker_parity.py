@@ -116,6 +116,8 @@ class WorkerParityTest(unittest.TestCase):
         for r in runs:
             if 'search' in r:
                 data = builder.search(r['search'])
+            elif 'live' in r:
+                data = builder.live()
             elif 'card' in r:
                 data = builder.player_card(r['card'])
             else:
@@ -134,6 +136,8 @@ class WorkerParityTest(unittest.TestCase):
             (Planned, [{'want': [700, 701, 600, 12345], 'from': prev, 'auto': False}]),
             (LiveScore, [{'want': [700], 'from': prev, 'auto': False}, {'want': [700], 'from': prev, 'auto': True}]),
             (FakeClient, [{'search': 'sta'}]),
+            (FakeClient, [{'live': 1}]),                                              # today's score alone
+            (FakeClient, [{'want': [], 'from': prev, 'auto': False}, {'live': 1}]),   # after a build: its schedule
             (Card, [{'card': 4233875}]),
             (Card, [{'want': [], 'from': None, 'auto': False}, {'card': 4233875}, {'card': 4233875}]),
             (GoalieCard, [{'card': 8}]),
