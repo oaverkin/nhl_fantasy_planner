@@ -83,9 +83,10 @@ class RosterTable {
     }).join('');
     const counted = g.filter(d => PlayerRules.presentOn(p, days[d].iso, first) && !PlayerRules.isIR(p, days[d].iso)).length;
     const cls = [p.dropped ? 'dropped' : '', p.added ? 'added' : '', p.ir ? 'ir' : '', n % 2 ? '' : 'z'].join(' ');
-    const btnDrop = p.dropped
-      ? `<button type="button" data-a="undrop" data-i="${i}">Вернуть</button>`
-      : `<button type="button" data-a="${p.added ? 'remove' : 'drop'}" data-i="${i}">${p.added ? 'Отменить' : 'Убрать'}</button>`;
+    // icons instead of words keep the actions column narrow; the words are in the tooltip and for screen readers
+    const icon = (action, sign, text) => `<button type="button" class="ico" data-a="${action}" data-i="${i}" title="${text}" aria-label="${text}">${sign}</button>`;
+    const btnDrop = p.dropped ? icon('undrop', '↺', 'Вернуть в состав')
+      : p.added ? icon('remove', '✕', 'Отменить добавление') : icon('drop', '✕', 'Убрать из состава');
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
     return `<tr class="${cls}"><td class="name"><span class="pn">${PlayerCard.link(a.data, p.name)}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>` +
       RosterTable.statCells(a.data.stats, p) + `${cells}<td class="num">${counted}</td><td>${contrib}</td><td class="acts"><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
