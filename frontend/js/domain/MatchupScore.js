@@ -37,13 +37,14 @@ class MatchupScore {
   }
 
   /**
-   * The matchup of the selected week: its score from ESPN, or for a week that has not started yet
-   * a zero score against that week's opponent. null when there is nothing to show.
+   * The matchup of the selected week: its score from ESPN, or for a week that is not over and has no score yet
+   * a zero score against that week's opponent. That includes the current week before its first game:
+   * ESPN keeps the previous matchup as current until then. null when there is nothing to show.
    */
   static pick(data, calendar, weekStart, today) {
     const own = MatchupScore.of(data, calendar, weekStart);
     if (own) return { start: weekStart, score: own };
-    const score = weekStart > today ? MatchupScore.upcoming(data, calendar, weekStart) : null;
+    const score = calendar.end(weekStart) >= today ? MatchupScore.upcoming(data, calendar, weekStart) : null;
     return score ? { start: weekStart, score } : null;
   }
 

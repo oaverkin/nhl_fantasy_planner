@@ -380,6 +380,18 @@ test('MatchupScore: будущая неделя — матч ещё не нач�
   assert.strictEqual(MatchupScore.pick(new LeagueData(), cal, '2026-12-14', '2026-12-10'), null);
 });
 
+test('MatchupScore: текущая неделя до первой игры — счёта у ESPN ещё нет, карточка 0-0-0', () => {
+  const d = scoreData();
+  d.opp = { m: { 12: 3 }, t: { 3: { n: 'Kuznya Brozzers', r: [] } }, p: {} };
+  // Monday of matchup 12: ESPN still keeps matchup 11 as current, so there is no score for 12
+  const f = MatchupScore.pick(d, cal, '2026-12-14', '2026-12-14');
+  assert.ok(f && f.score.upcoming);
+  assert.strictEqual(f.score.op.name, 'Kuznya Brozzers');
+  assert.ok(MatchupScore.pick(d, cal, '2026-12-14', cal.end('2026-12-14')).score.upcoming);   // last day of the week
+  // a finished week without a score shows nothing
+  assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', DateUtil.addDays(cal.end('2026-12-14'), 1)), null);
+});
+
 test('Favorites: добавить, убрать и лимит 50', () => {
   const f = new Favorites();
   assert.strictEqual(f.toggle('A'), 'added');

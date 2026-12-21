@@ -24,7 +24,7 @@ button.link{border:0;background:none;color:var(--acc);padding:0;font-size:12.5px
 button.link:hover{text-decoration:underline;background:none}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default;transform:none}
-button[hidden]{display:none}
+[hidden]{display:none!important}   /* wins over any display rule, e.g. button.score-card{display:block} */
 tfoot td,tr.sum td{background:#faf9f6;color:var(--mut);font-size:12.5px}
 td.bad,td.ok{background:var(--bad-s)!important;color:var(--bad)!important;font-weight:700}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
