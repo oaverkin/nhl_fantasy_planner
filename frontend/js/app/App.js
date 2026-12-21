@@ -223,6 +223,9 @@ class App {
     this.liveSync(true);
     setInterval(() => this.autoSync(), AUTO_SYNC_CHECK_MS);
     document.addEventListener('visibilitychange', () => this.autoSync());
+    // today's score in the NHL section: the section itself decides whether it is time (games on, shown, on screen)
+    setInterval(() => this.nhl.tick(), LIVE_POLL_MS / 4);
+    document.addEventListener('visibilitychange', () => this.nhl.tick());
     this.planSync.watch();
   }
 

@@ -1,5 +1,5 @@
-"""Local HTTP server: serves frontend/, ESPN data at /api/data, player search at /api/search
-the player card at /api/player and plans at /api/plans."""
+"""Local HTTP server: serves frontend/, ESPN data at /api/data, today's score at /api/live,
+player search at /api/search, the player card at /api/player and plans at /api/plans."""
 import json
 import mimetypes
 import os
@@ -52,6 +52,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
             return self._json(200, {'live': True})
         if path == '/api/data':
             return self._api_data()
+        if path == '/api/live':
+            return self._api_live()
         if path == '/api/search':
             return self._api_search()
         if path == '/api/player':
@@ -92,6 +94,14 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._json(502, {'error': str(e)})
         except Exception as e:
             self._json(500, {'error': 'Ошибка обработки данных: %s' % e})
+
+    def _api_live(self):
+        try:
+            self._json(200, self.builder.live())
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка счёта игр: %s' % e})
 
     def _api_search(self):
         name = parse_qs(self.path.partition('?')[2]).get('q', [''])[0].strip()

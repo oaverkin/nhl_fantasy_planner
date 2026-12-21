@@ -59,12 +59,21 @@ export class GameResults {
 
   /** {team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO, start ms, clock]}} */
   async build(proSchedule, start, end, today) {
-    const teams = proSchedule.settings.proTeams;
-    const abbr = new Map(teams.map((t) => [t.id, t.abbrev]));
     for (const old of [...this.past.keys()]) if (old < start) this.past.delete(old);
     const days = [];
     for (let d = start; d <= (today < end ? today : end); d = addDays(d, 1)) days.push(d);
     const results = Object.assign({}, ...(await Promise.all(days.map((d) => this.board(d, today)))));
+    return GameResults.rows(proSchedule, start, end, results);
+  }
+
+  /** Today's games only, as build() gives them: one scoreboard request, the cache of past days untouched. */
+  async today(proSchedule, today) {
+    return GameResults.rows(proSchedule, today, today, await this.scoreboard.get(today));
+  }
+
+  static rows(proSchedule, start, end, results) {
+    const teams = proSchedule.settings.proTeams;
+    const abbr = new Map(teams.map((t) => [t.id, t.abbrev]));
     const games = {};
     for (const t of teams) {
       for (const gl of Object.values(t.proGamesByScoringPeriod || {})) {

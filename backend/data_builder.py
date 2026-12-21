@@ -37,12 +37,17 @@ class PlannerDataBuilder:
         self.card = PlayerCard(settings, client, self.packer, self.players.team_label)
         self._cards = {}      # {player id: (time.monotonic(), card)}
         self._cards_lock = threading.Lock()
+        self._live = None     # (time.monotonic(), answer) of the last /api/live
+        self._live_lock = threading.Lock()
 
     # an auto-refresh or page load gets the last result if it is this fresh; the refresh button always rebuilds
     REUSE_SECONDS = 300
 
     # a player's card is asked again after this long: stats change during games
     CARD_SECONDS = 300
+
+    # /api/live answers are shared for this long: several tabs polling during games ask ESPN once
+    LIVE_SECONDS = 30
 
     # how far before the current Monday history may be asked: the previous matchup is up to 14 days long
     MAX_HISTORY_DAYS = 21
@@ -94,7 +99,7 @@ class PlannerDataBuilder:
         # history is optional: if it fails, the page works without it
         data['dr'] = self._safely(lambda: history.drops(latest, hs, today, me.player_ids(), stats), [], 'dropped players')
         data['ds'] = self._safely(lambda: history.day_stats(latest, hs, today), {}, 'stats by day')
-        data['od'] = self._safely(lambda: history.opponent_today(latest, hs, today), {}, "opponent's stats today")
+        data['od'] = self._safely(lambda: history.opponent_days(latest, hs, today), {}, "opponent's stats")
         data['gm'] = self._safely(lambda: self.game_results.build(schedule, hs, end, today), {}, 'NHL game results')
         # the acquisition limit rule is re-read at server start and on the refresh button;
         # if that fails, the old one stays. The week's limit itself is counted by the page from the fresh schedule.
@@ -147,6 +152,31 @@ class PlannerDataBuilder:
         with self._cards_lock:
             self._cards[player_id] = (time.monotonic(), card)
         return card
+
+    def live(self):
+        """Today's score while games are on (/api/live), for the page's NHL scores section:
+        {'day': today, 'gm': {team: {today: game row}}, 'ds': {today: my game stats}, 'od': {today: the opponent's}}.
+        Two requests: the public NHL scoreboard and ESPN's box score of today. Shared for LIVE_SECONDS;
+        does not wait for a running build."""
+        with self._live_lock:
+            if self._live and time.monotonic() - self._live[0] < self.LIVE_SECONDS:
+                return self._live[1]
+            today = datetime.now(tz=ET).date()
+            schedule = self.schedule or self.client.pro_schedule()
+            self.schedule = schedule
+            periods = ScoringPeriods(schedule)
+            day = today.isoformat()
+            out = {'day': day, 'gm': self._safely(lambda: self.game_results.today(schedule, today), {}, 'NHL game results'),
+                   'ds': {}, 'od': {}}
+            sp = periods.period_of(today)
+            if sp is not None:
+                box = self.client.box_score(sp)
+                history = WeekHistory(self.s, self.client, self.packer, periods)
+                for key, rows in (('ds', history.my_rows(box)), ('od', history.opponent_rows(box))):
+                    if rows:
+                        out[key][day] = rows
+            self._live = (time.monotonic(), out)
+            return out
 
     def search(self, name):
         """Name search for the page (/api/search); see PlayerLists.search."""

@@ -17,9 +17,13 @@ class EventBinder {
       const b = e.target.closest('button[data-game]');
       if (b) a.nhl.toggle(+b.dataset.game);
     });
+    Html.byId('nhlDays').addEventListener('click', e => {
+      const b = e.target.closest('button[data-nday]');
+      if (b) a.nhl.setDay(+b.dataset.nday);
+    });
     Html.byId('nav').addEventListener('click', e => {
       const b = e.target.closest('button[data-sec]');
-      if (b) a.nav.show(b.dataset.sec);
+      if (b) { a.nav.show(b.dataset.sec); a.nhl.tick(); }
     });
     ['sort', 'kind'].forEach(id => Html.byId(id).addEventListener('change', () => { a.agents.reversed = false; }));
     ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>

@@ -166,6 +166,18 @@ await test('player card: id checked, ESPN errors 502', async () => {
   eq((await miss.json()).error, 'ESPN не нашёл игрока 1.', 'text');
 });
 
+await test('live: today\'s score from the builder, ESPN errors 502, GET only', async () => {
+  let fail = false;
+  const make = () => ({ live: async () => { if (fail) throw new EspnError('ESPN ответил ошибкой 503.'); return { day: '2026-12-21', gm: {} }; } });
+  const env = { ...ENV, TEAM_ID: '97' };
+  const r = await handleApi(req('/api/live'), env, make);
+  eq(r.status, 200, 'status');
+  eq((await r.json()).day, '2026-12-21', 'answer');
+  fail = true;
+  eq((await handleApi(req('/api/live'), env, make)).status, 502, 'ESPN error');
+  eq((await handleApi(req('/api/live', { method: 'POST' }), env, make)).status, 405, 'POST');
+});
+
 await test('builder keeps a player card for five minutes', async () => {
   let asked = 0;
   const schedule = { settings: { proTeams: [{ id: 9, abbrev: 'DAL', proGamesByScoringPeriod: {
@@ -342,7 +354,7 @@ await test('with Access: no token is 401, a new user must choose a team first', 
   const env = { ...CLOUD, DB: fakeD1() };
   const f = fakeBuilder(() => ({ ok: 1 }));
   const deps = { makeBuilder: f.make, directory: fakeDirectory().dir, auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) };
-  for (const p of ['/api/data', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
+  for (const p of ['/api/data', '/api/live', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
     const r = await cloudCall(env, deps, null, p);
     eq(r.status, 401, 'no token ' + p);
   }
@@ -350,7 +362,7 @@ await test('with Access: no token is 401, a new user must choose a team first', 
   const me = await cloudCall(env, deps, 'new@x.ru', '/api/me');
   eq(JSON.stringify(me.body), JSON.stringify({ email: 'new@x.ru', league: null, team: null, leagueName: null,
     teamName: null, fixed: false, leagues: [1, 2] }), 'me before the choice');
-  for (const p of ['/api/data', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
+  for (const p of ['/api/data', '/api/live', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
     const r = await cloudCall(env, deps, 'new@x.ru', p);
     eq(r.status, 409, 'not chosen ' + p);
     eq(r.body.choose, true, 'choose flag');

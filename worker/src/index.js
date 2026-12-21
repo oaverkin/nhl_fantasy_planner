@@ -1,6 +1,6 @@
 // Cloud server of the planner: the same /api/* contract as backend/http_server.py,
 // plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
-// /api/ping, /api/data, /api/search, /api/player, /api/plans (plans and favorites in D1),
+// /api/ping, /api/data, /api/live, /api/search, /api/player, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
 import { EspnClient, EspnError } from './espn_client.js';
 import { PlannerDataBuilder } from './data_builder.js';
@@ -141,6 +141,10 @@ export function apiSearch(url, env, makeBuilder, choice = defaultChoice(env)) {
   return withBuilder(env, makeBuilder, choice, 'Ошибка поиска', (b) => b.search(name));
 }
 
+export function apiLive(env, makeBuilder, choice = defaultChoice(env)) {
+  return withBuilder(env, makeBuilder, choice, 'Ошибка счёта игр', (b) => b.live());
+}
+
 export function apiPlayer(url, env, makeBuilder, choice = defaultChoice(env)) {
   const pid = url.searchParams.get('id') || '';
   if (!/^\d{1,12}$/.test(pid)) return json(400, { error: 'Нужен id игрока' });
@@ -234,8 +238,8 @@ export async function apiTeams(env, dir) {
   return json(200, { leagues });
 }
 
-const GET_ONLY = new Set(['/api/data', '/api/search', '/api/player', '/api/teams']);
-const NEED_TEAM = new Set(['/api/data', '/api/search', '/api/player', '/api/plans']);
+const GET_ONLY = new Set(['/api/data', '/api/live', '/api/search', '/api/player', '/api/teams']);
+const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/search', '/api/player', '/api/plans']);
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me']);
 
 export async function handleApi(request, env = {}, deps) {
@@ -260,6 +264,7 @@ export async function handleApi(request, env = {}, deps) {
   if (NEED_TEAM.has(pathname) && !who.choice) return json(409, CHOOSE);
   if (pathname === '/api/plans') return apiPlans(request, env, who);
   if (pathname === '/api/data') return apiData(url, env, makeBuilder, who.choice);
+  if (pathname === '/api/live') return apiLive(env, makeBuilder, who.choice);
   return (pathname === '/api/search' ? apiSearch : apiPlayer)(url, env, makeBuilder, who.choice);
 }
 

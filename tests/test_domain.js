@@ -428,6 +428,27 @@ test('NhlGames: игроки игры и что показывать до и п�
   assert.strictEqual(NhlGames.statsFor(mine[0], { ...game, state: 2 }, {}, season).tag, 'не играл');
 });
 
+test('NhlGames: живой счёт дополняет данные, вчерашние составы из протокола, когда спрашивать снова', () => {
+  const d = new LeagueData();
+  d.games = { 1: { '2026-12-20': ['MTL', 0, 400, 2, 1, 2, '', 1, ''], '2026-12-21': ['MTL', 0, 501, 0, 0, 0, '', 2, ''] } };
+  d.dayStats = { '2026-12-21': { Old: [1] } };
+  d.oppDay = { '2026-12-21': { Theirs: [1] } };
+  d.applyLive({ day: '2026-12-21', gm: { 1: { '2026-12-21': ['MTL', 0, 501, 1, 2, 0, '', 2, '1st - 5:00'] }, 2: { '2026-12-21': ['DAL', 1, 501, 1, 0, 2, '', 2, '1st - 5:00'] } },
+    ds: { '2026-12-21': { New: [2] } }, od: {} });
+  assert.deepStrictEqual([d.games[1]['2026-12-21'][3], d.games[1]['2026-12-21'][8], d.games[2]['2026-12-21'][0]], [1, '1st - 5:00', 'DAL']);
+  assert.strictEqual(d.games[1]['2026-12-20'][2], 400);                       // other days stay
+  assert.deepStrictEqual(Object.keys(d.dayStats['2026-12-21']), ['New']);
+  assert.deepStrictEqual(Object.keys(d.oppDay['2026-12-21']), ['Theirs']);   // an empty part keeps what was there
+  d.applyLive(null);
+  assert.deepStrictEqual(NhlGames.lineupPlayers([['A', 1, 5, 7, 1, 9], ['B', 4, 5, 8, 0, 10], ['C', 5, 5, 5, 1, 11]])
+    .map(p => [p.name, p.team, p.bench, p.ir]), [['A', 5, true, false], ['B', 5, false, true], ['C', 5, false, false]]);
+  const g = (state, start) => ({ state, start });
+  assert.strictEqual(NhlGames.anyLive([g(2, 1), g(0, 5000)], 4000), false);   // finished, next one not yet
+  assert.strictEqual(NhlGames.anyLive([g(2, 1), g(0, 5000)], 6000), true);    // should have started
+  assert.strictEqual(NhlGames.anyLive([g(1, 1)], 0), true);
+  assert.strictEqual(NhlGames.anyLive([g(0, null)], 9e12), false);            // no start time: not asked
+});
+
 test('Favorites: добавить, убрать и лимит 50', () => {
   const f = new Favorites();
   assert.strictEqual(f.toggle('A'), 'added');

@@ -57,7 +57,6 @@ class GameResults:
     def build(self, pro_schedule, start, end, today):
         """{team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO,
         start time in ms, clock of a game in progress]}}"""
-        abbr = {t['id']: t['abbrev'] for t in pro_schedule['settings']['proTeams']}
         results = {}
         for old in [k for k in self.past if k < start]:
             del self.past[old]
@@ -65,6 +64,15 @@ class GameResults:
         while d <= min(today, end):
             results.update(self._board(d, today))
             d += timedelta(days=1)
+        return self._rows(pro_schedule, start, end, results)
+
+    def today(self, pro_schedule, today):
+        """Today's games only, as build() gives them: one scoreboard request, the cache of past days untouched."""
+        return self._rows(pro_schedule, today, today, self.scoreboard.fetch(today))
+
+    @staticmethod
+    def _rows(pro_schedule, start, end, results):
+        abbr = {t['id']: t['abbrev'] for t in pro_schedule['settings']['proTeams']}
         games = {}
         for t in pro_schedule['settings']['proTeams']:
             for gl in (t.get('proGamesByScoringPeriod') or {}).values():

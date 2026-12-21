@@ -29,6 +29,17 @@ class NhlGames {
       .map(p => ({ name: p.name, pos: p.pos, team: p.team, ir: p.ir }));
   }
 
+  /** A past day's lineup from ESPN box scores ([name, pos, team, slot, played, id] rows) as players. */
+  static lineupPlayers(rows) {
+    return (rows || []).map(([name, pos, team, slot]) =>
+      ({ name, pos: +pos, team: +team, ir: slot === IR_SLOT_ID, bench: slot === BENCH_SLOT_ID, inj: '' }));
+  }
+
+  /** Whether today's score should be asked again: a game is on, or one should have started by now. */
+  static anyLive(games, now) {
+    return games.some(g => g.state === 1 || (g.state === 0 && g.start && g.start <= now));
+  }
+
   /** The opponent's roster rows as players: { name, pos, team, ir, bench, inj }. */
   static oppPlayers(opp) {
     return ((opp && opp.roster) || []).map(([name, pos, team, slot, inj]) =>

@@ -1,7 +1,7 @@
 // What has happened since the start of the previous (or this) week (backend/week_history.py).
 import { Opponents } from './opponents.js';
 import { GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT } from './settings.js';
-import { etDate } from './dates.js';
+import { addDays, etDate } from './dates.js';
 
 export class WeekHistory {
   /** cache: Map {'kind:period': answer} for finished days, shared by all builds; null disables it. */
@@ -42,18 +42,25 @@ export class WeekHistory {
     return out;
   }
 
-  /** {today: {name: [stats..., slot]}}: today's game stats of the team I play today (backend/week_history.py). */
-  async opponentToday(latest, start, today) {
+  /** {date: {name: [stats..., slot]}} for yesterday and today: game stats of the team I played that day. */
+  async opponentDays(latest, start, today) {
+    const out = {};
     for (const [day, resp] of await this.weekBoxes(latest, start, today)) {
-      if (day !== today) continue;
-      for (const m of resp.schedule || []) {
-        const sides = [m.home || {}, m.away || {}];
-        const ids = sides.map((x) => x.teamId);
-        if (ids.includes(this.s.teamId)) {
-          const rows = this.dayRows(ids[0] === this.s.teamId ? sides[1] : sides[0]);
-          return Object.keys(rows).length ? { [day]: rows } : {};
-        }
-      }
+      const rows = day >= addDays(today, -1) ? this.opponentRows(resp) : null;
+      if (rows && Object.keys(rows).length) out[day] = rows;
+    }
+    return out;
+  }
+
+  /** {name: [stats..., slot]} of the team I play in a day's box score; only that day's matchup has the lineups. */
+  opponentRows(resp) {
+    for (const m of resp.schedule || []) {
+      const sides = [m.home || {}, m.away || {}];
+      const ids = sides.map((x) => x.teamId);
+      if (!ids.includes(this.s.teamId)) continue;
+      const [mine, theirs] = ids[0] === this.s.teamId ? [sides[0], sides[1]] : [sides[1], sides[0]];
+      const roster = mine.rosterForCurrentScoringPeriod;
+      if (roster && Object.keys(roster).length) return this.dayRows(theirs);
     }
     return {};
   }

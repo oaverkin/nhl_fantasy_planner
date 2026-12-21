@@ -1,4 +1,6 @@
 """What has already happened since the start of the previous (or this) week: stats by day, lineups, dropped players."""
+from datetime import timedelta
+
 from .opponents import Opponents
 from .scoring_periods import ScoringPeriods
 from .settings import GOALIE_POSITION_ID, SINGLE_PERIOD_SPLIT
@@ -40,18 +42,26 @@ class WeekHistory:
                 out[day.isoformat()] = rows
         return out
 
-    def opponent_today(self, latest, start, today):
-        """{today: {name: [stats..., slot]}}: today's game stats of the team I play today (from today's box score,
-        already asked for day_stats); empty before ESPN has today's box score."""
+    def opponent_days(self, latest, start, today):
+        """{date: {name: [stats..., slot]}} for yesterday and today: game stats of the team I played that day
+        (from the box scores already asked for day_stats); a day without stats is left out."""
+        out = {}
         for day, resp in self._week_boxes(latest, start, today):
-            if day != today:
-                continue
-            for m in resp.get('schedule', []):
-                sides = [m.get('home') or {}, m.get('away') or {}]
-                ids = [x.get('teamId') for x in sides]
-                if self.s.team_id in ids:
-                    rows = self._day_rows(sides[1] if ids[0] == self.s.team_id else sides[0])
-                    return {day.isoformat(): rows} if rows else {}
+            rows = self.opponent_rows(resp) if day >= today - timedelta(days=1) else None
+            if rows:
+                out[day.isoformat()] = rows
+        return out
+
+    def opponent_rows(self, resp):
+        """{name: [stats..., slot]} of the team I play in a day's box score. The answer lists the whole season's
+        matchups; only that day's one has the lineups."""
+        for m in resp.get('schedule', []):
+            sides = [m.get('home') or {}, m.get('away') or {}]
+            ids = [x.get('teamId') for x in sides]
+            if self.s.team_id in ids:
+                mine, theirs = (sides[0], sides[1]) if ids[0] == self.s.team_id else (sides[1], sides[0])
+                if mine.get('rosterForCurrentScoringPeriod'):
+                    return self._day_rows(theirs)
         return {}
 
     def lineups(self, latest, start, today, team_ids):
@@ -68,6 +78,10 @@ class WeekHistory:
                         out.setdefault(day.isoformat(), {})[str(tid)] = [
                             Opponents.lineup_row(e) for e in roster.get('entries', [])]
         return out
+
+    def my_rows(self, resp):
+        """{name: [stats..., slot]} of my team in a day's box score."""
+        return self._my_day_rows(resp)
 
     def _my_day_rows(self, resp):
         for m in resp.get('schedule', []):

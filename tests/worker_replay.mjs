@@ -1,6 +1,6 @@
 // Replays ESPN answers recorded by tests/test_worker_parity.py through the Worker's data builder
 // and prints its results as JSON. Usage: node tests/worker_replay.mjs fixture.json
-// A run is a build ({want, from, auto}), a name search ({search}) or a player card ({card}).
+// A run is a build ({want, from, auto}), today's score ({live}), a name search ({search}) or a player card ({card}).
 import { readFileSync } from 'node:fs';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { GameResults } from '../worker/src/game_results.js';
@@ -45,6 +45,7 @@ for (const sc of fixture.scenarios) {
   let data = null;
   for (const run of sc.runs) {
     if ('search' in run) data = await builder.search(run.search);
+    else if ('live' in run) data = await builder.live(fixture.now);
     else if ('card' in run) data = await builder.playerCard(run.card, fixture.now);
     else data = await builder.build({ wantIds: run.want, histStart: run.from, auto: run.auto, now: fixture.now });
   }

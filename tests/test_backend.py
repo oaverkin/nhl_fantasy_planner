@@ -73,7 +73,9 @@ class FakeClient:
                                                      'matchupLimitPerScoringPeriod': True}}}
 
     def box_score(self, sp):
-        return {'schedule': [{'home': {'teamId': 3}, 'away': {'teamId': 4}}, {'home': {'teamId': 8, 'rosterForCurrentScoringPeriod': {'entries': [
+        # ESPN lists the season's matchups; only that day's one has the lineups
+        return {'schedule': [{'home': {'teamId': 3}, 'away': {'teamId': 4}}, {'home': {'teamId': 2}, 'away': {'teamId': 8}},
+                             {'home': {'teamId': 8, 'rosterForCurrentScoringPeriod': {'entries': [
             {'lineupSlotId': 3, 'playerPoolEntry': {'player': {'fullName': 'A B', 'defaultPositionId': 1, 'stats': [
                 {'statSplitTypeId': 5, 'stats': {'13': 1, '14': 2, '16': 3, '15': 1, '25': 20, '26': 1100}}]}}},
             {'lineupSlotId': 7, 'playerPoolEntry': {'player': {'fullName': 'C D', 'defaultPositionId': 4, 'stats': []}}}]}},
@@ -229,13 +231,54 @@ class BuilderTest(unittest.TestCase):
         g = d['gm']['9'][today]
         self.assertEqual(g[:7], ['FA', 0, 777, 2, 1, 4, 'OT'])    # visiting DAL lost 1-4 in overtime
         self.assertEqual((type(g[7]), g[8]), (int, ''))          # start time in ms; no clock after the game
-        # the team I play today: its players' game stats from the same box score
-        self.assertEqual(list(d['od']), [today])
+        # the team I played yesterday and play today: its players' game stats from the same box scores
+        yesterday = (datetime.now(tz=ET).date() - timedelta(days=1)).isoformat()
+        self.assertIn(today, d['od'])
+        self.assertTrue(set(d['od']) <= {yesterday, today})                 # not the whole week
         self.assertEqual(d['od'][today]['Op Live'][:4], [0, 2, 0, 2])
         self.assertEqual(d['od'][today]['Op Live'][-1], 4)
         # opponents' season stats come with their rosters
         self.assertEqual(d['st']['Op One'][:2], [30, 11])
         self.assertNotIn('s', d['op']['t']['7'])
+
+    def test_live_today(self):
+        # /api/live: today's games, my and the opponent's game stats today; two requests, shared for 30 s
+        class Client(FakeClient):
+            asked = []
+
+            def box_score(self, sp):
+                Client.asked.append(('box', sp))
+                return FakeClient.box_score(self, sp)
+
+            def pro_schedule(self):
+                Client.asked.append(('schedule',))
+                return FakeClient.pro_schedule(self)
+
+        class Board(FakeBoard):
+            days = []
+
+            def fetch(self, day):
+                Board.days.append(day)
+                return super().fetch(day)
+        b = PlannerDataBuilder(Settings(), Client(), GameResults(Board()))
+        today = datetime.now(tz=ET).date()
+        d = b.live()
+        self.assertEqual(sorted(d), ['day', 'ds', 'gm', 'od'])
+        self.assertEqual(d['day'], today.isoformat())
+        self.assertEqual(d['gm']['9'][today.isoformat()][:7], ['FA', 0, 777, 2, 1, 4, 'OT'])
+        self.assertEqual(list(d['gm']['9']), [today.isoformat()])          # today only
+        self.assertIn('A B', d['ds'][today.isoformat()])
+        self.assertIn('Op Live', d['od'][today.isoformat()])
+        self.assertEqual([x[0] for x in Client.asked], ['schedule', 'box'])
+        self.assertEqual(Board.days, [today])
+        self.assertIs(b.live(), d)                                          # shared: ESPN is not asked again
+        self.assertEqual(len(Client.asked), 2)
+
+    def test_live_keeps_past_scoreboards(self):
+        b = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard()))
+        b.game_results.past[date(2000, 1, 1)] = {'1': [2, {}, '']}
+        b.live()
+        self.assertIn(date(2000, 1, 1), b.game_results.past)                # the regular build's cache stays
 
     def test_game_side_comes_from_the_scoreboard(self):
         # ESPN's fantasy schedule listed OTT at home, the scoreboard has OTT away winning 5-2: the scoreboard wins
@@ -823,6 +866,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])
         self.assertIn('hs', json.load(get('/api/data?from=bad')))
         self.assertIn('acq', json.load(get('/api/data?auto=1')))            # page auto-refresh
+        self.assertIn('gm', json.load(get('/api/live')))                    # today's score for the NHL section
         self.assertEqual(len(json.load(get('/api/search?q=st%20a'))['p']), 2)
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             get('/api/search?q=ab')                                    # too short: ESPN is not asked

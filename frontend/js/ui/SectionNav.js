@@ -26,6 +26,7 @@ class SectionNav {
   render() {
     document.querySelectorAll('section.view').forEach(v => { v.hidden = v.dataset.view !== this.current; });
     document.querySelector('.topbtns').hidden = this.current !== 'plan';   // roster buttons only next to the roster
+    document.querySelector('.top').hidden = this.current === 'nhl';        // the week's summary is not about the day's games
     document.querySelectorAll('#nav .it').forEach(b => {
       const on = b.dataset.sec === this.current;
       b.classList.toggle('on', on);

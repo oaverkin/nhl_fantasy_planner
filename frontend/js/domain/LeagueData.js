@@ -13,7 +13,7 @@ class LeagueData {
     this.acq = { cur: null, used: {} };
     this.drops = [];        // dropped this week: { name, pos, team, date }
     this.dayStats = {};     // { date: { name: [day stats..., slot] } }
-    this.oppDay = {};       // the same for today's opponent, today only
+    this.oppDay = {};       // the same for the opponent of that day, yesterday and today
     this.opp = { m: {}, t: {}, p: {} };   // opponents: { m: {matchup: id}, t: {id: {n, r}}, p: {date: {id: lineup}} }
     this.score = { m: {}, rec: {} };   // matchup scores: { m: {matchup: {t, w, v, r}}, rec: {id: [name, W, L, T, seed]} }
     this.games = {};        // { team: { date: [opponent, home, game id, state, own goals, opponent's, OT/SO, start ms, clock] } }
@@ -141,6 +141,17 @@ class LeagueData {
   }
 
   /** My team's lineups by day from box scores: { date: [[name, pos, team, slot, played]] }. */
+  /** Merges an /api/live answer: today's game rows and game stats. A part ESPN sent empty keeps what was there. */
+  applyLive(d) {
+    const day = d && d.day;
+    if (!day) return;
+    Object.entries(d.gm || {}).forEach(([team, days]) => {
+      if (days[day]) (this.games[team] = this.games[team] || {})[day] = days[day];
+    });
+    if ((d.ds || {})[day]) this.dayStats[day] = d.ds[day];
+    if ((d.od || {})[day]) this.oppDay[day] = d.od[day];
+  }
+
   myLineups() {
     const me = String(this.teamId), out = {};
     Object.keys(this.opp.p || {}).forEach(iso => { if (this.opp.p[iso][me]) out[iso] = this.opp.p[iso][me]; });
