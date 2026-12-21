@@ -71,6 +71,9 @@ class MatchupScore {
   /** A category value formatted as on the ESPN site. */
   static format(label, v) {
     if (v == null) return '-';
+    // ESPN sends GAA as the string "Infinity" while a team's goalies have no minutes yet: shown as zero,
+    // like the score of a matchup that has not started
+    if (!Number.isFinite(+v)) v = 0;
     if (label === 'ATOI') return DateUtil.minSec(v);
     if (label === 'GAA') return (+v).toFixed(3);
     if (label === 'SV%') return (+v).toFixed(4).replace(/^0/, '');
