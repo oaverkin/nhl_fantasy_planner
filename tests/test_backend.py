@@ -77,7 +77,9 @@ class FakeClient:
             {'lineupSlotId': 3, 'playerPoolEntry': {'player': {'fullName': 'A B', 'defaultPositionId': 1, 'stats': [
                 {'statSplitTypeId': 5, 'stats': {'13': 1, '14': 2, '16': 3, '15': 1, '25': 20, '26': 1100}}]}}},
             {'lineupSlotId': 7, 'playerPoolEntry': {'player': {'fullName': 'C D', 'defaultPositionId': 4, 'stats': []}}}]}},
-            'away': {'teamId': 2}}]}
+            'away': {'teamId': 2, 'rosterForCurrentScoringPeriod': {'entries': [
+                {'lineupSlotId': 4, 'playerPoolEntry': {'player': {'fullName': 'Op Live', 'defaultPositionId': 2, 'stats': [
+                    {'statSplitTypeId': 5, 'stats': {'13': 2, '16': 2, '26': 900}}]}}}]}}}]}
 
     def transactions(self, sp):
         return {'transactions': [
@@ -103,7 +105,8 @@ class FakeClient:
     def team_lineup(self, team_id):
         self.lineups_asked = getattr(self, 'lineups_asked', []) + [team_id]
         player = lambda name, pos, slot, inj, pid: {'lineupSlotId': slot, 'playerId': pid, 'playerPoolEntry': {'player': {
-            'fullName': name, 'defaultPositionId': pos, 'proTeamId': 9, 'injuryStatus': inj}}}
+            'fullName': name, 'defaultPositionId': pos, 'proTeamId': 9, 'injuryStatus': inj,
+            'stats': [{'id': '002027', 'stats': {'30': 30, '13': 11}}] if pid == 71 else []}}}
         teams = {
             7: {'id': 7, 'name': 'Eagles', 'roster': {'entries': [player('Op One', 2, 3, 'ACTIVE', 71), player('Op Hurt', 4, 7, 'OUT', 72)]}},
             3: {'id': 3, 'location': 'Gilead', 'nickname': 'Bumblers', 'roster': {'entries': [player('Op G', 5, 5, 'SUSPENSION', 73)]}},
@@ -224,7 +227,15 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual((row[:4], row[9], row[10], row[16]), ([0, 1, 2, 3], 20, 1100, 3))   # ATOI from the total time, slot 3
         self.assertNotIn('C D', d['ds'][today])               # no day stats: did not play
         g = d['gm']['9'][today]
-        self.assertEqual(g, ['FA', 0, 777, 2, 1, 4, 'OT'])    # visiting DAL lost 1-4 in overtime
+        self.assertEqual(g[:7], ['FA', 0, 777, 2, 1, 4, 'OT'])    # visiting DAL lost 1-4 in overtime
+        self.assertEqual((type(g[7]), g[8]), (int, ''))          # start time in ms; no clock after the game
+        # the team I play today: its players' game stats from the same box score
+        self.assertEqual(list(d['od']), [today])
+        self.assertEqual(d['od'][today]['Op Live'][:4], [0, 2, 0, 2])
+        self.assertEqual(d['od'][today]['Op Live'][-1], 4)
+        # opponents' season stats come with their rosters
+        self.assertEqual(d['st']['Op One'][:2], [30, 11])
+        self.assertNotIn('s', d['op']['t']['7'])
 
     def test_game_side_comes_from_the_scoreboard(self):
         # ESPN's fantasy schedule listed OTT at home, the scoreboard has OTT away winning 5-2: the scoreboard wins
@@ -234,10 +245,10 @@ class BuilderTest(unittest.TestCase):
 
         class Board:
             def fetch(self, day):
-                return {'401': [2, {'home': [2, 1], 'away': [5, 0], '4': [2, 1], '14': [5, 0]}, '']}
+                return {'401': [1, {'home': [2, 1], 'away': [5, 0], '4': [2, 1], '14': [5, 0]}, '', '3rd - 4:12']}
         today = datetime.now(tz=ET).date()
         g = GameResults(Board()).build(sched, today, today, today)['14'][today.isoformat()]
-        self.assertEqual(g, ['CHI', 0, 401, 2, 5, 2, ''])
+        self.assertEqual(g, ['CHI', 0, 401, 1, 5, 2, '', NOW_MS, '3rd - 4:12'])   # in progress: the clock
 
     def test_roster_for_today_period(self):
         # ESPN is still on period 63 while ET is already on 64: the roster is asked for today, or today's adds would be lost

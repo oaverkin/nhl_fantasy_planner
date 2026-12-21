@@ -8,11 +8,12 @@ export class Opponents {
   static MATCHUPS_BEFORE = 1;
   static MATCHUPS_AHEAD = 3;
 
-  /** rosters: Map {team id: {n, r}} kept between builds. */
-  constructor(settings, client, rosters = new Map()) {
+  /** rosters: Map {team id: {n, r, s: {name: season stats}}} kept between builds. */
+  constructor(settings, client, rosters = new Map(), packer = null) {
     this.s = settings;
     this.client = client;
     this.rosters = rosters;
+    this.packer = packer;
   }
 
   static periods(current) {
@@ -22,7 +23,7 @@ export class Opponents {
   }
 
   /** {m: {matchup: opponent id}, t: {id: {n, r}}, p: {date: {id: lineup}}}; see the Python docstring. */
-  async build(current, historyLineups, schedule, refreshAll = true) {
+  async build(current, historyLineups, schedule, refreshAll = true, stats = null) {
     if (!current) return {};
     const wanted = Opponents.periods(current);
     const opp = {};
@@ -47,14 +48,23 @@ export class Opponents {
     ]);
     ask.forEach((tid, i) => { if (teamsRead[i]) this.rosters.set(tid, teamsRead[i]); });
     const teams = {};
-    for (const t of need) if (this.rosters.has(t)) teams[String(t)] = this.rosters.get(t);
+    for (const t of need) if (this.rosters.has(t)) teams[String(t)] = { n: this.rosters.get(t).n, r: this.rosters.get(t).r };
+    // the opponents' season stats come in the same roster answer
+    if (stats) {
+      for (const t of [...need].sort((a, b) => a - b)) {
+        for (const [name, row] of Object.entries((this.rosters.get(t) || {}).s || {})) if (!(name in stats)) stats[name] = row;
+      }
+    }
     return { m: opp, t: teams, p: lineups };
   }
 
   async team(teamId) {
     const t = ((await this.client.teamLineup(teamId)).teams || []).find((x) => x.id === teamId);
     if (!t) return null;
-    return { n: teamName(t), r: ((t.roster || {}).entries || []).map(Opponents.rosterRow) };
+    const entries = (t.roster || {}).entries || [];
+    const season = {};
+    if (this.packer) for (const e of entries) this.packer.put(season, e.playerPoolEntry.player);
+    return { n: teamName(t), r: entries.map(Opponents.rosterRow), s: season };
   }
 
   /** [name, position, NHL team, slot, injury, player id] from the current lineup. */

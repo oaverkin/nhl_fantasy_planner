@@ -40,6 +40,20 @@ class WeekHistory:
                 out[day.isoformat()] = rows
         return out
 
+    def opponent_today(self, latest, start, today):
+        """{today: {name: [stats..., slot]}}: today's game stats of the team I play today (from today's box score,
+        already asked for day_stats); empty before ESPN has today's box score."""
+        for day, resp in self._week_boxes(latest, start, today):
+            if day != today:
+                continue
+            for m in resp.get('schedule', []):
+                sides = [m.get('home') or {}, m.get('away') or {}]
+                ids = [x.get('teamId') for x in sides]
+                if self.s.team_id in ids:
+                    rows = self._day_rows(sides[1] if ids[0] == self.s.team_id else sides[0])
+                    return {day.isoformat(): rows} if rows else {}
+        return {}
+
     def lineups(self, latest, start, today, team_ids):
         """{date: {team id: [Opponents.lineup_row rows]}} for past days from start (today excluded)."""
         out = {}
@@ -58,19 +72,21 @@ class WeekHistory:
     def _my_day_rows(self, resp):
         for m in resp.get('schedule', []):
             side = next((m.get(k) for k in ('home', 'away') if (m.get(k) or {}).get('teamId') == self.s.team_id), None)
-            roster = (side or {}).get('rosterForCurrentScoringPeriod')
-            if not roster:
-                continue
-            rows = {}
-            for e in roster.get('entries', []):
-                p = e['playerPoolEntry']['player']
-                z = next((q for q in (p.get('stats') or [])
-                          if q.get('statSplitTypeId') == SINGLE_PERIOD_SPLIT and q.get('stats')), None)
-                if z:
-                    goalie = p.get('defaultPositionId') == GOALIE_POSITION_ID
-                    rows[p['fullName']] = self.packer.pack_row(z['stats'], goalie) + [e.get('lineupSlotId')]
-            return rows
+            if (side or {}).get('rosterForCurrentScoringPeriod'):
+                return self._day_rows(side)
         return {}
+
+    def _day_rows(self, side):
+        """{name: [stats..., slot]} of a box score side: the players with stats that day."""
+        rows = {}
+        for e in ((side or {}).get('rosterForCurrentScoringPeriod') or {}).get('entries', []):
+            p = e['playerPoolEntry']['player']
+            z = next((q for q in (p.get('stats') or [])
+                      if q.get('statSplitTypeId') == SINGLE_PERIOD_SPLIT and q.get('stats')), None)
+            if z:
+                goalie = p.get('defaultPositionId') == GOALIE_POSITION_ID
+                rows[p['fullName']] = self.packer.pack_row(z['stats'], goalie) + [e.get('lineupSlotId')]
+        return rows
 
     def drops(self, latest, start, today, on_roster, stats):
         """Players dropped since start who are not on the roster: [name, position, team, drop date ET, player id]."""

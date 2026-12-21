@@ -94,6 +94,7 @@ class PlannerDataBuilder:
         # history is optional: if it fails, the page works without it
         data['dr'] = self._safely(lambda: history.drops(latest, hs, today, me.player_ids(), stats), [], 'dropped players')
         data['ds'] = self._safely(lambda: history.day_stats(latest, hs, today), {}, 'stats by day')
+        data['od'] = self._safely(lambda: history.opponent_today(latest, hs, today), {}, "opponent's stats today")
         data['gm'] = self._safely(lambda: self.game_results.build(schedule, hs, end, today), {}, 'NHL game results')
         # the acquisition limit rule is re-read at server start and on the refresh button;
         # if that fails, the old one stays. The week's limit itself is counted by the page from the fresh schedule.
@@ -103,8 +104,9 @@ class PlannerDataBuilder:
         cur = data['acq']['cur']
         # one request for the matchups of the week tabs: opponents and the category score both come from it
         matchups = self._safely(lambda: self.client.matchups(Opponents.periods(cur)), {}, 'league matchups') if cur else {}
-        data['op'] = self._safely(lambda: Opponents(self.s, self.client, self.opp_rosters).build(
-            cur, lambda ids: history.lineups(latest, hs, today, ids), matchups, refresh_all=not auto), {}, 'opponents')
+        data['op'] = self._safely(lambda: Opponents(self.s, self.client, self.opp_rosters, self.packer).build(
+            cur, lambda ids: history.lineups(latest, hs, today, ids), matchups, refresh_all=not auto, stats=stats),
+            {}, 'opponents')
         data['sc'] = self._safely(lambda: MatchupScore(self.s).build(cur, matchups), {}, 'matchup score')
         data['pa'], data['pt'] = self._safely(lambda: self.players.planned(
             want_ids, {row[6] for row in data['sk'] + data['g']}, stats), ([], {}), 'planned players')

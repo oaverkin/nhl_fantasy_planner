@@ -13,6 +13,10 @@ class EventBinder {
     });
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
     Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
+    Html.byId('nhlGames').addEventListener('click', e => {
+      const b = e.target.closest('button[data-game]');
+      if (b) a.nhl.toggle(+b.dataset.game);
+    });
     Html.byId('nav').addEventListener('click', e => {
       const b = e.target.closest('button[data-sec]');
       if (b) a.nav.show(b.dataset.sec);

@@ -25,6 +25,7 @@
     <button type="button" class="it" data-sec="vs"><span class="ic">⚔</span>Против соперника</button>
     <button type="button" class="it" data-sec="agents"><span class="ic">＋</span>Свободные агенты<span class="ct" id="faCount"></span></button>
     <button type="button" class="it" data-sec="score"><span class="ic">≡</span>Счёт по категориям</button>
+    <button type="button" class="it" data-sec="nhl"><span class="ic">◉</span>NHL scores<span class="ct" id="nhlCount"></span></button>
   </div>
   <div class="sec">Неделя</div>
   <div class="weeks" id="weeks" role="tablist" aria-label="Неделя"></div>
@@ -104,6 +105,12 @@
     </div>
     <p class="empty" id="scoreEmpty">Счёта по категориям пока нет: матч ещё не начался или данные не загружены.</p>
   </section>
+
+  <section class="view" data-view="nhl" hidden>
+    <div class="nhl-head"><h2>Игры НХЛ · <span id="nhlDay"></span></h2>
+      <p class="note">Игровой день по времени США (ET): матчи после полуночи по вашему времени относятся к нему. Время начала — по часам вашего компьютера. Нажмите на игру, чтобы увидеть своих игроков и игроков соперника; до начала — статистика сезона, во время и после — за матч. Счёт обновляется кнопкой «Обновить данные с ESPN».</p></div>
+    <div class="ng-list" id="nhlGames"></div>
+  </section>
 </main>
 </div>
 
@@ -145,6 +152,7 @@
 <script src="js/domain/MatchupCompare.js"></script>
 <script src="js/domain/MatchupScore.js"></script>
 <script src="js/domain/Favorites.js"></script>
+<script src="js/domain/NhlGames.js"></script>
 <script src="js/services/LocalStore.js"></script>
 <script src="js/services/Repositories.js"></script>
 <script src="js/services/LiveApi.js"></script>
@@ -157,6 +165,7 @@
 <script src="js/ui/DayPanel.js"></script>
 <script src="js/ui/MatchupPanel.js"></script>
 <script src="js/ui/ScoreCard.js"></script>
+<script src="js/ui/NhlScores.js"></script>
 <script src="js/ui/TodayCard.js"></script>
 <script src="js/ui/RosterTable.js"></script>
 <script src="js/ui/FreeAgentList.js"></script>

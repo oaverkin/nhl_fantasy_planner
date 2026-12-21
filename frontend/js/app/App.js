@@ -24,6 +24,7 @@ class App {
     this.roster = new RosterTable(this);
     this.matchupPanel = new MatchupPanel(this);
     this.scoreCard = new ScoreCard(this);
+    this.nhl = new NhlScores(this);
     this.todayCard = new TodayCard(this);
     this.agents = new FreeAgentList(this);
     this.playerCard = new PlayerCard(this);
@@ -232,6 +233,7 @@ class App {
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
     this.weekTabs.render();
     this.scoreCard.render();
+    this.nhl.render();
     this.todayCard.render();
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
     this.tiles.render(summary, this.benchNames());

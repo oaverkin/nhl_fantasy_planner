@@ -11,8 +11,8 @@ log = logging.getLogger(__name__)
 
 
 class Scoreboard:
-    """Public NHL scoreboard for a day: {game id: [state 0/1/2, {team: [goals, home 1/0]}, OT/SO]},
-    the team both as its ESPN id and as 'home' / 'away'."""
+    """Public NHL scoreboard for a day: {game id: [state 0/1/2, {team: [goals, home 1/0]}, OT/SO, clock]},
+    the team both as its ESPN id and as 'home' / 'away'; clock is the period and time of a game in progress."""
 
     def fetch(self, day):
         try:
@@ -33,7 +33,7 @@ class Scoreboard:
                 state = {'pre': 0, 'in': 1, 'post': 2}.get(status.get('state'), 0)
                 detail = status.get('shortDetail') or ''
                 suffix = 'SO' if 'SO' in detail else 'OT' if 'OT' in detail else ''
-                out[str(e['id'])] = [state, scores, suffix]
+                out[str(e['id'])] = [state, scores, suffix, detail if state == 1 else '']
             except Exception:
                 pass
         return out
@@ -55,7 +55,8 @@ class GameResults:
         return self.past[day]
 
     def build(self, pro_schedule, start, end, today):
-        """{team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO]}}"""
+        """{team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO,
+        start time in ms, clock of a game in progress]}}"""
         abbr = {t['id']: t['abbrev'] for t in pro_schedule['settings']['proTeams']}
         results = {}
         for old in [k for k in self.past if k < start]:
@@ -80,8 +81,9 @@ class GameResults:
                         own = r[1].get(str(t['id'])) or r[1].get('home' if home else 'away') or [0, 1 if home else 0]
                         other = r[1].get('away' if own[1] else 'home') or [0, 0]
                         home = bool(own[1])
-                        row = [opp, 1 if home else 0, m['id'], r[0], own[0], other[0], r[2]]
+                        row = [opp, 1 if home else 0, m['id'], r[0], own[0], other[0], r[2], m.get('date'),
+                               r[3] if len(r) > 3 else '']
                     else:
-                        row = [opp, 1 if home else 0, m['id'], 0, 0, 0, '']
+                        row = [opp, 1 if home else 0, m['id'], 0, 0, 0, '', m.get('date'), '']
                     games.setdefault(str(t['id']), {})[day.isoformat()] = row
         return games

@@ -2,7 +2,7 @@
 import { BOARD_URL } from './settings.js';
 import { addDays, etDate } from './dates.js';
 
-/** Public NHL scoreboard for a day: {game id: [state 0/1/2, {team: [goals, home 1/0]}, OT/SO]}. */
+/** Public NHL scoreboard for a day: {game id: [state 0/1/2, {team: [goals, home 1/0]}, OT/SO, clock of a game in progress]}. */
 export class Scoreboard {
   constructor(fetchFn = (...a) => fetch(...a)) {
     this.fetch = fetchFn;
@@ -33,7 +33,7 @@ export class Scoreboard {
         const state = { pre: 0, in: 1, post: 2 }[status.state] ?? 0;
         const detail = status.shortDetail || '';
         const suffix = detail.includes('SO') ? 'SO' : detail.includes('OT') ? 'OT' : '';
-        out[String(e.id)] = [state, scores, suffix];
+        out[String(e.id)] = [state, scores, suffix, state === 1 ? detail : ''];
       } catch (err) { /* a malformed game is skipped */ }
     }
     return out;
@@ -57,7 +57,7 @@ export class GameResults {
     return this.past.get(day);
   }
 
-  /** {team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO]}} */
+  /** {team id: {date: [opponent, home 1/0, game id, state, own goals, opponent's goals, OT/SO, start ms, clock]}} */
   async build(proSchedule, start, end, today) {
     const teams = proSchedule.settings.proTeams;
     const abbr = new Map(teams.map((t) => [t.id, t.abbrev]));
@@ -80,9 +80,9 @@ export class GameResults {
             const own = r[1][String(t.id)] || r[1][home ? 'home' : 'away'] || [0, home ? 1 : 0];
             const other = r[1][own[1] ? 'away' : 'home'] || [0, 0];
             home = !!own[1];
-            row = [opp, home ? 1 : 0, m.id, r[0], own[0], other[0], r[2]];
+            row = [opp, home ? 1 : 0, m.id, r[0], own[0], other[0], r[2], m.date ?? null, r.length > 3 ? r[3] : ''];
           } else {
-            row = [opp, home ? 1 : 0, m.id, 0, 0, 0, ''];
+            row = [opp, home ? 1 : 0, m.id, 0, 0, 0, '', m.date ?? null, ''];
           }
           (games[String(t.id)] ??= {})[day] = row;
         }

@@ -107,9 +107,10 @@ export class PlannerDataBuilder {
 
     const matchupsP = cur ? safely(() => c.matchups(Opponents.periods(cur)), {}, 'league matchups') : Promise.resolve({});
     const listed = new Set([...sk, ...g].map((row) => row[6]));
-    const [dr, ds, gm, rule, matchups, planned] = await Promise.all([
+    const [dr, ds, od, gm, rule, matchups, planned] = await Promise.all([
       safely(() => history.drops(latest, hs, today, me.playerIds(), stats), [], 'dropped players'),
       safely(() => history.dayStats(latest, hs, today), {}, 'stats by day'),
+      safely(() => history.opponentToday(latest, hs, today), {}, "opponent's stats today"),
       gmP,
       ruleP,
       matchupsP,
@@ -117,14 +118,14 @@ export class PlannerDataBuilder {
     ]);
     this.acqRule = rule || this.acqRule;
     Object.assign(acq, this.acqRule || {});
-    const op = await safely(() => new Opponents(this.s, c, this.oppRosters).build(
-      cur, (ids) => history.lineups(latest, hs, today, ids), matchups, !auto), {}, 'opponents');
+    const op = await safely(() => new Opponents(this.s, c, this.oppRosters, this.packer).build(
+      cur, (ids) => history.lineups(latest, hs, today, ids), matchups, !auto, stats), {}, 'opponents');
     const sc = await safely(() => new MatchupScore(this.s).build(cur, matchups), {}, 'matchup score');
 
     // the same keys and order as the Python server
     return {
       start, hs, ts: new Date(now).toISOString(), tid: this.s.teamId, tn: me.name, acq, roster, sk, g,
-      teams: periods.gameDays(hs, end), st: stats, dr, ds, gm, op, sc, pa: planned[0], pt: planned[1],
+      teams: periods.gameDays(hs, end), st: stats, dr, ds, od, gm, op, sc, pa: planned[0], pt: planned[1],
     };
   }
 

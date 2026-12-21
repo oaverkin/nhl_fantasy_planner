@@ -1,7 +1,7 @@
-// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score).
+// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games).
 // The section is in the address (#vs, #agents...), so it survives a reload and can be bookmarked;
 // without one the last chosen section from localStorage opens.
-const SECTIONS = ['plan', 'vs', 'agents', 'score'];
+const SECTIONS = ['plan', 'vs', 'agents', 'score', 'nhl'];
 
 class SectionNav {
   constructor() {
