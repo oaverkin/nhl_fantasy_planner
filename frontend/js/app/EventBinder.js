@@ -25,7 +25,17 @@ class EventBinder {
     Html.byId('syncBtn').addEventListener('click', () => a.syncPanel.onSyncButton());
     // the player card closes with Esc or a click outside it
     Html.byId('playerCard').addEventListener('click', e => { if (e.target === e.currentTarget) a.playerCard.close(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && a.playerCard.isOpen) a.playerCard.close(); });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (a.playerCard.isOpen) a.playerCard.close();
+      else if (a.teamPicker.isOpen) a.teamPicker.close();
+    });
+    // cloud version: the league and team picker (the first choice cannot be closed without choosing)
+    Html.byId('teamChange').addEventListener('click', () => a.teamPicker.open(false));
+    Html.byId('tpLeague').addEventListener('change', () => a.teamPicker.fillTeams());
+    Html.byId('tpSave').addEventListener('click', () => a.teamPicker.save());
+    Html.byId('tpClose').addEventListener('click', () => a.teamPicker.close());
+    Html.byId('teamPicker').addEventListener('click', e => { if (e.target === e.currentTarget) a.teamPicker.close(); });
     document.addEventListener('mouseover', e => this.onStatColumn(e, true));
     document.addEventListener('mouseout', e => this.onStatColumn(e, false));
   }

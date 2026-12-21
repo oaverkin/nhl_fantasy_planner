@@ -3,6 +3,8 @@
 .side{width:236px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{font-weight:700;font-size:15px;padding:0 10px 4px}
 .brand small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.brand .user{margin-top:4px;overflow-wrap:anywhere}
+.brand .user button.link{display:block;font-size:12px;margin-top:2px}
 .side .sec{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:18px 10px 6px;font-weight:600}
 .navlist{display:flex;flex-direction:column;gap:2px}
 .side .it{display:flex;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;color:#4a463f;font-size:13.5px}

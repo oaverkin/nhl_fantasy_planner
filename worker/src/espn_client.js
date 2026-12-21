@@ -47,6 +47,11 @@ export class EspnClient {
     return this.get(url + (scoringPeriod ? `&scoringPeriodId=${scoringPeriod}` : ''));
   }
 
+  /** League name (settings.name) and its teams, for the team picker. */
+  leagueTeams() {
+    return this.get(`${this.league}?view=mTeam&view=mSettings`);
+  }
+
   async teams() {
     return ((await this.get(`${this.league}?view=mTeam`)) || {}).teams || [];
   }

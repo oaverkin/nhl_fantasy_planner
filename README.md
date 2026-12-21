@@ -46,7 +46,8 @@ nhl_fantasy_planner/
 ├── run.py                       точка входа
 ├── wrangler.jsonc               настройки облачной версии (Cloudflare Worker `nhl-fantasy-planner`)
 ├── worker/src/                  облачный сервер на JS: тот же /api/*, что у Python (те же модули, что в backend/);
-│                                планы и избранное хранятся в базе Cloudflare D1 (plan_store.js)
+│                                планы и избранное хранятся в базе Cloudflare D1 (plan_store.js); вход через
+│                                Cloudflare Access (access.js), лига и команда каждого пользователя в D1 (users.js)
 ├── backend/                     серверная часть (Python, только стандартная библиотека)
 │   ├── settings.py              Settings (лига, команда, порт), константы, часовой пояс ET
 │   ├── config_store.py          ConfigStore: чтение и запись ключей и настроек espn_config.json
@@ -88,9 +89,9 @@ nhl_fantasy_planner/
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   └── Favorites        избранные свободные агенты (до 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
-│       │                        PlanSync (файл планов espn_plans.json)
+│       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel
+│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -244,7 +245,8 @@ nhl_fantasy_planner/
 ├── run.py                       entry point
 ├── wrangler.jsonc               cloud version settings (Cloudflare Worker `nhl-fantasy-planner`)
 ├── worker/src/                  cloud server in JS: the same /api/* as the Python one (the same modules as backend/);
-│                                plans and favorites are kept in the Cloudflare D1 database (plan_store.js)
+│                                plans and favorites are kept in the Cloudflare D1 database (plan_store.js); sign-in
+│                                through Cloudflare Access (access.js), each user's league and team in D1 (users.js)
 ├── backend/                     server side (Python, standard library only)
 │   ├── settings.py              Settings (league, team, port), constants, ET time zone
 │   ├── config_store.py          ConfigStore: reads and writes the keys and settings in espn_config.json
@@ -286,9 +288,9 @@ nhl_fantasy_planner/
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   └── Favorites        favorite free agents (up to 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
-│       │                        PlanSync (plans file espn_plans.json)
+│       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
-│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel
+│       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/

@@ -3,11 +3,13 @@
 import { DatabaseSync } from 'node:sqlite';
 import worker, { handleApi } from '../worker/src/index.js';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
-import { PlanStore } from '../worker/src/plan_store.js';
+import { PlanStore, planKey } from '../worker/src/plan_store.js';
+import { AccessAuth } from '../worker/src/access.js';
+import { LeagueDirectory } from '../worker/src/leagues.js';
 import { EspnClient, EspnError } from '../worker/src/espn_client.js';
 import { addDays, etDate, parseIso, weekday } from '../worker/src/dates.js';
 import { pyRound } from '../worker/src/util.js';
-import { currentSeason } from '../worker/src/settings.js';
+import { currentSeason, leaguesFromEnv } from '../worker/src/settings.js';
 
 let passed = 0;
 async function test(name, fn) {
@@ -242,6 +244,186 @@ await test('plan store keeps users apart', async () => {
   await new PlanStore(db, 'a@x').write({ w: 1 });
   eq(JSON.stringify((await new PlanStore(db, 'b@x').read()).plans), '{}', 'other user');
   eq(JSON.stringify((await new PlanStore(db, 'a@x').read()).plans), '{"w":1}', 'own');
+});
+
+// --- users: Cloudflare Access sign-in, the chosen league and team ---
+
+const TEAM_DOMAIN = 'team.cloudflareaccess.com';
+const AUD = 'aud-tag';
+const b64u = (x) => Buffer.from(x).toString('base64url');
+
+/** An RSA key like Access's, its certs answer and a signer of Access tokens. */
+async function accessKeys(kid = 'k1') {
+  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  const sign = async (claims, header = { alg: 'RS256', kid, typ: 'JWT' }) => {
+    const head = b64u(JSON.stringify(header)) + '.' + b64u(JSON.stringify(claims));
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(head));
+    return head + '.' + b64u(new Uint8Array(sig));
+  };
+  return { jwk: { ...jwk, kid, alg: 'RS256', use: 'sig' }, sign };
+}
+
+const NOW = Date.UTC(2026, 11, 20, 18);
+const claimsFor = (email, extra = {}) => ({ aud: [AUD], email, iss: 'https://' + TEAM_DOMAIN,
+  exp: NOW / 1000 + 3600, iat: NOW / 1000, nbf: NOW / 1000, sub: 'x', type: 'app', ...extra });
+
+const keys = await accessKeys();
+let certsAsked = 0;
+const certs = async (url) => {
+  certsAsked++;
+  eq(url, 'https://' + TEAM_DOMAIN + '/cdn-cgi/access/certs', 'certs url');
+  return new Response(JSON.stringify({ keys: [keys.jwk] }));
+};
+const withToken = (token) => ({ headers: new Headers(token ? { 'Cf-Access-Jwt-Assertion': token } : {}) });
+
+await test('Access token: the e-mail from a valid token, keys read once', async () => {
+  const auth = new AccessAuth(TEAM_DOMAIN, AUD, certs);
+  certsAsked = 0;
+  eq(await auth.email(withToken(await keys.sign(claimsFor('Ivan@Example.com'))), NOW), 'ivan@example.com', 'email');
+  eq(await auth.email(withToken(await keys.sign(claimsFor('b@x.ru'))), NOW + 1000), 'b@x.ru', 'second');
+  eq(certsAsked, 1, 'keys cached');
+});
+
+await test('Access token: forged, foreign, expired and missing tokens are refused', async () => {
+  const auth = new AccessAuth(TEAM_DOMAIN, AUD, certs);
+  const other = await accessKeys('k1');      // same key id, another key: a forgery
+  const refuse = async (token, what, now = NOW) => {
+    try { await auth.email(withToken(token), now); } catch (e) {
+      if (e.name !== 'Error' || !/[а-я]/.test(e.message)) throw e;
+      return;
+    }
+    throw new Error('accepted: ' + what);
+  };
+  await refuse(null, 'no header');
+  await refuse('abc', 'not a JWT');
+  await refuse(await other.sign(claimsFor('a@x')), 'forged signature');
+  await refuse(await keys.sign(claimsFor('a@x', { aud: ['other'] })), 'other application');
+  await refuse(await keys.sign(claimsFor('a@x', { iss: 'https://evil.cloudflareaccess.com' })), 'other team');
+  await refuse(await keys.sign(claimsFor('a@x')), 'expired', NOW + 2 * 3600 * 1000);
+  await refuse(await keys.sign(claimsFor('a@x'), { alg: 'none', kid: 'k1' }), 'alg none');
+  await refuse(await keys.sign(claimsFor('a@x'), { alg: 'RS256', kid: 'k2' }), 'unknown key');
+  await refuse(await keys.sign(claimsFor('')), 'no e-mail');
+  const [h, , sig] = (await keys.sign(claimsFor('a@x'))).split('.');
+  await refuse(h + '.' + b64u(JSON.stringify(claimsFor('boss@x'))) + '.' + sig, 'changed claims');
+});
+
+/** A league directory without ESPN: league 1 has teams 8 and 3, league 2 is not answering. */
+function fakeDirectory() {
+  let asked = 0;
+  const dir = new LeagueDirectory((id) => ({
+    leagueTeams: async () => {
+      asked++;
+      if (id === 2) throw new EspnError('ESPN ответил ошибкой 503.');
+      return { settings: { name: 'Radio Tkachiki 66' },
+        teams: [{ id: 8, name: 'Ястребы', abbrev: 'YAS' }, { id: 3, location: 'Big', nickname: 'Bears', abbrev: 'BB' }] };
+    },
+  }));
+  return { dir, asked: () => asked };
+}
+
+const CLOUD = { ...ENV, LEAGUE_ID: '1', TEAM_ID: '8', LEAGUES: '1, 2', ACCESS_TEAM_DOMAIN: TEAM_DOMAIN, ACCESS_AUD: AUD };
+
+/** handleApi as a signed-in user (or without a token when email is null). */
+async function cloudCall(env, deps, email, path, init = {}) {
+  const headers = new Headers(init.headers || {});
+  if (email) headers.set('Cf-Access-Jwt-Assertion', await keys.sign(claimsFor(email, { exp: Date.now() / 1000 + 600 })));
+  const r = await handleApi(req(path, { ...init, headers }), env, deps);
+  return { status: r.status, body: await r.json() };
+}
+
+await test('settings: the leagues to choose from', async () => {
+  eq(JSON.stringify(leaguesFromEnv({ LEAGUES: '5, 7,5,x', LEAGUE_ID: '9' })), '[5,7]', 'list');
+  eq(JSON.stringify(leaguesFromEnv({ LEAGUE_ID: '9' })), '[9]', 'default league');
+});
+
+await test('with Access: no token is 401, a new user must choose a team first', async () => {
+  const env = { ...CLOUD, DB: fakeD1() };
+  const f = fakeBuilder(() => ({ ok: 1 }));
+  const deps = { makeBuilder: f.make, directory: fakeDirectory().dir, auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) };
+  for (const p of ['/api/data', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
+    const r = await cloudCall(env, deps, null, p);
+    eq(r.status, 401, 'no token ' + p);
+  }
+  eq((await cloudCall(env, deps, null, '/api/ping')).status, 200, 'ping stays open');
+  const me = await cloudCall(env, deps, 'new@x.ru', '/api/me');
+  eq(JSON.stringify(me.body), JSON.stringify({ email: 'new@x.ru', league: null, team: null, leagueName: null,
+    teamName: null, fixed: false, leagues: [1, 2] }), 'me before the choice');
+  for (const p of ['/api/data', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
+    const r = await cloudCall(env, deps, 'new@x.ru', p);
+    eq(r.status, 409, 'not chosen ' + p);
+    eq(r.body.choose, true, 'choose flag');
+  }
+  eq(f.calls.length, 0, 'ESPN not asked');
+});
+
+await test('with Access: teams to choose, the choice is checked and kept per user', async () => {
+  const env = { ...CLOUD, DB: fakeD1() };
+  const f = fakeBuilder(() => ({ ok: 1 }));
+  const fd = fakeDirectory();
+  const deps = { makeBuilder: f.make, directory: fd.dir, auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) };
+  const teams = await cloudCall(env, deps, 'a@x.ru', '/api/teams');
+  eq(teams.status, 200, 'teams');
+  eq(teams.body.leagues[0].name, 'Radio Tkachiki 66', 'league name');
+  eq(teams.body.leagues[0].teams.map((t) => t.name).join(), 'Ястребы,Big Bears', 'teams sorted (Russian order), old names joined');
+  eq(teams.body.leagues[1].teams.length, 0, 'league ESPN did not answer');
+  if (!teams.body.leagues[1].error) throw new Error('no error text for league 2');
+  const choose = (body, headers = { 'X-BSR': '1' }) => cloudCall(env, deps, 'a@x.ru', '/api/me',
+    { method: 'POST', headers, body: JSON.stringify(body) });
+  eq((await choose({ league: 1, team: 3 }, {})).status, 403, 'no X-BSR');
+  eq((await choose({ league: 99, team: 3 })).status, 400, 'league not on the list');
+  eq((await choose({ league: 1, team: 99 })).status, 400, 'team not in the league');
+  eq((await choose({ league: 2, team: 3 })).status, 502, 'ESPN down');
+  const ok = await choose({ league: 1, team: 3 });
+  eq(ok.status, 200, 'chosen');
+  eq(`${ok.body.league}:${ok.body.team}:${ok.body.teamName}`, '1:3:Big Bears', 'me after the choice');
+  eq(fd.asked(), 3, 'league teams cached: one ESPN request per league (league 2 asked twice: errors are not kept)');
+  const me = await cloudCall(env, deps, 'a@x.ru', '/api/me');
+  eq(`${me.body.league}:${me.body.team}:${me.body.leagueName}`, '1:3:Radio Tkachiki 66', 'kept');
+  eq((await cloudCall(env, deps, 'b@x.ru', '/api/me')).body.team, null, 'another user has not chosen');
+  const d = await cloudCall(env, deps, 'a@x.ru', '/api/data');
+  eq(d.status, 200, 'data');
+  eq((await cloudCall(env, { ...deps, makeBuilder: (s) => { throw new Error(`${s.leagueId}:${s.teamId}`); } },
+    'a@x.ru', '/api/data?want=1')).status, 200, 'builder of league 1 team 3 is reused');
+  eq((await cloudCall(env, deps, 'a@x.ru', '/api/me', { method: 'PUT', headers: { 'X-BSR': '1' } })).status, 405, 'PUT');
+});
+
+await test('with Access: plans are kept per user and team, the old owner plans go to the default team', async () => {
+  const db = fakeD1();
+  await new PlanStore(db).write({ '2026-12-14': { old: 1 } });      // saved by the one-user version
+  const env = { ...CLOUD, DB: db };
+  const deps = { makeBuilder: fakeBuilder(() => ({})).make, directory: fakeDirectory().dir,
+    auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) };
+  const pick = (email, team) => cloudCall(env, deps, email, '/api/me',
+    { method: 'POST', headers: { 'X-BSR': '1' }, body: JSON.stringify({ league: 1, team }) });
+  const plans = async (email) => (await cloudCall(env, deps, email, '/api/plans')).body.plans;
+  await pick('b@x.ru', 3);
+  eq(JSON.stringify(await plans('b@x.ru')), '{}', 'another team does not get the old plans');
+  await pick('owner@x.ru', 8);
+  eq(JSON.stringify(await plans('owner@x.ru')), '{"2026-12-14":{"old":1}}', 'default team adopts them');
+  eq(JSON.stringify((await new PlanStore(db).read()).plans), '{}', 'old row moved, not copied');
+  await pick('c@x.ru', 8);
+  eq(JSON.stringify(await plans('c@x.ru')), '{}', 'only once');
+  const saved = await cloudCall(env, deps, 'b@x.ru', '/api/plans',
+    { method: 'POST', headers: { 'X-BSR': '1' }, body: '{"w":{"b":1}}' });
+  eq(saved.status, 200, 'saved');
+  eq(JSON.stringify(await plans('owner@x.ru')), '{"2026-12-14":{"old":1}}', 'other user untouched');
+  await pick('b@x.ru', 8);
+  eq(JSON.stringify(await plans('b@x.ru')), '{}', 'plans of another team are separate');
+  await pick('b@x.ru', 3);
+  eq(JSON.stringify(await plans('b@x.ru')), '{"w":{"b":1}}', 'back to the first team');
+  eq(planKey('b@x.ru', 1, 3), 'b@x.ru|1:3', 'row key');
+});
+
+await test('without Access: one user with the default team, no choice to make', async () => {
+  const env = { ...ENV, TEAM_ID: '87', DB: fakeD1() };
+  const deps = { makeBuilder: fakeBuilder(() => ({ ok: 1 })).make, directory: fakeDirectory().dir };
+  const me = await (await handleApi(req('/api/me'), env, deps)).json();
+  eq(`${me.email}:${me.team}:${me.fixed}`, 'null:87:true', 'me');
+  const r = await handleApi(req('/api/me', { method: 'POST', headers: { 'X-BSR': '1' }, body: '{"league":1,"team":3}' }), env, deps);
+  eq(r.status, 400, 'no choice without sign-in');
+  eq((await handleApi(req('/api/data'), env, deps)).status, 200, 'data for the default team');
 });
 
 console.log('Пройдено тестов: ' + passed);

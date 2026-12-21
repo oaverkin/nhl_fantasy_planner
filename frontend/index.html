@@ -16,7 +16,9 @@
 <body>
 <div class="app">
 <nav class="side" aria-label="Разделы">
-  <div class="brand"><span id="teamName">Ваша команда</span><small>Radio Tkachiki 66</small></div>
+  <div class="brand"><span id="teamName">Ваша команда</span><small id="leagueName">Radio Tkachiki 66</small>
+    <small class="user" id="userLine" hidden><span id="userEmail"></span>
+      <button type="button" class="link" id="teamChange" hidden>сменить команду</button></small></div>
   <div class="sec">Разделы</div>
   <div class="navlist" id="nav">
     <button type="button" class="it" data-sec="plan"><span class="ic">▦</span>Состав и план</button>
@@ -104,6 +106,18 @@
 </main>
 </div>
 
+<div class="pc-back" id="teamPicker" hidden>
+  <div class="pc card tp" role="dialog" aria-modal="true" aria-labelledby="tpTitle">
+    <button type="button" class="pc-close" id="tpClose" aria-label="Закрыть">×</button>
+    <h2 id="tpTitle">Ваша команда</h2>
+    <p class="note" id="tpLead"></p>
+    <label class="tprow" id="tpLeagueRow">Лига <select id="tpLeague"></select></label>
+    <label class="tprow">Команда <select id="tpTeam"></select></label>
+    <p class="note tpmsg" id="tpMsg"></p>
+    <div class="tpbtns"><button type="button" class="pri" id="tpSave">Выбрать</button></div>
+  </div>
+</div>
+
 <div class="pc-back" id="playerCard" hidden>
   <div class="pc card" role="dialog" aria-modal="true" aria-labelledby="pcName">
     <button type="button" class="pc-close" id="pcClose" data-a="cardclose" aria-label="Закрыть">×</button>
@@ -135,6 +149,7 @@
 <script src="js/services/LiveApi.js"></script>
 <script src="js/services/PlanMerger.js"></script>
 <script src="js/services/PlanSync.js"></script>
+<script src="js/services/Account.js"></script>
 <script src="js/ui/PlayerStatsView.js"></script>
 <script src="js/ui/WeekTabs.js"></script>
 <script src="js/ui/SummaryTiles.js"></script>
@@ -147,6 +162,7 @@
 <script src="js/ui/PlayerCard.js"></script>
 <script src="js/ui/SyncPanel.js"></script>
 <script src="js/ui/SectionNav.js"></script>
+<script src="js/ui/TeamPicker.js"></script>
 <script src="js/app/App.js"></script>
 <script src="js/app/EventBinder.js"></script>
 <script src="js/main.js"></script>

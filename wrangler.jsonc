@@ -12,15 +12,26 @@
     "run_worker_first": ["/api/*"],
     "not_found_handling": "404-page"
   },
-  // league and team for /api/data (one user for now). ESPN keys are not needed for a league open for viewing;
-  // if it is closed, set ESPN_S2 and SWID as secrets (Settings -> Variables and Secrets), never here
-  "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" },
+  // Users sign in through Cloudflare Access: the Worker checks its token (Cf-Access-Jwt-Assertion) with
+  // ACCESS_TEAM_DOMAIN and ACCESS_AUD (the Access application's AUD tag, not a secret) and keeps each user's
+  // league and team (chosen on the page) and plans in D1 by e-mail. LEAGUES: the leagues to choose from, comma
+  // separated. LEAGUE_ID and TEAM_ID: the default team; the plans of the one-user version go to its first user,
+  // and without the ACCESS_* vars (local runs) it is the only team. ESPN keys are not needed for a league open for
+  // viewing; if it is closed, set ESPN_S2 and SWID as secrets (Settings -> Variables and Secrets), never here
+  "vars": {
+    "LEAGUE_ID": "1069086703",
+    "TEAM_ID": "8",
+    "LEAGUES": "1069086703",
+    "ACCESS_TEAM_DOMAIN": "nameless-violet-629e.cloudflareaccess.com",
+    "ACCESS_AUD": "6980edf8853942416fa937bc8e781681d695b9ccee7ad461ac8da9fd5f12ca85"
+  },
   // plans and favorites (/api/plans). No database_id: wrangler creates the database on the first deploy
   // and the Worker creates its table on the first request
   "d1_databases": [{ "binding": "DB", "database_name": "nhl-fantasy-planner" }],
   // previews of pull request branches (Workers Builds runs `wrangler preview` there): the same league,
   // safe because ESPN is only read. No database: `wrangler preview` cannot create one (it wants a database_id),
-  // and a preview must not touch the real plans; there /api/plans answers an error and the page saves nothing
+  // and a preview must not touch the real plans; there /api/plans answers an error and the page saves nothing.
+  // Previews are not behind Access, so they get no ACCESS_* vars and show the default team without sign-in
   "previews": { "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" } },
   "observability": { "enabled": true }
 }

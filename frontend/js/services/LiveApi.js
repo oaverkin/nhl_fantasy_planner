@@ -1,12 +1,37 @@
 // Link to the local program (backend): live ESPN sync with one button.
 class LiveApi {
-  /** Whether the page runs through the local server. */
-  async isAvailable() {
+  /** The server's ping answer ({ live, cloud } in the cloud version), or null if the page runs without a server. */
+  async ping() {
     try {
       const r = await fetch('/api/ping');
       const j = r.ok ? await r.json() : null;
-      return !!(j && j.live);
-    } catch (e) { return false; }
+      return j && j.live ? j : null;
+    } catch (e) { return null; }
+  }
+
+  /** Cloud version only: the signed-in user and the chosen team
+   *  { email, league, team, leagueName, teamName, fixed, leagues }; league and team are null until chosen. */
+  fetchMe() { return LiveApi.json('/api/me'); }
+
+  /** Cloud version only: { leagues: [{ id, name, teams: [{ id, name, abbrev }], error? }] } to choose from. */
+  fetchTeams() { return LiveApi.json('/api/teams'); }
+
+  /** Cloud version only: chooses the league and team; returns the same as fetchMe. */
+  saveMe(league, team) {
+    return LiveApi.json('/api/me', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ league, team }) });
+  }
+
+  /** A JSON answer; an error answer throws with the server's text. */
+  static async json(url, init) {
+    const r = await fetch(url, init);
+    let d = null;
+    try { d = await r.json(); } catch (e) { /* not JSON: Access's sign-in page after the session ended */ }
+    if (!r.ok || !d || d.error) {
+      if (r.status === 401 || (!d && r.redirected)) throw new Error((d && d.error) || 'вход истёк, обновите страницу');
+      throw new Error((d && d.error) || ('ответ ' + r.status));
+    }
+    return d;
   }
 
   /** @param plannedIds ids of players planned to be added: the server checks whether they are still free.
