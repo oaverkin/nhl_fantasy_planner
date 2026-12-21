@@ -3,12 +3,16 @@ class WeekPlan {
   constructor(players = []) { this.players = players; }
 
   /** The current ESPN roster. Players who arrived during the week count from their arrival date;
-   *  players dropped this week (drops) stay in the list as "ghosts" until the drop day.
+   *  players dropped this week (drops) stay in the list as "ghosts" until the drop day; a player gone from
+   *  the week's first day played no day of it and is not shown at all.
    *  weekEnd is for moves ESPN applies tomorrow: a player arriving after the week's end is not in it,
    *  a player leaving after its end plays the whole week. */
   static fresh(roster, weekStart, drops = [], weekEnd = '9999-12-31') {
-    return new WeekPlan([...WeekPlan._rosterRows(roster, weekStart, weekEnd), ...drops.map(g => ({ ...g }))]);
+    return new WeekPlan([...WeekPlan._rosterRows(roster, weekStart, weekEnd), ...drops.filter(g => WeekPlan._playedIn(g, weekStart)).map(g => ({ ...g }))]);
   }
+
+  /** A dropped player's ghost has days in the week: he left after its first day. */
+  static _playedIn(ghost, weekStart) { return ghost.dropFrom > weekStart; }
 
   static _rosterRows(roster, weekStart, weekEnd) {
     return roster.map(p => WeekPlan._fromRoster(p, weekStart, weekEnd)).filter(Boolean);
@@ -57,12 +61,14 @@ class WeekPlan {
    * Brings drops already made on ESPN into a saved plan: drops (ghosts of players gone during the week) and
    * roster players ESPN lets go later this week (roster, with weekStart/weekEnd). What ESPN did wins over the plan:
    * a planned drop of the same player is replaced by the locked ESPN row with ESPN's date.
+   * A player gone from the week's first day played no day of it: his row is removed.
    */
   withDrops(drops, roster = [], weekStart = '', weekEnd = '9999-12-31') {
     const leaving = roster.map(p => WeekPlan._fromRoster(p, weekStart, weekEnd)).filter(p => p && p.locked);
     [...drops, ...leaving].forEach(g => {
       const k = this.players.findIndex(p => p.name === g.name && !p.added);
-      if (k < 0) this.players.push({ ...g });
+      if (!WeekPlan._playedIn(g, weekStart)) { if (k >= 0) this.players.splice(k, 1); }
+      else if (k < 0) this.players.push({ ...g });
       else if (!this.players[k].locked) this.players[k] = { ...g };
     });
     return this;
