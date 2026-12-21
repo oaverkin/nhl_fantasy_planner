@@ -459,26 +459,35 @@ test('удаление на ESPN важнее запланированного: 
     { name: 'Stay', pos: 2, team: 1, ir: false, added: false, dropped: false },
     { name: 'Kastelic', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-23', edit: 'drop' },
     { name: 'Kadri', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-22', edit: 'drop' },
+    // gone from the week's first day: a planned row and a locked ghost saved earlier both go away
+    { name: 'Coyle', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-22', edit: 'drop' },
+    { name: 'Leonard', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-21', locked: true },
   ]);
   const roster = [{ name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
     { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-24' }];   // ESPN lets him go from Thursday
-  const drops = [{ name: 'Kastelic', pos: 1, team: 1, ir: false, ir0: false, added: false, dropped: true, dropFrom: '2026-12-21', locked: true }];
+  const ghost = (name, dropFrom) => ({ name, pos: 1, team: 1, ir: false, ir0: false, added: false, dropped: true, dropFrom, locked: true });
+  const drops = [ghost('Kastelic', '2026-12-22'), ghost('Coyle', '2026-12-21'), ghost('Leonard', '2026-12-21')];
   const check = plan => {
     const k = plan.players.find(p => p.name === 'Kastelic'), d = plan.players.find(p => p.name === 'Kadri');
-    assert.deepStrictEqual([k.locked, k.dropFrom, k.edit], [true, '2026-12-21', undefined]);
+    assert.deepStrictEqual([k.locked, k.dropFrom, k.edit], [true, '2026-12-22', undefined]);
     assert.deepStrictEqual([d.locked, d.dropFrom, d.edit], [true, '2026-12-24', undefined]);
     plan.setDay(plan.players.indexOf(k), '2026-12-25');
-    assert.strictEqual(k.dropFrom, '2026-12-21');
+    assert.strictEqual(k.dropFrom, '2026-12-22');
     assert.strictEqual(plan.players.filter(p => p.name === 'Kastelic').length, 1);
+    assert.deepStrictEqual(plan.players.map(p => p.name).sort(), ['Kadri', 'Kastelic', 'Stay']);   // no Coyle, no Leonard
   };
   // a saved plan opened again (or brought from another window)
   check(planned().withDrops(drops, roster, '2026-12-21', '2026-12-27').carryFrom([], roster, '2026-12-21', '2026-12-27'));
   // a refresh from ESPN
   const d = new LeagueData();
   d.roster = roster;
-  d.drops = [{ name: 'Kastelic', pos: 1, team: 1, date: '2026-12-21' }];
-  const { plans } = PlanMerger.merge({ '2026-12-21': planned() }, roster.concat([{ name: 'Kastelic', pos: 1, team: 1, ir: false }]), d, cal, '2026-12-21');
+  d.drops = drops.map(g => ({ name: g.name, pos: g.pos, team: g.team, date: g.dropFrom }));
+  const prevRoster = roster.concat(['Kastelic', 'Coyle'].map(name => ({ name, pos: 1, team: 1, ir: false })));
+  const { plans } = PlanMerger.merge({ '2026-12-21': planned() }, prevRoster, d, cal, '2026-12-21');
   check(plans['2026-12-21']);
+  // a new plan of the week
+  assert.deepStrictEqual(WeekPlan.fresh(roster, '2026-12-21', d.dropsFor('2026-12-21', '2026-12-27'), '2026-12-27')
+    .players.map(p => p.name), ['Stay', 'Kadri', 'Kastelic']);
 });
 
 test('LeagueData: дата ухода из строки состава', () => {
