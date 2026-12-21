@@ -21,6 +21,10 @@
 .side .weeks button.on{background:var(--acc-s);color:var(--acc)}
 .side .weeks button.on small{color:#3d7d76}
 .syncbox{margin-top:auto;padding:14px 10px 0;display:flex;flex-direction:column;gap:6px}
+/* link to the user guide (help.html) above the sync notes */
+.helplink{display:flex;align-items:center;gap:8px;color:var(--acc);text-decoration:none;font-size:13px;margin-bottom:6px}
+.helplink:hover{text-decoration:underline}
+.helplink .q{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
 .syncbox .note{margin:0;font-size:12px}
 .syncbox button{width:100%}
 .main{flex:1;min-width:0;padding:22px 28px 40px}

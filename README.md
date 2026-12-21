@@ -69,6 +69,7 @@ nhl_fantasy_planner/
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
+│   ├── help.html, help/         справка для участников со скриншотами (ссылка «Как пользоваться» в меню)
 │   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
 │   └── js/
 │       ├── config/              constants.js (лимиты, названия), matchups.js (календарь матчей лиги)
@@ -268,6 +269,7 @@ nhl_fantasy_planner/
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
+│   ├── help.html, help/         user guide with screenshots (the "Как пользоваться" link in the menu)
 │   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
 │   └── js/
 │       ├── config/              constants.js (limits, names), matchups.js (league matchup calendar)
