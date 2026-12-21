@@ -454,6 +454,33 @@ test('сохранённый план следующей недели подхв
   assert.deepStrictEqual(saved.players.map(p => p.name), ['Stay', 'Kempe', 'Nichushkin']);
 });
 
+test('удаление на ESPN важнее запланированного: строка закрыта, дата ESPN, день не выбрать', () => {
+  const planned = () => new WeekPlan([
+    { name: 'Stay', pos: 2, team: 1, ir: false, added: false, dropped: false },
+    { name: 'Kastelic', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-23', edit: 'drop' },
+    { name: 'Kadri', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-22', edit: 'drop' },
+  ]);
+  const roster = [{ name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
+    { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-24' }];   // ESPN lets him go from Thursday
+  const drops = [{ name: 'Kastelic', pos: 1, team: 1, ir: false, ir0: false, added: false, dropped: true, dropFrom: '2026-12-21', locked: true }];
+  const check = plan => {
+    const k = plan.players.find(p => p.name === 'Kastelic'), d = plan.players.find(p => p.name === 'Kadri');
+    assert.deepStrictEqual([k.locked, k.dropFrom, k.edit], [true, '2026-12-21', undefined]);
+    assert.deepStrictEqual([d.locked, d.dropFrom, d.edit], [true, '2026-12-24', undefined]);
+    plan.setDay(plan.players.indexOf(k), '2026-12-25');
+    assert.strictEqual(k.dropFrom, '2026-12-21');
+    assert.strictEqual(plan.players.filter(p => p.name === 'Kastelic').length, 1);
+  };
+  // a saved plan opened again (or brought from another window)
+  check(planned().withDrops(drops, roster, '2026-12-21', '2026-12-27').carryFrom([], roster, '2026-12-21', '2026-12-27'));
+  // a refresh from ESPN
+  const d = new LeagueData();
+  d.roster = roster;
+  d.drops = [{ name: 'Kastelic', pos: 1, team: 1, date: '2026-12-21' }];
+  const { plans } = PlanMerger.merge({ '2026-12-21': planned() }, roster.concat([{ name: 'Kastelic', pos: 1, team: 1, ir: false }]), d, cal, '2026-12-21');
+  check(plans['2026-12-21']);
+});
+
 test('LeagueData: дата ухода из строки состава', () => {
   const d = new LeagueData();
   d.apply({ roster: [['A', 1, 1, 0, '', '2026-12-21'], ['B', 1, 1, 0, '2026-12-21']], sk: [], g: [], start: '2026-12-14', teams: {} });
