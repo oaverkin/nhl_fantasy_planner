@@ -22,7 +22,7 @@
     "LEAGUE_ID": "1069086703",
     "TEAM_ID": "8",
     "LEAGUES": "1069086703",
-    "ACCESS_TEAM_DOMAIN": "nameless-violet-629e.cloudflareaccess.com",
+    "ACCESS_TEAM_DOMAIN": "nhl-fantasy.cloudflareaccess.com",
     "ACCESS_AUD": "6980edf8853942416fa937bc8e781681d695b9ccee7ad461ac8da9fd5f12ca85"
   },
   // plans and favorites (/api/plans). No database_id: wrangler creates the database on the first deploy

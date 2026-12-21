@@ -26,8 +26,8 @@
 
 - Домен `averinteractive.com`, Worker `averinteractive-site` (репозиторий `oaverkin/averinteractive-site`) — основной сайт, его не трогаем.
 - Адрес Workers для тестов: `averkinoa.workers.dev`. План Workers Paid.
-- **Zero Trust Free** включён 20.12. Команда (team domain) `nameless-violet-629e.cloudflareaccess.com`.
-- **Access-приложение** на `nhl.averinteractive.com`: сессия 1 месяц, правило Allow по списку почт (пока только владелец), вход только по коду на почту (One-time PIN), instant authentication включена. **AUD tag:** `6980edf8853942416fa937bc8e781681d695b9ccee7ad461ac8da9fd5f12ca85` (не секрет; нужен Worker для проверки заголовка `Cf-Access-Jwt-Assertion`, ключи берутся с `https://nameless-violet-629e.cloudflareaccess.com/cdn-cgi/access/certs`).
+- **Zero Trust Free** включён 20.12. Команда (team domain) `nhl-fantasy.cloudflareaccess.com` (21.12 переименована из `nameless-violet-629e`; при смене адреса команды нужно поменять `ACCESS_TEAM_DOMAIN` в `wrangler.jsonc`, иначе Worker отвечает 401 на всё).
+- **Access-приложение** на `nhl.averinteractive.com`: сессия 1 месяц, правило Allow по списку почт (пока только владелец), вход только по коду на почту (One-time PIN), instant authentication включена. **AUD tag:** `6980edf8853942416fa937bc8e781681d695b9ccee7ad461ac8da9fd5f12ca85` (не секрет; нужен Worker для проверки заголовка `Cf-Access-Jwt-Assertion`, ключи берутся с `https://nhl-fantasy.cloudflareaccess.com/cdn-cgi/access/certs`).
 - Адрес `nhl-fantasy-planner.averkinoa.workers.dev` отключён (Domains → Worker URL → Production), чтобы Access нельзя было обойти. Превью PR (`*-nhl-fantasy-planner.averkinoa.workers.dev`) открыты: базы планов у них нет, данные лиги на ESPN публичные. Закрыть их можно кнопкой «Enable Access» там же.
 - Участник добавляется так: Zero Trust → Access controls → Policies (или приложение → Policies) → правило Allow → Include → Emails → добавить почту.
 - Пробный Worker `espn-check` после проверки удаляется вместе с секретами.
@@ -64,6 +64,8 @@
 ## Сделано
 
 ### Декабрь 2026
+
+- **21.12, #33** Адрес команды Zero Trust сменён на `nhl-fantasy.cloudflareaccess.com`, `ACCESS_TEAM_DOMAIN` обновлён.
 
 - **21.12, #32** Пользователи в облачной версии (шаг 5). Worker узнаёт пользователя по токену Cloudflare Access с проверкой подписи, срока, AUD и команды; без токена `/api/*` отвечает 401. При первом входе страница просит выбрать лигу и команду (`/api/teams`, `/api/me`, окно `ui/TeamPicker.js`), потом её можно сменить в меню слева. Планы и избранное хранятся отдельно по почте, лиге и команде; старые планы `owner` переходят к первому, кто выбрал команду по умолчанию. Сборщики данных по команде, кэш прошедших дней общий на лигу. Браузер держит данные одной команды (`Account.js`, ключ `bsr-scope`). Тестов Worker 24.
 
