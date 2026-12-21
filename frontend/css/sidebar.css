@@ -31,7 +31,6 @@
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:16px}
 .top>div:first-child{flex:1}
 .topbtns{display:flex;gap:8px}
-.topbtns[hidden]{display:none}
 .lead{color:var(--mut);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 14px}
 .lead b{color:var(--ink)}
 .lead b.bad{color:var(--bad)}

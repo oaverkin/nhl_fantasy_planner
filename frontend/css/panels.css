@@ -89,12 +89,10 @@ button.plink:hover{background:none;color:var(--acc);text-decoration:underline}
 button.plink:active{transform:none}
 /* Player card: a pop-up over the page, like the one on the ESPN site */
 .pc-back{position:fixed;inset:0;background:rgba(31,29,26,.35);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
-.pc-back[hidden]{display:none}
 /* cloud version: the league and team picker in the player card's frame */
 .tp{width:min(440px,100%)}
 .tp h2{margin:0 0 6px;font-size:18px}
 .tprow{display:flex;flex-direction:column;gap:4px;margin-top:14px;font-size:12.5px;color:var(--mut)}
-.tprow[hidden]{display:none}
 .tprow select{font-size:14px;padding:6px 8px}
 .tpmsg{min-height:1.3em}
 .tpmsg.bad{color:var(--bad)}
