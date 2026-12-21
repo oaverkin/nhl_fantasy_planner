@@ -136,7 +136,7 @@ table.pc-t tr.td td{font-weight:650}
 .nhl-live .live{color:var(--bad)}
 .nhl-live .bad{color:var(--bad)}
 .nhl-head .note{margin:0 0 14px;max-width:900px}
-.ng-list{display:flex;flex-direction:column;gap:10px;max-width:860px}   /* as wide as the players' tables of an opened game */
+.ng-list{display:flex;flex-direction:column;gap:10px;max-width:980px}   /* as wide as the players' tables of an opened game */
 .ng{overflow:hidden}
 .ng.open{border-color:var(--acc)}
 .ng-head{display:grid;grid-template-columns:150px minmax(0,1fr) auto 20px;align-items:center;gap:14px;width:100%;
