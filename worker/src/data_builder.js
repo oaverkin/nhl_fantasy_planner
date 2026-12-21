@@ -20,14 +20,17 @@ export class PlannerDataBuilder {
   static MAX_HISTORY_DAYS = 21;  // how far before the current Monday history may be asked
   static CARD_MS = 300000;       // a player's card is asked again after this long: stats change during games
 
-  constructor(settings, client = new EspnClient(settings), gameResults = new GameResults(new Scoreboard())) {
+  /** past: cache of finished days' box scores and transactions; they are the same for every team of a league,
+   *  so the Worker passes one Map per league. */
+  constructor(settings, client = new EspnClient(settings), gameResults = new GameResults(new Scoreboard()),
+    past = new Map()) {
     this.s = settings;
     this.client = client;
     this.packer = new StatsPacker(settings.season);
     this.gameResults = gameResults;
     this.cache = {};               // team names
     this.players = new PlayerLists(settings, client, this.packer, this.cache);
-    this.past = new Map();         // box scores and transactions of finished days
+    this.past = past;              // box scores and transactions of finished days
     this.oppRosters = new Map();   // opponents' rosters
     this.acqRule = null;           // acquisition limit rule: not re-read on auto-refresh
     this.last = null;              // {t, key, data} of the last build

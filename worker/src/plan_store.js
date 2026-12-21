@@ -1,29 +1,35 @@
 // Week plans and favorites in Cloudflare D1 (backend/plan_store.py keeps them in espn_plans.json).
 // The page sends one JSON object: plans by Monday plus favorites under '_fav'; it is stored as is.
-// One row per user; until sign-in through Access (step 5) there is one user, 'owner'.
+// One row per user and team: the key is planKey(e-mail, league, team). Without Access (local runs,
+// previews) there is one user, 'owner'; the first signed-in user of the default team adopts that row.
+import { ensureTable, isDict } from './db.js';
 
 export const MAX_BYTES = 2000000;
 export const OWNER = 'owner';
 
 const SCHEMA = 'CREATE TABLE IF NOT EXISTS plans (user TEXT PRIMARY KEY, body TEXT NOT NULL, mt REAL NOT NULL)';
 
-// the table is created on the first request of a Worker instance: no migrations to run by hand
-const ready = new WeakMap();
+/** The plans row of a user's team: every league and team has its own plans. */
+export function planKey(email, leagueId, teamId) {
+  return `${email}|${leagueId}:${teamId}`;
+}
 
 export class PlanStore {
-  constructor(db, user = OWNER) {
+  /** legacy: a row to adopt when the user has none yet (the 'owner' plans of the one-user version). */
+  constructor(db, user = OWNER, legacy = null) {
     if (!db) throw new Error('У Worker нет базы D1 для планов (привязка DB в wrangler.jsonc)');
     this.db = db;
     this.user = user;
+    this.legacy = legacy && legacy !== user ? legacy : null;
   }
 
   async ensure() {
-    if (!ready.has(this.db)) {
-      const p = this.db.prepare(SCHEMA).run();
-      ready.set(this.db, p);
-      p.catch(() => ready.delete(this.db));   // try again on the next request
+    await ensureTable(this.db, SCHEMA);
+    if (this.legacy) {
+      // renames the old row unless the user already has one; a no-op once it is done
+      await this.db.prepare('UPDATE plans SET user = ? WHERE user = ? '
+        + 'AND NOT EXISTS (SELECT 1 FROM plans WHERE user = ?)').bind(this.user, this.legacy, this.user).run();
     }
-    await ready.get(this.db);
   }
 
   /** {plans, mt}: mt is the save time in seconds, like the file's modification time; {} and 0 if none. */
@@ -51,8 +57,4 @@ export class PlanStore {
       .bind(this.user, JSON.stringify(plans), mt).run();
     return mt;
   }
-}
-
-function isDict(x) {
-  return x !== null && typeof x === 'object' && !Array.isArray(x);
 }

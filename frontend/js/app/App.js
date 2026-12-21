@@ -29,6 +29,8 @@ class App {
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
     this.nav = new SectionNav();
+    this.account = new Account(this);
+    this.teamPicker = new TeamPicker(this);
 
     this.weeks = [];
     this.rosterShown = [];
@@ -207,9 +209,12 @@ class App {
     if (!document.hidden && Date.now() - this.lastSync >= AUTO_SYNC_MS) this.liveSync(true);
   }
 
-  /** If the server answers, loads the plans and turns on ESPN sync. */
+  /** If the server answers, loads the plans and turns on ESPN sync. In the cloud the user's team comes first:
+   *  until it is chosen (or if the page reloads for another team) nothing is loaded. */
   async detectLive() {
-    if (!(await this.liveApi.isAvailable())) return;
+    const ping = await this.liveApi.ping();
+    if (!ping) return;
+    if (ping.cloud && !(await this.account.start())) return;
     this.live = true;
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
     this.render();

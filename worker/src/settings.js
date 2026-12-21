@@ -1,5 +1,5 @@
-// Settings and constants (backend/settings.py). League and team come from the Worker's vars,
-// the optional ESPN keys from its secrets (ESPN_S2, SWID): an open league needs none.
+// Settings and constants (backend/settings.py). The leagues users may choose and the default team come
+// from the Worker's vars, the optional ESPN keys from its secrets (ESPN_S2, SWID): an open league needs none.
 import { etDate } from './dates.js';
 
 export const ESPN_API = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/fhl/seasons/';
@@ -16,10 +16,14 @@ export function currentSeason(today = etDate(Date.now())) {
   return +today.slice(5, 7) >= 9 ? year + 1 : year;
 }
 
-/** { leagueId, teamId, season, espnS2, swid } from the Worker env; throws if the league is not set. */
+/** { leagueId, teamId, season, espnS2, swid } for the default team of the Worker env (LEAGUE_ID, TEAM_ID);
+ *  throws if it is not set. */
 export function settingsFromEnv(env = {}) {
-  const leagueId = Number(env.LEAGUE_ID);
-  const teamId = Number(env.TEAM_ID);
+  return settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
+}
+
+/** The same for a chosen league and team. */
+export function settingsFor(env, leagueId, teamId) {
   if (!leagueId || !teamId) {
     throw new Error('В настройках Worker не заданы LEAGUE_ID и TEAM_ID');
   }
@@ -30,4 +34,15 @@ export function settingsFromEnv(env = {}) {
     espnS2: env.ESPN_S2 || '',
     swid: env.SWID || '',
   };
+}
+
+/** League ids users may choose: LEAGUES ('id1,id2'), or just the default LEAGUE_ID. */
+export function leaguesFromEnv(env = {}) {
+  const ids = String(env.LEAGUES || env.LEAGUE_ID || '').split(',').map((x) => Number(x.trim())).filter((x) => x > 0);
+  return [...new Set(ids)];
+}
+
+/** Whether the Worker checks Cloudflare Access sign-in (both ACCESS_TEAM_DOMAIN and ACCESS_AUD set). */
+export function accessEnabled(env = {}) {
+  return !!(env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD);
 }

@@ -1,10 +1,16 @@
-// Cloud server of the planner: the same /api/* contract as backend/http_server.py.
-// /api/ping, /api/data, /api/search, /api/player and /api/plans (plans and favorites in D1).
-import { EspnError } from './espn_client.js';
+// Cloud server of the planner: the same /api/* contract as backend/http_server.py,
+// plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
+// /api/ping, /api/data, /api/search, /api/player, /api/plans (plans and favorites in D1),
+// and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
+import { EspnClient, EspnError } from './espn_client.js';
 import { PlannerDataBuilder } from './data_builder.js';
-import { MAX_BYTES, PlanStore } from './plan_store.js';
+import { GameResults, Scoreboard } from './game_results.js';
+import { MAX_BYTES, OWNER, PlanStore, planKey } from './plan_store.js';
+import { AccessAuth, AuthError } from './access.js';
+import { LeagueDirectory } from './leagues.js';
+import { UserStore } from './users.js';
 import { parseIso } from './dates.js';
-import { settingsFromEnv } from './settings.js';
+import { accessEnabled, leaguesFromEnv, settingsFor } from './settings.js';
 
 const JSON_TYPE = 'application/json; charset=utf-8';
 
@@ -19,26 +25,80 @@ export function json(status, body) {
 const MAX_WANT = 50;     // how many planned players to check in one request
 const MIN_SEARCH = 3;    // player search text length
 const MAX_SEARCH = 40;
+const MAX_BUILDERS = 30; // builders kept per Worker instance: two leagues of ten teams fit
 
-// one builder per Worker instance and league setup: its caches outlive a request
-let shared = null;
+// Builders per league and team, kept between requests: their caches outlive a request.
+// Finished days are the same for every team of a league (box scores, transactions) and for every
+// league (the NHL scoreboard), so those caches are shared.
+const builders = new Map();
+const leaguePast = new Map();
+const nhlPast = new Map();
 
-/** The builder for env; makeBuilder is replaced in tests. */
-export function builderFor(env, makeBuilder = (s) => new PlannerDataBuilder(s)) {
-  const s = settingsFromEnv(env);
-  const key = `${s.leagueId}:${s.teamId}:${s.season}`;
-  if (!shared || shared.key !== key) shared = { key, builder: makeBuilder(s) };
-  return shared.builder;
+function newBuilder(s) {
+  const lk = `${s.leagueId}:${s.season}`;
+  if (!leaguePast.has(lk)) leaguePast.set(lk, new Map());
+  return new PlannerDataBuilder(s, new EspnClient(s), new GameResults(new Scoreboard(), nhlPast), leaguePast.get(lk));
 }
 
-export async function apiData(url, env, makeBuilder) {
+/** The builder for these settings; makeBuilder is replaced in tests. The least recently used one goes first. */
+export function builderFor(s, makeBuilder = newBuilder) {
+  const key = `${s.leagueId}:${s.teamId}:${s.season}`;
+  let b = builders.get(key);
+  if (b) builders.delete(key);
+  else b = makeBuilder(s);
+  builders.set(key, b);
+  if (builders.size > MAX_BUILDERS) builders.delete(builders.keys().next().value);
+  return b;
+}
+
+// Access key check and league directory: one per instance, their caches outlive a request
+let access = null;
+let directory = null;
+
+function accessFor(env) {
+  const key = `${env.ACCESS_TEAM_DOMAIN}|${env.ACCESS_AUD}`;
+  if (!access || access.key !== key) access = { key, auth: new AccessAuth(env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD) };
+  return access.auth;
+}
+
+function directoryFor(env) {
+  const key = `${env.SEASON}|${env.ESPN_S2 ? 1 : 0}`;
+  if (!directory || directory.key !== key) directory = { key, dir: LeagueDirectory.forEnv(env, settingsFor) };
+  return directory.dir;
+}
+
+/** The test hooks: {makeBuilder, auth, directory}; a bare function is makeBuilder (older tests). */
+function depsOf(deps) {
+  return typeof deps === 'function' ? { makeBuilder: deps } : deps || {};
+}
+
+/** Who asks: {email, choice: {league, team} or null, planUser, legacy, fixed}.
+ *  Without Access (local runs, PR previews) it is one user, 'owner', with the team from LEAGUE_ID and TEAM_ID.
+ *  Throws AuthError for a request without a valid Access token. */
+export async function whoIs(request, env, deps = {}) {
+  const defLeague = Number(env.LEAGUE_ID);
+  const defTeam = Number(env.TEAM_ID);
+  if (!accessEnabled(env)) {
+    return { email: null, choice: { league: defLeague, team: defTeam }, planUser: OWNER, legacy: null, fixed: true };
+  }
+  const email = await (deps.auth || accessFor(env)).email(request);
+  let choice = await new UserStore(env.DB).get(email);
+  if (choice && !leaguesFromEnv(env).includes(choice.league)) choice = null;   // the league was taken off the list
+  // the plans of the one-user version belong to the default team: its first signed-in user takes them over
+  const legacy = choice && choice.league === defLeague && choice.team === defTeam ? OWNER : null;
+  return { email, choice, planUser: choice && planKey(email, choice.league, choice.team), legacy, fixed: false };
+}
+
+const CHOOSE = { error: 'Выберите лигу и команду', choose: true };
+
+export async function apiData(url, env, makeBuilder, choice = defaultChoice(env)) {
   const q = url.searchParams;
   const wantIds = (q.get('want') || '').split(',').filter((x) => /^\d+$/.test(x)).map(Number).slice(0, MAX_WANT);
   const histStart = parseIso(q.get('from'));
   const auto = q.get('auto') === '1';
   let builder;
   try {
-    builder = builderFor(env, makeBuilder);
+    builder = builderFor(settingsFor(env, choice.league, choice.team), makeBuilder);
   } catch (e) {
     return json(500, { error: e.message });
   }
@@ -49,8 +109,8 @@ export async function apiData(url, env, makeBuilder) {
   try {
     const data = await builder.build({ wantIds, histStart, auto });
     // subrequests per build and wall time, for the measurements in Cloudflare's logs (CPU time is logged by Cloudflare)
-    console.log(JSON.stringify({ api: 'data', auto, espn: (builder.client.requests || 0) - r0,
-      board: (board.requests || 0) - b0, ms: Date.now() - t0 }));
+    console.log(JSON.stringify({ api: 'data', league: choice.league, team: choice.team, auto,
+      espn: (builder.client.requests || 0) - r0, board: (board.requests || 0) - b0, ms: Date.now() - t0 }));
     return json(200, data);
   } catch (e) {
     if (e instanceof EspnError) return json(502, { error: e.message });
@@ -58,37 +118,41 @@ export async function apiData(url, env, makeBuilder) {
   }
 }
 
+function defaultChoice(env) {
+  return { league: Number(env.LEAGUE_ID), team: Number(env.TEAM_ID) };
+}
+
 /** Runs fn(builder) for an ESPN-backed route: ESPN errors are 502, others 500 with `what` in the text. */
-async function withBuilder(env, makeBuilder, what, fn) {
+async function withBuilder(env, makeBuilder, choice, what, fn) {
   try {
-    return json(200, await fn(builderFor(env, makeBuilder)));
+    return json(200, await fn(builderFor(settingsFor(env, choice.league, choice.team), makeBuilder)));
   } catch (e) {
     if (e instanceof EspnError) return json(502, { error: e.message });
     return json(500, { error: `${what}: ${e.message}` });
   }
 }
 
-export function apiSearch(url, env, makeBuilder) {
+export function apiSearch(url, env, makeBuilder, choice = defaultChoice(env)) {
   const name = (url.searchParams.get('q') || '').trim();
   const n = [...name].length;      // characters, as Python's len()
   if (n < MIN_SEARCH || n > MAX_SEARCH) {
     return json(400, { error: `Нужно от ${MIN_SEARCH} до ${MAX_SEARCH} символов` });
   }
-  return withBuilder(env, makeBuilder, 'Ошибка поиска', (b) => b.search(name));
+  return withBuilder(env, makeBuilder, choice, 'Ошибка поиска', (b) => b.search(name));
 }
 
-export function apiPlayer(url, env, makeBuilder) {
+export function apiPlayer(url, env, makeBuilder, choice = defaultChoice(env)) {
   const pid = url.searchParams.get('id') || '';
   if (!/^\d{1,12}$/.test(pid)) return json(400, { error: 'Нужен id игрока' });
-  return withBuilder(env, makeBuilder, 'Ошибка карточки игрока', (b) => b.playerCard(Number(pid)));
+  return withBuilder(env, makeBuilder, choice, 'Ошибка карточки игрока', (b) => b.playerCard(Number(pid)));
 }
 
 /** GET: {plans, mt, file}; file is null in the cloud (the page then says the plans are in the cloud).
  *  POST: replaces them. The X-BSR header makes a browser send a preflight, so other sites cannot write. */
-export async function apiPlans(request, env) {
+export async function apiPlans(request, env, who = { planUser: OWNER, legacy: null }) {
   let store;
   try {
-    store = new PlanStore(env.DB);
+    store = new PlanStore(env.DB, who.planUser, who.legacy);
   } catch (e) {
     return json(500, { error: e.message });
   }
@@ -117,23 +181,86 @@ export async function apiPlans(request, env) {
   }
 }
 
-export async function handleApi(request, env = {}, makeBuilder) {
+/** The user and the chosen team for the page: {email, league, team, leagueName, teamName, fixed, leagues}.
+ *  league and team are null until chosen; the names are null if ESPN did not answer. */
+async function meBody(env, who, dir) {
+  const c = who.choice;
+  const body = { email: who.email, league: null, team: null, leagueName: null, teamName: null,
+    fixed: who.fixed, leagues: leaguesFromEnv(env) };
+  if (!c || !c.league || !c.team) return body;
+  Object.assign(body, { league: c.league, team: c.team });
+  try {
+    const info = await dir.info(c.league);
+    const t = info.teams.find((x) => x.id === c.team);
+    Object.assign(body, { leagueName: info.name, teamName: t ? t.name : null });
+  } catch (e) { /* names are optional */ }
+  return body;
+}
+
+/** GET: the user and the chosen team. POST {league, team} (X-BSR): chooses them; only with Access. */
+export async function apiMe(request, env, who, dir) {
+  if (request.method === 'GET') return json(200, await meBody(env, who, dir));
+  if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
+  if (request.headers.get('X-BSR') !== '1') return json(403, { error: 'forbidden' });
+  if (who.fixed) return json(400, { error: 'Без входа через Cloudflare Access команда задаётся в настройках Worker' });
+  let league, team;
+  try {
+    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(await request.arrayBuffer())) || 'null');
+    league = Number(j && j.league);
+    team = Number(j && j.team);
+  } catch (e) { /* checked below */ }
+  if (!leaguesFromEnv(env).includes(league)) return json(400, { error: 'Такой лиги нет в списке' });
+  try {
+    const info = await dir.info(league);
+    if (!info.teams.some((t) => t.id === team)) return json(400, { error: 'Такой команды нет в лиге' });
+    await new UserStore(env.DB).set(who.email, league, team);
+  } catch (e) {
+    if (e instanceof EspnError) return json(502, { error: e.message });
+    return json(500, { error: `Не удалось сохранить выбор: ${e.message}` });
+  }
+  return json(200, await meBody(env, { ...who, choice: { league, team } }, dir));
+}
+
+/** {leagues: [{id, name, teams: [{id, name, abbrev}]}]}: the leagues users may choose and their teams.
+ *  A league ESPN did not answer for comes with no teams and an error text. */
+export async function apiTeams(env, dir) {
+  const leagues = await Promise.all(leaguesFromEnv(env).map(async (id) => {
+    try {
+      return await dir.info(id);
+    } catch (e) {
+      return { id, name: `Лига ${id}`, teams: [], error: e.message };
+    }
+  }));
+  return json(200, { leagues });
+}
+
+const GET_ONLY = new Set(['/api/data', '/api/search', '/api/player', '/api/teams']);
+const NEED_TEAM = new Set(['/api/data', '/api/search', '/api/player', '/api/plans']);
+const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me']);
+
+export async function handleApi(request, env = {}, deps) {
+  const { makeBuilder, directory: dir = directoryFor(env) } = deps = depsOf(deps);
   const url = new URL(request.url);
   const { pathname } = url;
   if (pathname === '/api/ping') {
     if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
     return json(200, { live: true, cloud: true });
   }
-  if (pathname === '/api/data') {
-    if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
-    return apiData(url, env, makeBuilder);
+  if (!ROUTES.has(pathname)) return json(404, { error: 'Нет такого адреса' });
+  if (GET_ONLY.has(pathname) && request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
+  let who;
+  try {
+    who = await whoIs(request, env, deps);
+  } catch (e) {
+    if (e instanceof AuthError) return json(401, { error: e.message });
+    return json(500, { error: `Не удалось узнать пользователя: ${e.message}` });
   }
-  if (pathname === '/api/plans') return apiPlans(request, env);
-  if (pathname === '/api/search' || pathname === '/api/player') {
-    if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
-    return (pathname === '/api/search' ? apiSearch : apiPlayer)(url, env, makeBuilder);
-  }
-  return json(404, { error: 'Нет такого адреса' });
+  if (pathname === '/api/me') return apiMe(request, env, who, dir);
+  if (pathname === '/api/teams') return apiTeams(env, dir);
+  if (NEED_TEAM.has(pathname) && !who.choice) return json(409, CHOOSE);
+  if (pathname === '/api/plans') return apiPlans(request, env, who);
+  if (pathname === '/api/data') return apiData(url, env, makeBuilder, who.choice);
+  return (pathname === '/api/search' ? apiSearch : apiPlayer)(url, env, makeBuilder, who.choice);
 }
 
 export default {
