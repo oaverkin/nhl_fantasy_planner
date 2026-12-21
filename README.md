@@ -94,7 +94,7 @@ nhl_fantasy_planner/
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
-│       │                        NhlScores (раздел «NHL scores»)
+│       │                        NhlScores (раздел «Матчи НХЛ»)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -114,7 +114,7 @@ nhl_fantasy_planner/
   около 3 МБ за обновление вместо 5,4 МБ. Сервер собирает данные по одному запросу за раз: вторая вкладка или окно
   при открытии и автообновлении получают ответ, собранный меньше 5 минут назад, кнопка всегда берёт свежие данные.
   Если какая-то второстепенная часть (история, счёт, соперники) не загрузилась, в окне сервера появляется строка
-  с предупреждением. Пока открыт раздел «NHL scores» и идёт сегодняшняя игра, страница раз в минуту спрашивает
+  с предупреждением. Пока открыт раздел «Матчи НХЛ» и идёт сегодняшняя игра, страница раз в минуту спрашивает
   `/api/live`: это два запроса (табло НХЛ и боксскор сегодняшнего дня), а не полное обновление; ответ общий для всех
   вкладок в течение 30 секунд.
 - **Ходы, которые ESPN проведёт завтра.** Если добавить или сбросить игрока после начала сегодняшних игр (например,
@@ -134,7 +134,7 @@ nhl_fantasy_planner/
 
 ## Что добавлено в последних версиях
 
-- **Раздел «NHL scores».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
+- **Раздел «Матчи НХЛ».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
   Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
   игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
   `LIVE`, период и время, после — `Финал` и OT/SO. Значки справа: сколько в игре ваших игроков и игроков соперника.
@@ -147,7 +147,7 @@ nhl_fantasy_planner/
   сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
-  агенты», «Счёт по категориям», «NHL scores» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  агенты», «Счёт по категориям», «Матчи НХЛ» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Что сделать» (предупреждения плана и игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
   на строку, пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
@@ -305,7 +305,7 @@ nhl_fantasy_planner/
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
-│       │                        NhlScores (the "NHL scores" section)
+│       │                        NhlScores (the "NHL games" section)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -324,7 +324,7 @@ nhl_fantasy_planner/
   shown weeks only — about 3 MB per refresh instead of 5.4 MB. The server builds one response at a time: another tab
   or window gets a response built less than 5 minutes ago on page load and auto-refresh, while the button always
   fetches fresh data. If an optional part (history, score, opponents) fails to load, the server window shows a warning.
-  While the "NHL scores" section is open and a game of today is on, the page asks `/api/live` once a minute: two
+  While the "NHL games" section is open and a game of today is on, the page asks `/api/live` once a minute: two
   requests (the NHL scoreboard and today's box score), not a full refresh; all tabs share the answer for 30 seconds.
 - **Moves ESPN applies tomorrow.** Adds and drops made after today's games start (e.g. on Sunday for the next
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
@@ -343,7 +343,7 @@ nhl_fantasy_planner/
 
 ## Recent features
 
-- **"NHL scores" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
+- **"NHL games" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
   The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
   shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the
   period and clock, after it `Финал` with OT/SO. Badges on the right: how many of your players and the opponent's are
@@ -356,7 +356,7 @@ nhl_fantasy_planner/
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
-  "NHL scores" and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
+  "NHL games" and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Above the roster: the matchup score, a "Today" card (today's games in slots,
   yours and the opponent's, and who is benched) and a "To do" block (plan warnings and benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
   hover, explanations are folded under "How to read the table". A long ESPN change report is folded into one line.

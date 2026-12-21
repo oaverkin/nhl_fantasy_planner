@@ -1,4 +1,4 @@
-// "NHL scores" section: NHL games of yesterday, today or tomorrow (ET game day) as cards; a click opens
+// "NHL games" section («Матчи НХЛ»): NHL games of yesterday, today or tomorrow (ET game day) as cards; a click opens
 // the game's players, mine and the opponent's of that day's matchup: season stats before the game,
 // game stats once it has started. While today's games are on, the score is asked again every minute.
 class NhlScores {
