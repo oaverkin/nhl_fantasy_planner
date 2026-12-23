@@ -281,6 +281,12 @@ test('MatchupCompare: будущий день соперника — лучша�
   assert.strictEqual(t.op.bench, 2 + 3);   // Dec 2: injury and goalie; Dec 4: injury, did not fit, goalie
 });
 
+test('название тура: номер матча и даты, месяц с большой буквы', () => {
+  assert.strictEqual(cal.title('2026-12-28'), 'Тур 14 (28 Декабря – 3 Января)');
+  assert.strictEqual(cal.title('2027-01-04'), 'Тур 15 (4–10 Января)');
+  assert.strictEqual(new Week('2027-02-01', cal).title, 'Тур 19 (1–14 Февраля)');
+});
+
 test('вкладки: прошлая неделя перед текущей, закончившиеся матчи отмечены', () => {
   assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28', 1), ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']);
   assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28'), ['2026-12-07', '2026-12-14', '2026-12-21']);

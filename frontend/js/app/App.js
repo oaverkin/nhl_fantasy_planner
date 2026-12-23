@@ -240,7 +240,7 @@ class App {
 
   // --- rendering ---
   render() {
-    Html.byId('title').textContent = 'Неделя ' + this.week.rangeLabel;
+    Html.byId('title').textContent = this.week.title;
     Html.byId('teamName').textContent = this.data.teamName;
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
     this.weekTabs.render();
