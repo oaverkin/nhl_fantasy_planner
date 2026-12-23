@@ -70,6 +70,7 @@ th.off small{color:var(--bad)}
 #grid tr.z td.acts{background:var(--zebra)}
 /* the slot set on ESPN (or the position of a player not on the roster that day) instead of «игра»; red: on the bench with a game although there is room */
 td.sl::before{content:attr(data-s)}
+td.sl.wait::before{opacity:.45}   /* the position while the slot is loading */
 td.sl.bench::before,td.sl.lost::before{padding:2px 4px;font-size:10.5px}
 td.sl.bench::before{background:var(--amb-s);color:var(--amb)}
 td.sl.lost::before{background:var(--bad);color:#fff}

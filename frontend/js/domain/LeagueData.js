@@ -73,6 +73,7 @@ class LeagueData {
     this.score = { m: {}, rec: {}, ...(d.sc || {}) };
     this.timestamp = d.ts || null;
     if (d.tn) this.teamName = d.tn;
+    if (d.tid && this.teamId && d.tid !== this.teamId) this.lineups = {};   // another team now
     if (d.tid) this.teamId = d.tid;
     this.ids = LeagueData.idsOf(d);
     Object.values(this.searches).flat().forEach(p => { if (p.id) this.ids[p.name] = p.id; });

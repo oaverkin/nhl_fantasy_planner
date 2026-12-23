@@ -31,3 +31,21 @@ class SyncRepository {
 
   save(d) { LocalStore.write(STORAGE_KEYS.sync, d); }
 }
+
+/** My last known lineups set on ESPN, today and later: shown on page load until the fresh ones come. */
+class LineupRepository {
+  /** @returns { date: rows }; empty if they were saved for another team. */
+  load(teamId, today) {
+    const s = LocalStore.read(STORAGE_KEYS.lineups, null);
+    return s && s.lu && s.tid === teamId ? LineupRepository.current(s.lu, today) : {};
+  }
+
+  save(teamId, lineups, today) {
+    LocalStore.write(STORAGE_KEYS.lineups, { tid: teamId, lu: LineupRepository.current(lineups, today) });
+  }
+
+  /** Past days are dropped: their lineups come from box scores. */
+  static current(lineups, today) {
+    return Object.fromEntries(Object.entries(lineups).filter(([iso]) => iso >= today));
+  }
+}

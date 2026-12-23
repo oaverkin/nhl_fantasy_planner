@@ -7,6 +7,7 @@ class App {
     this.limits = new AcquisitionLimit(this.calendar, this.data);
     this.planRepo = new PlanRepository();
     this.syncRepo = new SyncRepository();
+    this.lineupRepo = new LineupRepository();
     this.favRepo = new FavoritesRepository();
     this.favorites = this.favRepo.load();
     this.favNotice = '';     // message under the agent list filters (for example about the favorites limit)
@@ -17,7 +18,8 @@ class App {
     this.live = false;
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
-    this.lineups = { asked: new Set(), auto: true, error: '' };   // weeks whose ESPN lineups are loaded; replaced by every sync
+    this.connecting = true;   // until the server has answered on page load (or has not)
+    this.lineups = App.lineupState(true);   // replaced by every sync
 
     this.weekTabs = new WeekTabs(this);
     this.tiles = new SummaryTiles();
@@ -41,11 +43,18 @@ class App {
     this._restore();
   }
 
+  /** ESPN lineups since the last sync. asked: weeks loaded or loading; loading: weeks still on the way. */
+  static lineupState(auto) { return { asked: new Set(), loading: new Set(), auto, error: '' }; }
+
+  /** Whether the lineups of the week on screen may still come: a missing slot is not an error yet. */
+  lineupsPending() { return this.connecting || this.syncing || this.lineups.loading.has(this.week.start); }
+
   /** Data from the previous sync and the saved plans. */
   _restore() {
     this._pickWeeks();
     const saved = this.syncRepo.load();
     if (saved) { this.data.apply(saved); this._pickWeeks(); }
+    this.data.lineups = this.lineupRepo.load(this.data.teamId, this.today);
     this.plans = this.planRepo.load();
     this.setWeek(this.weekOrDefault(this.nav.startWeek));   // the week from the address
     this.plan = this.planFor(this.week.start);
@@ -151,8 +160,8 @@ class App {
     this._keepPlan();
     this.setWeek(start);
     this.plan = this.planFor(start);
+    this.loadLineups();   // before the render, so that it knows the slots are on the way
     this.render();
-    this.loadLineups();
   }
 
   resetPlan() {
@@ -210,17 +219,20 @@ class App {
     if (this.syncing) return;
     this.syncing = true;
     this.syncPanel.setBusy(true);
+    let failed = false;
     try {
       this.applySyncData(await this.liveApi.fetchData(this.plannedIds(), this.historyStart(), auto), auto);
       this.lastSync = Date.now();
-      this.lineups = { asked: new Set(), auto, error: '' };   // ask again: the lineup may have changed on ESPN
+      this.lineups = App.lineupState(auto);   // ask again: the lineup may have changed on ESPN
       this.loadLineups();
     } catch (e) {
+      failed = true;
       this.syncPanel.showError(e.message);
     } finally {
       this.syncing = false;
       this.syncPanel.setBusy(false);
     }
+    if (failed) this.render();   // the slots are not coming: no longer shown as loading
   }
 
   /** Loads the ESPN lineups of the week on screen, once per sync; the page does not wait for them. If ESPN does
@@ -229,6 +241,7 @@ class App {
     const state = this.lineups, { start, days, firstIso, lastIso } = this.week;
     if (!this.live || this.isPastWeek(start) || state.asked.has(start)) return;
     state.asked.add(start);
+    state.loading.add(start);
     const isos = days.map(d => d.iso);
     let lu = {};
     try {
@@ -238,8 +251,10 @@ class App {
       state.asked.delete(start);
       state.error = e.message;
     }
+    state.loading.delete(start);
     if (state !== this.lineups) return;   // a newer sync has asked again
     this.data.setLineups(isos, lu);
+    if (!state.error) this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
     this.render();
   }
 
@@ -253,13 +268,17 @@ class App {
    *  until it is chosen (or if the page reloads for another team) nothing is loaded. */
   async detectLive() {
     const ping = await this.liveApi.ping();
-    if (!ping) return;
-    if (ping.cloud && !(await this.account.start())) return;
+    if (!ping || (ping.cloud && !(await this.account.start()))) {
+      this.connecting = false;
+      this.render();
+      return;
+    }
     this.live = true;
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
     this.render();
     // on page load the server may hand back data another tab got less than 5 minutes ago (auto = reuse allowed)
     this.liveSync(true);
+    this.connecting = false;   // from here on this.syncing tells
     setInterval(() => this.autoSync(), AUTO_SYNC_CHECK_MS);
     document.addEventListener('visibilitychange', () => this.autoSync());
     // today's score in the NHL section: the section itself decides whether it is time (games on, shown, on screen)

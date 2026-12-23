@@ -88,11 +88,12 @@ class RosterTable {
   /**
    * The slot of a player with a game that day: { cls, attr, title } for his cell. A day that does not count (off: not on
    * the roster) or a player who is only in the plan has no slot on ESPN: his position (F, D, G) instead.
-   * Empty («игра») if ESPN's lineup is unknown.
+   * While ESPN's lineup is loading: a pale position. Empty («игра») if it did not load.
    */
   slotOf(p, d, off) {
     const x = !off && this.lineups[d] && this.lineups[d].byName.get(p.name);
     if (!x && (off || p.added || p.carried)) return { cls: ' sl', attr: ` data-s="${PlayerRules.group(p)}"`, title: '' };
+    if (!x && this.app.lineupsPending()) return { cls: ' sl wait', attr: ` data-s="${PlayerRules.group(p)}"`, title: 'Слот на ESPN загружается' };
     if (!x) return { cls: '', attr: '', title: '' };
     const bench = x.slot === BENCH_SLOT_ID, name = EspnLineup.slotName(x.slot);
     return {
