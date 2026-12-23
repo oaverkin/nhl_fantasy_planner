@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -691,6 +691,22 @@ test('замечание: в отдельный день в составе 25 и
   assert.deepStrictEqual(notes('2026-12-04'), []);   // that day is over
   players[23].dropFrom = '2026-12-03';
   assert.deepStrictEqual(notes('2026-12-01'), []);
+});
+
+test('адрес страницы: раздел и тур', () => {
+  assert.deepStrictEqual(SectionNav.parse('#vs/2026-12-28'), { section: 'vs', week: '2026-12-28' });
+  assert.deepStrictEqual(SectionNav.parse('#agents'), { section: 'agents', week: '' });   // old bookmarks
+  assert.deepStrictEqual(SectionNav.parse('#nope/2026-12-28'), { section: '', week: '' });
+  assert.deepStrictEqual(SectionNav.parse(''), { section: '', week: '' });
+  // the default week is not written to the address
+  const nav = Object.create(SectionNav.prototype);
+  nav.app = { defaultWeekStart: () => '2026-12-21' };
+  assert.strictEqual(nav.hrefFor('vs', '2026-12-21'), '#vs');
+  assert.strictEqual(nav.hrefFor('vs', '2026-12-28'), '#vs/2026-12-28');
+});
+
+test('список туров скрыт в «Свободных агентах» и «Матчах НХЛ»', () => {
+  assert.deepStrictEqual(['plan', 'vs', 'agents', 'score', 'nhl'].filter(SectionNav.hasWeeks), ['plan', 'vs', 'score']);
 });
 
 console.log('\nПройдено тестов: ' + passed);

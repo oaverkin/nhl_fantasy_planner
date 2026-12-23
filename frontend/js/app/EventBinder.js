@@ -8,8 +8,10 @@ class EventBinder {
     document.addEventListener('click', e => this.onDayCell(e));
     Html.byId('grid').addEventListener('click', e => this.onDayHeader(e));
     Html.byId('weeks').addEventListener('click', e => {
-      const b = e.target.closest('button[data-w]');
-      if (b && b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
+      const b = e.target.closest('a[data-w]');
+      if (!b || EventBinder.opensElsewhere(e)) return;
+      e.preventDefault();
+      if (b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
     Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
@@ -22,8 +24,10 @@ class EventBinder {
       if (b) a.nhl.setDay(+b.dataset.nday);
     });
     Html.byId('nav').addEventListener('click', e => {
-      const b = e.target.closest('button[data-sec]');
-      if (b) { a.nav.show(b.dataset.sec); a.nhl.tick(); }
+      const b = e.target.closest('a[data-sec]');
+      if (!b || EventBinder.opensElsewhere(e)) return;
+      e.preventDefault();
+      a.nav.show(b.dataset.sec);
     });
     Html.byId('posf').addEventListener('click', e => {
       const b = e.target.closest('button[data-pos]');
@@ -50,6 +54,10 @@ class EventBinder {
     document.addEventListener('mouseover', e => this.onStatColumn(e, true));
     document.addEventListener('mouseout', e => this.onStatColumn(e, false));
   }
+
+  /** Ctrl, Shift or Cmd + click on a link: the browser opens a new tab or window itself
+   *  (the middle button does not send a click event at all). */
+  static opensElsewhere(e) { return e.ctrlKey || e.metaKey || e.shiftKey || e.altKey; }
 
   /** Under the cursor a season stat column (G, PTS...) is highlighted top to bottom: roster and free agents. */
   onStatColumn(e, on) {

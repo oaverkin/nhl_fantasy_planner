@@ -173,6 +173,10 @@ nhl_fantasy_planner/
 - **Туры с номером и датами.** Меню и заголовок страницы показывают тур (матч лиги) как «Тур 14 (28 Декабря – 3 Января)»,
   идущий отмечен словом «текущий». Под ним число игровых дней, лимит добавлений, соперник и счёт игр в слотах. В списке
   прошлый тур, текущий и два следующих.
+- **Разделы и туры в новой вкладке.** Пункты меню — обычные ссылки: их можно открыть в новой вкладке средней кнопкой
+  мыши, Ctrl+кликом или через контекстное меню браузера. Тур есть в адресе (`#vs/2026-12-28`; без даты — тур по умолчанию,
+  обычно идущий). В «Свободных агентах» и «Матчах НХЛ» списка туров нет: агенты считаются для тура, выбранного в другом
+  разделе (он в заголовке страницы).
 - **Раздел «Матчи НХЛ».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
   Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
   игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
@@ -427,6 +431,10 @@ nhl_fantasy_planner/
 - **Matchups with a number and dates.** The menu and the page title show a league matchup as "Тур 14 (28 Декабря – 3 Января)";
   the running one is marked "текущий" (current). Below it: game days, the acquisition limit, the opponent and the games-in-slots
   score. The list has the previous matchup, the current one and the next two.
+- **Sections and matchups in a new tab.** Menu items are regular links: open them in a new tab with the middle mouse
+  button, Ctrl+click or the browser's context menu. The matchup is in the address (`#vs/2026-12-28`; without a date, the
+  default one, usually the running one). "Free agents" and "NHL games" have no matchup list: free agents are counted for the
+  matchup chosen in another section (it is in the page title).
 - **"NHL games" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
   The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
   shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the

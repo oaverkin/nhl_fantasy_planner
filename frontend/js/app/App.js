@@ -30,7 +30,7 @@ class App {
     this.agents = new FreeAgentList(this);
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
-    this.nav = new SectionNav();
+    this.nav = new SectionNav(this);
     this.account = new Account(this);
     this.teamPicker = new TeamPicker(this);
 
@@ -46,7 +46,7 @@ class App {
     const saved = this.syncRepo.load();
     if (saved) { this.data.apply(saved); this._pickWeeks(); }
     this.plans = this.planRepo.load();
-    this.setWeek(this.defaultWeekStart());
+    this.setWeek(this.weekOrDefault(this.nav.startWeek));   // the week from the address
     this.plan = this.planFor(this.week.start);
   }
 
@@ -131,6 +131,9 @@ class App {
     return this.calendar.weekContaining(this.today, this.weeks) || this.weeks.find(w => !this.isPastWeek(w)) || this.weeks[0];
   }
 
+  /** The week itself if it is in the menu, otherwise the default one. */
+  weekOrDefault(start) { return this.weeks.includes(start) ? start : this.defaultWeekStart(); }
+
   /** The current tab's plan into the plan list; past weeks are not saved. */
   _keepPlan() { if (!this.isPastWeek(this.week.start)) this.plans[this.week.start] = this.plan; }
 
@@ -167,7 +170,7 @@ class App {
     const { plans, report } = PlanMerger.merge(prevPlans, prevRoster, this.data, this.calendar, this.today);
     this.limitChanges(prevLimits).forEach(m => report.add(m));
     this.plans = plans;
-    this.setWeek(this.weeks.includes(this.week.start) ? this.week.start : this.defaultWeekStart());
+    this.setWeek(this.weekOrDefault(this.week.start));
     this.plan = this.planFor(this.week.start);
     this.syncRepo.save(d);
     this.syncPanel.showReport(report, auto);
