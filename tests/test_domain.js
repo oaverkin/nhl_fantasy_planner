@@ -560,6 +560,18 @@ test('LeagueData: дата ухода из строки состава', () => {
   assert.deepStrictEqual(d.roster.map(r => [r.name, r.acq, r.out]), [['A', '', '2026-12-21'], ['B', '2026-12-21', '']]);
 });
 
+test('статус травмы: из состава и агентов, в план не попадает, после выздоровления исчезает', () => {
+  const d = new LeagueData(), base = { g: [], start: '2026-12-21', teams: {} };
+  d.apply({ ...base, roster: [['Rob', 2, 9, 0, '', '', 'DTD', 1], ['Fit', 2, 9, 0, '', '', '', 2]], sk: [['Agent', 2, 9, 5, 'SUSP', 0, 3]] });
+  assert.deepStrictEqual(['Rob', 'Fit', 'Agent', 'Nobody'].map(n => d.injuryOf(n)), ['DTD', '', 'SUSP', '']);
+  assert.ok(!JSON.stringify(WeekPlan.fresh(d.roster, '2026-12-21')).includes('DTD'));
+  d.apply({ ...base, roster: [['Rob', 2, 9, 0, '', '', '', 1]], sk: [] });
+  assert.strictEqual(d.injuryOf('Rob'), '');
+  // data the browser saved before the injury was added: the id is in its place
+  d.apply({ ...base, roster: [['Rob', 2, 9, 0, '', '', 4233875]], sk: [] });
+  assert.deepStrictEqual([d.injuryOf('Rob'), d.idOf('Rob')], ['', 4233875]);
+});
+
 test('слияние: завтрашние ходы ESPN в отчёте', () => {
   const d = mkData({ 1: ['AAA', dates] });
   d.roster = [{ name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
@@ -586,7 +598,7 @@ test('статы запланированного игрока другой ко
 test('id игроков для карточки: из состава, агентов, убранных, соперников и поиска', () => {
   const d = new LeagueData();
   d.apply({
-    start: '2026-12-14', teams: {}, roster: [['A B', 1, 9, 0, '', '', 11], ['Old Row', 1, 9, 0, '']],
+    start: '2026-12-14', teams: {}, roster: [['A B', 1, 9, 0, '', '', '', 11], ['Old Row', 1, 9, 0, '']],
     sk: [['Sk', 2, 9, 5, '', 0, 21]], g: [['Gk', 5, 9, 5, '', 0, 22]], pa: [], dr: [['Gone', 3, 4, '2026-12-15', 31]],
     op: { m: {}, t: { 7: { n: 'Eagles', r: [['Op One', 2, 9, 3, '', 41]] } }, p: { '2026-12-14': { 7: [['Op Past', 4, 9, 7, 0, 42]] } } },
   });

@@ -1,8 +1,7 @@
 """Player rows outside my roster: free agents and waivers, planned players, name search."""
+from .opponents import INJURY
 from .settings import WAIVER_STATUS
 from .utils import team_name
-
-INJURY = {'OUT': 'OUT', 'INJURY_RESERVE': 'IR', 'DAY_TO_DAY': 'DTD'}
 
 
 class PlayerLists:

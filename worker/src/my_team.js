@@ -1,5 +1,6 @@
 // My fantasy team from ESPN's team roster answer (backend/my_team.py).
 import { EspnError } from './espn_client.js';
+import { INJURY } from './opponents.js';
 import { IR_SLOT_ID } from './settings.js';
 import { etDate } from './dates.js';
 import { teamName } from './util.js';
@@ -31,7 +32,7 @@ export class MyTeam {
     return { cur: (this.resp.status || {}).currentMatchupPeriod ?? null, used: tc.matchupAcquisitionTotals || {} };
   }
 
-  /** [name, position, NHL team, IR 1/0, acquired date, left date or '', player id]: today's roster
+  /** [name, position, NHL team, IR 1/0, acquired date, left date or '', injury, player id]: today's roster
    *  plus the changes ESPN applies tomorrow. */
   roster(stats, nextResp, tomorrow) {
     const out = this.entries.map((e) => this.row(e, stats));
@@ -55,7 +56,7 @@ export class MyTeam {
     this.packer.put(stats, p);
     const acquired = e.acquisitionDate ? etDate(e.acquisitionDate) : '';
     return [p.fullName, p.defaultPositionId, p.proTeamId, e.lineupSlotId === IR_SLOT_ID ? 1 : 0, acquired, '',
-      e.playerId || p.id];
+      INJURY[p.injuryStatus] || '', e.playerId || p.id];
   }
 }
 

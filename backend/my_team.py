@@ -1,5 +1,6 @@
 """My fantasy team from ESPN's team_roster response: name, roster rows, acquisitions used."""
 from .espn_client import EspnError
+from .opponents import INJURY
 from .settings import IR_SLOT_ID
 from .utils import et_date, team_name
 
@@ -34,8 +35,8 @@ class MyTeam:
                 'used': tc.get('matchupAcquisitionTotals') or {}}
 
     def roster(self, stats, next_resp=None, tomorrow=None):
-        """[name, position, NHL team, IR 1/0, acquired date, left date or '', player id]. Today's roster plus the changes
-        ESPN applies tomorrow: a player arriving tomorrow gets acquired = tomorrow, a leaving one gets the left date."""
+        """[name, position, NHL team, IR 1/0, acquired date, left date or '', injury, player id]. Today's roster plus the
+        changes ESPN applies tomorrow: a player arriving tomorrow gets acquired = tomorrow, a leaving one gets the left date."""
         out = [self._row(e, stats) for e in self.entries]
         entries = self._next_entries(next_resp)
         if entries is None:
@@ -63,7 +64,7 @@ class MyTeam:
         self.packer.put(stats, p)
         acquired = et_date(e['acquisitionDate']).isoformat() if e.get('acquisitionDate') else ''
         return [p['fullName'], p['defaultPositionId'], p['proTeamId'], 1 if e.get('lineupSlotId') == IR_SLOT_ID else 0, acquired,
-                '', e.get('playerId') or p.get('id')]
+                '', INJURY.get(p.get('injuryStatus'), ''), e.get('playerId') or p.get('id')]
 
 
 def acquisition_rule(client):

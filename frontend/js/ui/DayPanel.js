@@ -89,8 +89,8 @@ class DayPanel {
       const sep = lineup && n && list[n - 1].slot !== p.slot ? ' sep' : '';
       const slot = !lineup ? '' : p.planned ? '<td class="l slot" title="Есть в плане, но не в составе на ESPN">план</td>'
         : `<td class="l slot s${p.slot}">${EspnLineup.slotName(p.slot)}</td>`;
-      const marks = (p.lost ? ' <span class="tag r">играет, есть место</span>' : '') + (p.gone ? ' <span class="tag d">убран в плане</span>' : '') +
-        (p.out ? ' <span class="irt" title="Травма: не играет">травма</span>' : '');
+      const inj = iso < a.today ? '' : p.inj ?? a.data.injuryOf(p.name);   // the status is known only for now
+      const marks = RosterTable.injuryTag(inj) + (p.lost ? ' <span class="tag r">играет, есть место</span>' : '') + (p.gone ? ' <span class="tag d">убран в плане</span>' : '');
       const note = tag === 'не играл' ? 'в протоколе матча статистики нет' : 'нажмите «Обновить данные»';
       h += `<tr class="${dim}${sep}${p.lost ? ' lost' : ''}${idle ? ' idle' : ''}${n % 2 ? '' : ' z'}">${slot}<td class="l">${PlayerCard.link(a.data, p.name)} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
         `${bench ? ' <span class="bn" title="На скамейке: в общий итог не входит">Б</span>' : ''}${marks}</td>${idle ? '<td class="l dim">--</td><td class="l"></td>' : this.gameCells(p.team, iso)}` +

@@ -41,6 +41,13 @@ const SLOT_NAMES = { 0: 'C', 1: 'LW', 2: 'RW', 3: 'F', 4: 'D', 5: 'G', 6: 'UTIL'
 
 // Injury statuses (server labels) that keep a player out: the page treats him as sitting on the bench
 const NOT_PLAYING_INJURIES = ['OUT', 'IR', 'SUSP'];
+// Tooltips of the injury statuses. IR here is the NHL status, not my IR slot
+const INJURY_TITLES = {
+  DTD: 'Травма: под вопросом, может сыграть (day-to-day)',
+  OUT: 'Травма: не играет',
+  IR: 'Травма: в списке травмированных своей команды НХЛ (не слот IR в вашем составе)',
+  SUSP: 'Дисквалификация: не играет',
+};
 
 // scope: whose data the other keys hold in the cloud version ('e-mail|league:team')
 const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', favorites: 'bsr-favs', section: 'bsr-section', scope: 'bsr-scope' };
