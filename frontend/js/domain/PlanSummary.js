@@ -20,6 +20,11 @@ class PlanSummary {
 
   get addsOver() { return this.adds > this.limit; }
   get activeOver() { return this.activeCount > SLOT_LIMITS.ACTIVE; }
+  /** The fullest day still ahead, { iso, n }, if it is over the limit and above the week's final count; otherwise null. */
+  get worstDay() {
+    const worst = this.overDays.reduce((a, x) => !a || x.n > a.n ? x : a, null);
+    return worst && worst.n > this.activeCount ? worst : null;
+  }
   get irOver() { return this.irCount > SLOT_LIMITS.IR; }
 
   /** Days from today on with too many players on the roster (added before someone is dropped): [{ iso, n }]. */
@@ -28,6 +33,27 @@ class PlanSummary {
       .map(({ iso }) => ({ iso, n: players.filter(p => PlayerRules.presentOn(p, iso, week.firstIso) && !PlayerRules.isIR(p, iso)).length }))
       .filter(x => x.n > SLOT_LIMITS.ACTIVE);
   }
+
+  /** Neighbouring over-limit days with the same count as one range: [{ from, to, n }]. */
+  static overRanges(overDays) {
+    const out = [];
+    overDays.forEach(({ iso, n }) => {
+      const last = out[out.length - 1];
+      if (last && last.n === n && DateUtil.addDays(last.to, 1) === iso) last.to = iso;
+      else out.push({ from: iso, to: iso, n });
+    });
+    return out;
+  }
+
+  /** «Пн 28 – Вт 29 декабря»; a single day is a plain day label. */
+  static rangeLabel(from, to) {
+    if (from === to) return PlanSummary.dayLabel(from);
+    const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+    return (sameMonth ? PlanSummary.shortLabel(from) : PlanSummary.dayLabel(from)) + ' – ' + PlanSummary.dayLabel(to);
+  }
+
+  /** «Пт 25» */
+  static shortLabel(iso) { return WEEKDAYS[DateUtil.weekdayIndex(iso)] + ' ' + DateUtil.parse(iso).getUTCDate(); }
 
   /** «Пт 25 декабря» */
   static dayLabel(iso) { return WEEKDAYS[DateUtil.weekdayIndex(iso)] + ' ' + DateUtil.formatDay(iso); }
@@ -39,9 +65,9 @@ class PlanSummary {
       m.push(`Добавлений ${this.adds} (${this.used} уже сделано + ${this.planned} в плане), а лимит на эту неделю — ${this.limit}. Уберите ${this.adds - this.limit} из плана.`);
     }
     if (this.activeOver) m.push(`В составе ${this.activeCount} игроков при максимуме ${SLOT_LIMITS.ACTIVE}. Уберите кого-то или переместите в IR.`);
-    else if (this.overDays.length) {   // the week ends within the limit, but some days on the way do not
-      const { iso, n } = this.overDays[0];
-      m.push(`${PlanSummary.dayLabel(iso)}: в составе ${n} игроков при максимуме ${SLOT_LIMITS.ACTIVE}. Добавьте игрока позже или уберите кого-то раньше.`);
+    else {   // the week ends within the limit, but some days on the way may not
+      PlanSummary.overRanges(this.overDays).forEach(({ from, to, n }) =>
+        m.push(`${PlanSummary.rangeLabel(from, to)}: в составе ${n} игроков при максимуме ${SLOT_LIMITS.ACTIVE}. Добавьте игрока позже или уберите кого-то раньше.`));
     }
     if (this.irOver) m.push(`В IR ${this.irCount} игроков, мест только ${SLOT_LIMITS.IR}.`);
     // only today and later: past days can't be changed

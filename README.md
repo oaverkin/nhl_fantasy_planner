@@ -194,6 +194,8 @@ nhl_fantasy_planner/
 - **Полоса «Что сделать».** Над составом: какие замены из плана ещё не сделаны на ESPN, по дням, сразу за все
   незавершённые недели. Сначала кого убрать или перевести в IR, потом кого добавить; для вейверов указан день заявки,
   для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, полосы нет.
+  Если после замен дня в составе больше 24 игроков, под ним красная строка «В составе 25 из 24: уберите ещё 1», а в итогах
+  под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям», «Матчи НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
@@ -467,6 +469,8 @@ nhl_fantasy_planner/
 - **"What to do" strip.** Above the roster: planned moves not made on ESPN yet, by day, for all unfinished weeks at
   once. Drops and IR moves come first, then adds; waiver adds show the claim day, trades show the other team. Overdue
   steps are red, finished ones disappear after a data refresh. With no moves planned there is no strip.
+  If a day's moves leave more than 24 players on the roster, a red line under it says how many more to drop, and the totals
+  under the matchup's title show the fullest day: "в составе 25/24 (Пн 28)".
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
   "NHL games" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Above the roster: the matchup score, a "Today" card (today's games in slots,

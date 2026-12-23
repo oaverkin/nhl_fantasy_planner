@@ -730,6 +730,27 @@ test('замечание: в отдельный день в составе 25 и
   assert.deepStrictEqual(notes('2026-12-01'), []);
 });
 
+test('перебор состава: все дни, худший день в шапке и пометка у дня в «Что сделать»', () => {
+  const week = new Week('2026-12-28', cal), today = '2026-12-23';
+  const players = Array.from({ length: 22 }, (_, i) => P('K' + i, 2, { team: 9 }));
+  players.push(P('Out1', 4, { team: 9, dropped: true, dropFrom: '2026-12-28' }), P('Out2', 2, { team: 9, dropped: true, dropFrom: '2026-12-30' }),
+    P('In1', 1, { team: 9, added: true, from: '2026-12-28' }), P('In2', 4, { team: 9, added: true, from: '2026-12-28' }));
+  const plan = new WeekPlan(players), limits = { used: () => 0, limit: () => 5 };
+  const sum = () => new PlanSummary(plan, new SlotCalculator(week, mkData({ 9: ['AAA', []] })), limits, today);
+  assert.strictEqual(sum().activeCount, 24);
+  assert.deepStrictEqual(sum().worstDay, { iso: '2026-12-28', n: 25 });
+  assert.deepStrictEqual(sum().warnings(), ['Пн 28 – Вт 29 декабря: в составе 25 игроков при максимуме 24. Добавьте игрока позже или уберите кого-то раньше.']);
+  const over = () => PlanSteps.markOver(PlanSteps.days([{ start: week.start, plan }], [], today), [{ week, plan }], today).map(d => [d.iso, d.over]);
+  assert.deepStrictEqual(over(), [['2026-12-28', 25], ['2026-12-30', 0]]);
+  players[23].dropFrom = '2026-12-28';
+  assert.strictEqual(sum().worstDay, null);
+  assert.deepStrictEqual(over(), [['2026-12-28', 0]]);
+  // different counts and gaps are separate ranges, a range may cross a month
+  assert.deepStrictEqual(PlanSummary.overRanges([{ iso: '2026-12-28', n: 25 }, { iso: '2026-12-29', n: 26 }, { iso: '2026-12-31', n: 26 }, { iso: '2027-01-01', n: 26 }]),
+    [{ from: '2026-12-28', to: '2026-12-28', n: 25 }, { from: '2026-12-29', to: '2026-12-29', n: 26 }, { from: '2026-12-31', to: '2027-01-01', n: 26 }]);
+  assert.strictEqual(PlanSummary.rangeLabel('2026-12-31', '2027-01-01'), 'Чт 31 декабря – Пт 1 января');
+});
+
 test('адрес страницы: раздел и тур', () => {
   assert.deepStrictEqual(SectionNav.parse('#vs/2026-12-28'), { section: 'vs', week: '2026-12-28' });
   assert.deepStrictEqual(SectionNav.parse('#agents'), { section: 'agents', week: '' });   // old bookmarks

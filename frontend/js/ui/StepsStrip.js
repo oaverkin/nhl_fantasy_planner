@@ -17,7 +17,13 @@ class StepsStrip {
   dayHtml(day) {
     const when = day.late ? 'просрочено' : day.iso === this.app.today ? 'сегодня' : this.weekLabel(day.week);
     return `<div class="sd"><div class="sd-day${day.late ? ' late' : ''}">${PlanSummary.dayLabel(day.iso)}<small>${when}</small></div>` +
-      day.steps.map(s => this.stepHtml(s)).join('') + '</div>';
+      day.steps.map(s => this.stepHtml(s)).join('') + this.overHtml(day) + '</div>';
+  }
+
+  /** The red line under a day whose moves leave more players than the roster holds. */
+  overHtml(day) {
+    if (!day.over) return '';
+    return `<div class="step-over">В составе ${day.over} из ${SLOT_LIMITS.ACTIVE}: уберите ещё ${day.over - SLOT_LIMITS.ACTIVE}</div>`;
   }
 
   weekLabel(week) {

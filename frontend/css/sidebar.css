@@ -61,5 +61,6 @@
 .step-ic.r{background:var(--bad-s);color:var(--bad)}.step-ic.a{background:var(--acc-s);color:var(--acc)}.step-ic.m{background:var(--amb-s);color:var(--amb)}
 .step-n{display:flex;gap:6px;align-items:baseline;min-width:0}
 .step-note{color:var(--mut);font-size:12px;padding-left:30px}
+.step-over{color:var(--bad);font-size:12px;font-weight:600;padding-top:4px}
 /* phones: the title gets the full width, the reset button goes below it */
 @media (max-width:600px){.top>div:first-child{flex-basis:100%}}

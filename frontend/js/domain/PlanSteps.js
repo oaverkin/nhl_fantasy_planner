@@ -28,6 +28,14 @@ class PlanSteps {
     return list;
   }
 
+  /** Marks the step days that leave too many players on the roster: day.over = how many there are (0: within the limit).
+   *  weeks: [{ week: Week, plan }], the same plans the steps were made from. */
+  static markOver(days, weeks, today) {
+    const over = new Map(weeks.flatMap(({ week, plan }) => PlanSummary.overDays(plan.players, week, today)).map(x => [x.iso, x.n]));
+    days.forEach(d => { d.over = over.get(d.iso) || 0; });
+    return days;
+  }
+
   /** The planned move of a plan row, or null. Locked rows are already done on ESPN. */
   static _move(p, weekStart) {
     if (p.locked) return null;
