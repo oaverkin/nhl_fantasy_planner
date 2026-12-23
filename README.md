@@ -162,11 +162,11 @@ nhl_fantasy_planner/
 - **Панель «Против соперника»**: по каждому дню недели — сколько ваших игроков играет в слотах и сколько у
   соперника, разница, вратари и скамейка (с фамилиями: травма без IR, не влез, лишний вратарь, не поставили).
   Прошедшие дни — как было в ESPN, свои будущие — по плану, у соперника — его состав на сегодня. IR не учитывается,
-  DTD считаются играющими. Во вкладках недель видно соперника и общий счёт игр на текущую и две следующие недели.
+  DTD считаются играющими. Во вкладках туров («Тур 14 (28 Декабря – 3 Января)») видно соперника и общий счёт игр на текущую и две следующие недели.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает игроков с играми в этот день: соперник, счёт, статистика
   матча (для будущих дней — сезонная), строка «Общая (TOTALS)» как в ESPN, отдельно для вратарей. Игроки на IR не
   учитываются. Показываются три недели и прошлая.
-- **Вкладка «Прошлая»**: закончившийся матч только для просмотра. Состав по дням берётся из боксскоров ESPN (кто был
+- **Вкладка прошлого тура**: закончившийся матч только для просмотра. Состав по дням берётся из боксскоров ESPN (кто был
   в составе, кто пришёл и ушёл, IR), панель дня — со статистикой и счётом матчей, панель «Против соперника» — как было.
   Планы прошлой недели не меняются и не переносятся на текущую.
 - **Свободные агенты таблицей**: статистика сезона (GP, G, A, PTS … DEF; у вратарей GS … SV%) в колонках рядом с
@@ -376,11 +376,11 @@ nhl_fantasy_planner/
 - **"Vs opponent" panel**: for each day of the week, how many of your players play in slots versus the opponent's,
   the difference, goalies and the bench (with names: injured but not on IR, no room, extra goalie, not started).
   Past days come from ESPN, your future days from the plan, the opponent's from their current roster. IR is ignored,
-  DTD players count as playing. Week tabs show the opponent and the total game count for the current and next two weeks.
+  DTD players count as playing. Week tabs ("Тур 14 (28 Декабря – 3 Января)": matchup number and dates) show the opponent and the total game count for the current and next two weeks.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list the players with games that day: opponent, score,
   game stats (season stats for future days), and an ESPN-style "TOTALS" row, with goalies separate. IR players are
   excluded. Three weeks are shown, plus the previous one.
-- **"Previous" tab**: the finished matchup, read-only. The daily roster comes from ESPN box scores (who was on the
+- **Previous matchup tab**: the finished matchup, read-only. The daily roster comes from ESPN box scores (who was on the
   roster, who came and left, IR); the day panel has game stats and scores, the vs-opponent panel shows what happened.
   Past plans are not edited and are not carried into the current week.
 - **Free agents as a table**: season stats (GP, G, A, PTS … DEF; goalies GS … SV%) in columns next to the player,

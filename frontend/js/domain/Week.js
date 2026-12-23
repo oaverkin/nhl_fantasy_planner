@@ -3,7 +3,7 @@ class Week {
   constructor(start, calendar) {
     this.start = start;
     this.end = calendar.end(start);
-    this.rangeLabel = calendar.rangeLabel(start);
+    this.title = calendar.title(start);
     this.days = Array.from({ length: calendar.lengthOf(start) }, (_, i) => {
       const iso = DateUtil.addDays(start, i), d = DateUtil.parse(iso);
       return { wd: WEEKDAYS[DateUtil.weekdayIndex(iso)], dom: d.getUTCDate(), month: d.getUTCMonth(), iso };
@@ -12,7 +12,6 @@ class Week {
 
   get firstIso() { return this.days[0].iso; }
   get lastIso() { return this.days[this.days.length - 1].iso; }
-  get title() { return 'Планировщик недели ' + this.rangeLabel; }
 
   contains(iso) { return iso >= this.firstIso && iso <= this.lastIso; }
 
