@@ -33,6 +33,10 @@ class EventBinder {
       const b = e.target.closest('button[data-pos]');
       if (b) { a.agents.setPos(b.dataset.pos); a.renderAgents(); }
     });
+    Html.byId('dayf').addEventListener('click', e => {
+      const b = e.target.closest('button[data-fday]');
+      if (b) { a.agents.toggleDay(b.dataset.fday); a.renderAgents(); }
+    });
     ['teamf', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());

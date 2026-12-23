@@ -3,6 +3,7 @@ class FreeAgentList {
   constructor(app) {
     this.app = app;
     this.pos = '';           // position filter: '' all skaters, F, D or G
+    this.days = new Set();   // day filter: ISO dates of the week on screen; a player must have a game on every one
     this.sort = 'delta';     // sorted column: delta, games, own or s<stat number>
     this.reversed = false;   // a second click on the sorted column header turns the order around
   }
@@ -23,11 +24,27 @@ class FreeAgentList {
     this.pos = pos;
   }
 
+  /** A click on a day: select it or clear it. */
+  toggleDay(iso) {
+    if (!this.days.delete(iso)) this.days.add(iso);
+  }
+
+  /** A day worth filtering by: not over yet and with NHL games. */
+  dayAvailable(iso) { return iso >= this.app.today && this.app.data.schedule.hasAnyGame(iso); }
+
+  /** Forgets selected days that can no longer be chosen: another week is open, the day is over, the schedule changed. */
+  pruneDays() {
+    this.days.forEach(iso => {
+      if (!this.app.week.contains(iso) || !this.dayAvailable(iso)) this.days.delete(iso);
+    });
+  }
+
   /** Filter values from the panel. */
   filters() {
     return {
       kind: this.pos === 'G' ? 'g' : 'sk',
       pos: this.pos,
+      days: [...this.days],
       team: +Html.byId('teamf').value,   // 0: all teams
       sort: this.sort,
       query: Html.byId('q').value.trim().toLowerCase(),
@@ -50,6 +67,7 @@ class FreeAgentList {
       if (f.team && p.team !== f.team) return false;
       if (f.pos && PlayerRules.group(p) !== f.pos) return false;
       if (f.query && !p.name.toLowerCase().includes(f.query)) return false;
+      if (f.days.length && !this.playsOnAll(p, f.days)) return false;
       return true;
     }).map(p => {
       const from = a.week.addFrom(p, a.today);
@@ -61,6 +79,12 @@ class FreeAgentList {
     });
     list.sort(this.comparator(f));
     return list.slice(0, 60);
+  }
+
+  /** The player has a game on every one of the days and can already be added by then (waivers: from tomorrow). */
+  playsOnAll(p, days) {
+    const a = this.app, from = a.week.addFrom(p, a.today), dates = a.data.schedule.gameDates(p.team);
+    return days.every(iso => iso >= from && dates.includes(iso));
   }
 
   /** Stat labels for the selected player type: 16 for skaters, 8 for goalies. */
@@ -102,6 +126,25 @@ class FreeAgentList {
     });
   }
 
+  /** Day buttons of the week; rebuilt only for another week, so a click keeps the keyboard focus. */
+  syncDays() {
+    this.pruneDays();
+    const box = Html.byId('dayf'), week = this.app.week;
+    if (box.dataset.week !== week.start) {
+      box.dataset.week = week.start;
+      box.innerHTML = week.days.map(d =>
+        `<button type="button" data-fday="${d.iso}"><span>${d.wd}</span><b>${d.dom}</b></button>`).join('');
+    }
+    box.querySelectorAll('button').forEach(b => {
+      const iso = b.dataset.fday, on = this.days.has(iso);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+      b.disabled = !this.dayAvailable(iso);
+      b.title = !b.disabled ? 'Показать игроков, у которых в этот день матч'
+        : iso < this.app.today ? 'День уже прошёл' : 'В этот день нет матчей НХЛ';
+    });
+  }
+
   /** NHL teams in the drop-down; rebuilt only when the schedule brings another set of teams. */
   syncTeamOptions() {
     const sel = Html.byId('teamf'), teams = this.app.data.schedule.teamList(), key = teams.map(t => t.id).join();
@@ -116,6 +159,7 @@ class FreeAgentList {
   /** Draws the list, returns the names of the players shown. */
   render() {
     this.syncPositions();
+    this.syncDays();
     this.syncTeamOptions();
     const a = this.app, f = this.filters();
     const list = this.entries(f), limitReached = this.limitReached();
@@ -151,9 +195,9 @@ class FreeAgentList {
 
   /** Favorites missing from the free agents (taken, already on the roster or another player type).
    *  Shown in the favorites-only mode so they can be removed from favorites. Their NHL team is unknown,
-   *  so a team filter hides them. */
+   *  so a team or day filter hides them. */
   missingFavorites(f) {
-    if (f.team) return [];
+    if (f.team || f.days.length) return [];
     const a = this.app, inRoster = new Set(a.plan.kept.map(p => p.name));
     const known = new Set([...a.data.skaters, ...a.data.goalies, ...a.data.planned].map(p => p.name));
     return a.favorites.names.filter(n => !known.has(n) && !inRoster.has(n)
