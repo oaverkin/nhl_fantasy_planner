@@ -3,7 +3,7 @@
 ## Runtime and commands
 
 - Requires Python 3.8+ for the server; Node.js is used only by the frontend-domain test suite.
-- The backend uses only the Python standard library. There is no package manifest, package-manager install step, or JavaScript build system. The app only runs through the Python server; there is no standalone (no-Python) mode.
+- The backend uses only the Python standard library. There is no package manifest, package-manager install step, or JavaScript build system. The page always needs a server: the local Python one, or the Cloudflare Worker (`worker/src/`) of the online version at `nhl.averinteractive.com`. There is no standalone (server-less) mode.
 - Start the app from the repository root:
   ```powershell
   python run.py
@@ -22,11 +22,15 @@
   ```powershell
   node tests/test_domain.js
   ```
+- Run the cloud server suite (Node.js 22+):
+  ```powershell
+  node tests/test_worker.mjs
+  ```
 - There is no configured lint command or Node/Python package script.
 
 ## Architecture
 
-The project is a Python/vanilla-JavaScript local web app. It intentionally reads ESPN data and never submits lineup or roster changes.
+The project is a Python/vanilla-JavaScript web app that runs locally or, with the server ported to JavaScript, on Cloudflare Workers. It intentionally reads ESPN data and never submits lineup or roster changes.
 
 - `run.py` is the entry point; `backend/app.py` loads settings, starts the HTTP server, and opens the browser.
 - `backend/settings.py` owns project paths and ESPN/league constants. `backend/config_store.py` stores private cookies in the git-ignored `espn_config.json`.
@@ -37,7 +41,7 @@ The project is a Python/vanilla-JavaScript local web app. It intentionally reads
 - `frontend/js/domain/` contains framework-free calculations. `frontend/js/services/` manages local storage, server sync, and plan merging. `frontend/js/ui/` and `frontend/js/app/` render and coordinate the page.
 - `frontend/js/data/snapshot.js` is a built-in NHL schedule shown before the first sync with the server.
 
-The page gets all ESPN data from `/api/data` and plans from `/api/plans` of the Python server. If the server does not answer, the refresh button shows an error asking to start `python run.py`.
+The page gets all ESPN data from `/api/data` and plans from `/api/plans` of its server. If the local server does not answer, the refresh button shows an error asking to start `python run.py`.
 
 ## Data and calculation conventions
 
