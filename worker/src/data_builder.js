@@ -1,7 +1,9 @@
 // The page's data for /api/data (backend/data_builder.py): my team, free agents, the NHL schedule,
 // week history, opponents and the score. Independent ESPN requests run in parallel.
 // Caches live in the Worker instance's memory: Cloudflare keeps an instance for a while, so they help,
-// but any request may land on a fresh instance with empty caches.
+// but any request may land on a fresh instance with empty caches. They keep answers, never promises:
+// Cloudflare does not let one request wait on another request's promise, and the promise of a request
+// that was cut off (a reload, a closed tab) never settles, so a shared one would break every later request.
 import { EspnClient, EspnError } from './espn_client.js';
 import { GameResults, Scoreboard } from './game_results.js';
 import { MatchupScore } from './matchup_score.js';
@@ -35,11 +37,10 @@ export class PlannerDataBuilder {
     this.oppRosters = new Map();   // opponents' rosters
     this.acqRule = null;           // acquisition limit rule: not re-read on auto-refresh
     this.last = null;              // {t, key, data} of the last build
-    this.queue = Promise.resolve();   // one build at a time, like the Python lock
     this.schedule = null;          // NHL schedule of the last build: the player card takes dates from it
     this.card = new PlayerCard(settings, client, this.packer, (id) => this.players.teamLabel(id));
     this.cards = new Map();        // {player id: {t, card}}
-    this.lastLive = null;          // {t, p}: the last /api/live answer (a promise, shared by requests at the same time)
+    this.lastLive = null;          // {t, data}: the last /api/live answer
   }
 
   /** A player's card for /api/player, kept CARD_MS; does not wait for a running build. */
@@ -55,12 +56,11 @@ export class PlannerDataBuilder {
 
   /** Today's score while games are on, for /api/live (backend/data_builder.py live): the scoreboard and
    *  today's box score, two requests; shared LIVE_MS. Does not wait for a running build. */
-  live(now = Date.now()) {
-    if (this.lastLive && now - this.lastLive.t < PlannerDataBuilder.LIVE_MS) return this.lastLive.p;
-    const p = this.doLive(now);
-    this.lastLive = { t: now, p };
-    p.catch(() => { if (this.lastLive && this.lastLive.p === p) this.lastLive = null; });   // a failure is asked again
-    return p;
+  async live(now = Date.now()) {
+    if (this.lastLive && now - this.lastLive.t < PlannerDataBuilder.LIVE_MS) return this.lastLive.data;
+    const data = await this.doLive(now);   // a failure is not kept: asked again next time
+    this.lastLive = { t: now, data };
+    return data;
   }
 
   async doLive(now) {
@@ -85,19 +85,17 @@ export class PlannerDataBuilder {
     return this.players.search(name);
   }
 
-  /** Data for the page; with auto a result of the same request built less than REUSE_MS ago is reused. */
-  build({ wantIds = [], histStart = null, auto = false, now = Date.now() } = {}) {
+  /** Data for the page; with auto a result of the same request built less than REUSE_MS ago is reused.
+   *  Unlike the Python lock, builds are not queued: waiting for another request's build would mean waiting
+   *  on its promise. Two builds at the same time only ask ESPN twice; each keeps its own result. */
+  async build({ wantIds = [], histStart = null, auto = false, now = Date.now() } = {}) {
     const key = JSON.stringify([[...wantIds].sort((a, b) => a - b), histStart]);
-    const run = this.queue.then(async () => {
-      if (auto && this.last && this.last.key === key && now - this.last.t < PlannerDataBuilder.REUSE_MS) {
-        return this.last.data;
-      }
-      const data = await this.doBuild(wantIds, histStart, auto, now);
-      this.last = { t: now, key, data };
-      return data;
-    });
-    this.queue = run.catch(() => {});
-    return run;
+    if (auto && this.last && this.last.key === key && now - this.last.t < PlannerDataBuilder.REUSE_MS) {
+      return this.last.data;
+    }
+    const data = await this.doBuild(wantIds, histStart, auto, now);
+    if (!this.last || this.last.t <= now) this.last = { t: now, key, data };
+    return data;
   }
 
   async doBuild(wantIds, histStart, auto, now) {

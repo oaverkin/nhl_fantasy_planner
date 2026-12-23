@@ -9,7 +9,8 @@ export class LeagueDirectory {
   /** makeClient(leagueId): an EspnClient for that league (replaced in tests). */
   constructor(makeClient) {
     this.makeClient = makeClient;
-    this.cache = new Map();     // {league id: {t, info promise}}
+    // {league id: {t, info}}: answers, not promises (a request may not wait on another request's promise)
+    this.cache = new Map();
   }
 
   static forEnv(env, settingsFor) {
@@ -17,17 +18,17 @@ export class LeagueDirectory {
   }
 
   /** {id, name, teams: [{id, name, abbrev}]} sorted by team name; ESPN errors are thrown (EspnError). */
-  info(leagueId, now = Date.now()) {
+  async info(leagueId, now = Date.now()) {
     const hit = this.cache.get(leagueId);
-    if (hit && now - hit.t < LeagueDirectory.TTL_MS) return hit.p;
-    const p = this.makeClient(leagueId).leagueTeams().then((j) => ({
+    if (hit && now - hit.t < LeagueDirectory.TTL_MS) return hit.info;
+    const j = await this.makeClient(leagueId).leagueTeams();   // errors are not kept: asked again next time
+    const info = {
       id: leagueId,
       name: ((j || {}).settings || {}).name || `Лига ${leagueId}`,
       teams: ((j || {}).teams || []).map((t) => ({ id: t.id, name: teamName(t) || `Команда ${t.id}`, abbrev: t.abbrev || '' }))
         .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
-    }));
-    this.cache.set(leagueId, { t: now, p });
-    p.catch(() => { if (this.cache.get(leagueId)?.p === p) this.cache.delete(leagueId); });
-    return p;
+    };
+    this.cache.set(leagueId, { t: now, info });
+    return info;
   }
 }
