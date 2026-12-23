@@ -438,4 +438,63 @@ await test('without Access: one user with the default team, no choice to make', 
   eq((await handleApi(req('/api/data'), env, deps)).status, 200, 'data for the default team');
 });
 
+// A request that was cut off leaves its promises unsettled forever; Cloudflare also refuses to let another
+// request wait on them. In these tests the first request hangs; the next one must not wait for it.
+const NEVER = () => new Promise(() => {});
+
+/** fn() settles within a second, or the test fails (a hang means a promise was shared between requests). */
+async function noHang(fn, what) {
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(what + ': waits for the cut-off request')), 1000); });
+  try { return await Promise.race([fn(), late]); } finally { clearTimeout(timer); }
+}
+
+await test('cut-off request: plans are still read (the table check is not shared)', async () => {
+  const db = fakeD1();
+  let hang = true;
+  const flaky = { prepare: (sql) => {
+    const st = db.prepare(sql);
+    if (hang && sql.startsWith('CREATE')) { hang = false; return { ...st, run: NEVER }; }
+    return st;
+  } };
+  const env = { DB: flaky };
+  handleApi(req('/api/plans'), env);   // cut off while the table is being created
+  const r = await noHang(() => handleApi(req('/api/plans'), env), 'plans');
+  eq(r.status, 200, 'status');
+  eq(JSON.stringify((await r.json()).plans), '{}', 'plans');
+});
+
+await test('cut-off request: league teams are asked again', async () => {
+  let n = 0;
+  const dir = new LeagueDirectory(() => ({
+    leagueTeams: () => (n++ === 0 ? NEVER() : Promise.resolve({ settings: { name: 'L' }, teams: [] })),
+  }));
+  dir.info(1);
+  eq((await noHang(() => dir.info(1), 'league')).name, 'L', 'name');
+  await dir.info(1);
+  eq(n, 2, 'the answer is kept');
+});
+
+await test('cut-off request: Access keys are loaded again', async () => {
+  let n = 0;
+  const auth = new AccessAuth(TEAM_DOMAIN, AUD, (url) => (n++ === 0 ? NEVER() : certs(url)));
+  auth.email(withToken(await keys.sign(claimsFor('a@x'))), NOW);
+  eq(await noHang(async () => auth.email(withToken(await keys.sign(claimsFor('b@x'))), NOW), 'access'), 'b@x', 'email');
+});
+
+await test('cut-off request: live score and data builds do not wait for it', async () => {
+  const b = new PlannerDataBuilder({ leagueId: 1, teamId: 8, season: 2027 }, {}, {});
+  let live = 0;
+  b.doLive = () => (live++ === 0 ? NEVER() : Promise.resolve({ day: 'd' }));
+  b.live(1000);
+  eq((await noHang(() => b.live(1000), 'live')).day, 'd', 'live');
+  await b.live(2000);
+  eq(live, 2, 'live answer shared');
+  let built = 0;
+  b.doBuild = () => (built++ === 0 ? NEVER() : Promise.resolve({ n: built }));
+  b.build({ now: 1000 });
+  eq((await noHang(() => b.build({ now: 1000 }), 'build')).n, 2, 'build');
+  eq((await b.build({ now: 2000, auto: true })).n, 2, 'auto refresh reuses the last build');
+});
+
 console.log('Пройдено тестов: ' + passed);

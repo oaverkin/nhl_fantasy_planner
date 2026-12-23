@@ -18,7 +18,6 @@ export class AccessAuth {
     this.fetch = fetchFn;
     this.keys = null;          // {kid: CryptoKey}
     this.keysAt = 0;
-    this.loading = null;
   }
 
   /** The signed-in user's e-mail in lower case; throws AuthError when the request is not from Access. */
@@ -70,17 +69,16 @@ export class AccessAuth {
     return key;
   }
 
-  load(now) {
-    if (!this.loading) {
-      this.loading = this.fetchKeys().then((keys) => {
-        this.keys = keys;
-        this.keysAt = now;
-      }).finally(() => { this.loading = null; });
-    }
-    return this.loading.catch((e) => {
+  /** Each request loads the keys itself: a request may not wait on another request's promise, and the promise
+   *  of a request that was cut off never settles. Only the loaded keys are shared. */
+  async load(now) {
+    try {
+      this.keys = await this.fetchKeys();
+      this.keysAt = now;
+    } catch (e) {
       if (!this.keys) throw new AuthError(`Не удалось получить ключи Cloudflare Access: ${e.message}`);
       // keep the old keys if the certs URL is down for a moment
-    });
+    }
   }
 
   async fetchKeys() {
