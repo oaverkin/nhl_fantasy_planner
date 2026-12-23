@@ -85,9 +85,14 @@ class RosterTable {
       (known ? `<td class="${sum('real') < sum('best') ? 'bad' : ''}">${text(sum('real'), sum('best'))}</td>` : '<td></td>') + '<td></td><td></td></tr>';
   }
 
-  /** The slot of a player with a game that day: { cls, attr } for his cell; empty if ESPN's lineup is unknown. */
-  slotOf(p, d) {
-    const x = this.lineups[d] && this.lineups[d].byName.get(p.name);
+  /**
+   * The slot of a player with a game that day: { cls, attr, title } for his cell. A day that does not count (off: not on
+   * the roster) or a player who is only in the plan has no slot on ESPN: his position (F, D, G) instead.
+   * Empty («игра») if ESPN's lineup is unknown.
+   */
+  slotOf(p, d, off) {
+    const x = !off && this.lineups[d] && this.lineups[d].byName.get(p.name);
+    if (!x && (off || p.added || p.carried)) return { cls: ' sl', attr: ` data-s="${PlayerRules.group(p)}"`, title: '' };
     if (!x) return { cls: '', attr: '', title: '' };
     const bench = x.slot === BENCH_SLOT_ID, name = EspnLineup.slotName(x.slot);
     return {
@@ -105,7 +110,7 @@ class RosterTable {
     const cells = days.map((x, d) => {
       const mv = PlayerRules.moveOn(p, x.iso, first), plays = g.includes(d);
       const dim = mv.away || (PlayerRules.isIR(p, x.iso) && !p.ir);
-      const slot = plays && !dim ? this.slotOf(p, d) : { cls: '', attr: '', title: '' };
+      const slot = plays ? this.slotOf(p, d, dim) : { cls: '', attr: '', title: '' };
       const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '') + slot.cls +
         (mv.away ? ' away' : '') + (mv.gone ? ' gone' : '') + (mv.move ? ' mv ' + mv.move : '');
       const title = [mv.move ? `${mv.move === 'out' ? 'Убран' : 'Добавлен'} с ${x.wd} ${x.dom}` : '',
