@@ -798,4 +798,17 @@ test('расстановка ESPN: день без ответа убираетс
   assert.deepStrictEqual(d.lineups, { [LD]: [['New', 2, 1, 3, '', 1]] });
 });
 
+test('день перемещения: убран, добавлен, дни вне состава', () => {
+  const mon = '2026-12-28', wed = '2026-12-30', thu = '2026-12-31', tue = '2026-12-29';
+  const on = (p, iso) => { const m = PlayerRules.moveOn(p, iso, mon); return [m.away, m.gone, m.move]; };
+  const out = { dropped: true, dropFrom: wed }, added = { added: true, from: wed };
+  assert.deepStrictEqual([tue, wed, thu].map(d => on(out, d)), [[false, false, ''], [true, true, 'out'], [true, true, '']]);
+  assert.deepStrictEqual([tue, wed, thu].map(d => on(added, d)), [[true, false, ''], [false, false, 'in'], [false, false, '']]);
+  // came and left in one week: hatched on both sides, only the days after the drop are "gone"
+  const both = { from: tue, dropped: true, dropFrom: thu };
+  assert.deepStrictEqual([mon, tue, wed, thu].map(d => on(both, d)), [[true, false, ''], [false, false, 'in'], [false, false, ''], [true, true, 'out']]);
+  assert.deepStrictEqual(on({ dropped: true }, mon), [true, true, 'out']);   // no date: from the week's first day
+  assert.deepStrictEqual(on({}, mon), [false, false, '']);
+});
+
 console.log('\nПройдено тестов: ' + passed);

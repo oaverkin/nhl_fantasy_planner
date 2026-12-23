@@ -103,12 +103,14 @@ class RosterTable {
       ? (v => `<span class="num ${v === 0 ? 'neg' : ''}">${v}</span>`)(a.calc.contribution(a.plan.players, p))
       : '';
     const cells = days.map((x, d) => {
-      const present = PlayerRules.presentOn(p, x.iso, first), plays = g.includes(d);
-      const dim = !present || (PlayerRules.isIR(p, x.iso) && !p.ir);
+      const mv = PlayerRules.moveOn(p, x.iso, first), plays = g.includes(d);
+      const dim = mv.away || (PlayerRules.isIR(p, x.iso) && !p.ir);
       const slot = plays && !dim ? this.slotOf(p, d) : { cls: '', attr: '', title: '' };
-      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '') + slot.cls;
-      const edit = p.edit ? `data-day="${x.iso}" title="Нажмите, чтобы выбрать день"` : slot.title ? `title="${slot.title}"` : '';
-      return `<td class="${cls}" data-i="${i}"${slot.attr} ${edit}>${plays ? 1 : ''}</td>`;
+      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '') + slot.cls +
+        (mv.away ? ' away' : '') + (mv.gone ? ' gone' : '') + (mv.move ? ' mv ' + mv.move : '');
+      const title = [mv.move ? `${mv.move === 'out' ? 'Убран' : 'Добавлен'} с ${x.wd} ${x.dom}` : '',
+        p.edit ? 'Нажмите, чтобы выбрать день' : slot.title].filter(Boolean).join('. ');
+      return `<td class="${cls}" data-i="${i}"${slot.attr}${p.edit ? ` data-day="${x.iso}"` : ''}${title ? ` title="${title}"` : ''}>${plays ? 1 : ''}</td>`;
     }).join('');
     const counted = g.filter(d => PlayerRules.presentOn(p, days[d].iso, first) && !PlayerRules.isIR(p, days[d].iso)).length;
     const cls = [p.dropped ? 'dropped' : '', p.added ? 'added' : '', p.ir ? 'ir' : '', n % 2 ? '' : 'z'].join(' ');
@@ -135,7 +137,7 @@ class RosterTable {
     return `<span class="tag ${NOT_PLAYING_INJURIES.includes(inj) ? 'i' : 'w'}" title="${INJURY_TITLES[inj] || ''}">${Html.text(inj)}</span>`;
   }
 
-  /** Marks in the name: injury (the current one, so not on past weeks), added, waivers, "с Чт 3", "убран с…", "IR с…". */
+  /** Marks in the name: injury (the current one, so not on past weeks), added, waivers, dropped, "с Чт 3", "IR с…". */
   tagsHtml(p) {
     const w = this.app.week, first = w.firstIso, mark = m => p.edit === m ? ' ✎' : '';
     return (this.app.isPastWeek(w.start) ? '' : RosterTable.injuryTag(this.app.data.injuryOf(p.name))) +
@@ -144,7 +146,8 @@ class RosterTable {
       (p.ot && p.added ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
       (p.wv && p.added ? '<span class="tag w">вейверы</span>' : '') +
       (p.from && p.from > first ? `<span class="tag d">с ${w.dayLabel(p.from)}${mark('from')}</span>` : '') +
-      (p.dropped && p.dropFrom && p.dropFrom > first ? `<span class="tag d">убран с ${w.dayLabel(p.dropFrom)}${mark('drop')}</span>` : '') +
+      (p.dropped ? '<span class="tag x">убран</span>' : '') +
+      (p.dropped && p.dropFrom && p.dropFrom > first ? `<span class="tag d">с ${w.dayLabel(p.dropFrom)}${mark('drop')}</span>` : '') +
       (p.irAt ? `<span class="tag r">${p.ir ? 'IR' : 'из IR'} с ${w.dayLabel(p.irAt)}${mark('ir')}</span>` : '');
   }
 }
