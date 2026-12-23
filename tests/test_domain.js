@@ -7,8 +7,8 @@ const order = [
   'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,LineupRepository,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -809,6 +809,31 @@ test('день перемещения: убран, добавлен, дни вн
   assert.deepStrictEqual([mon, tue, wed, thu].map(d => on(both, d)), [[true, false, ''], [false, false, 'in'], [false, false, ''], [true, true, 'out']]);
   assert.deepStrictEqual(on({ dropped: true }, mon), [true, true, 'out']);   // no date: from the week's first day
   assert.deepStrictEqual(on({}, mon), [false, false, '']);
+});
+
+test('слоты ESPN в браузере: только своей команды и только с сегодняшнего дня', () => {
+  const box = {}, had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = v; } } });
+  try {
+    const repo = new LineupRepository(), rows = [['Old', 2, 1, 3, '', 1]];
+    assert.deepStrictEqual(repo.load(8, '2026-12-28'), {});
+    repo.save(8, { '2026-12-27': rows, '2026-12-28': rows, '2026-12-29': rows }, '2026-12-28');
+    assert.deepStrictEqual(repo.load(8, '2026-12-28'), { '2026-12-28': rows, '2026-12-29': rows });
+    assert.deepStrictEqual(repo.load(8, '2026-12-29'), { '2026-12-29': rows });
+    assert.deepStrictEqual(repo.load(3, '2026-12-28'), {});
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
+  }
+});
+
+test('слоты ESPN: при смене команды старые отбрасываются', () => {
+  const d = new LeagueData(), answer = tid => ({ roster: [], sk: [], g: [], teams: {}, start: '2026-12-21', tid });
+  d.apply(answer(8));
+  d.lineups = { '2026-12-28': [] };
+  d.apply(answer(8));
+  assert.deepStrictEqual(Object.keys(d.lineups), ['2026-12-28']);
+  d.apply(answer(3));
+  assert.deepStrictEqual(d.lineups, {});
 });
 
 console.log('\nПройдено тестов: ' + passed);
