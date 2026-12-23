@@ -2,6 +2,16 @@
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const POSITIONS = { 1: 'C', 2: 'LW', 3: 'RW', 4: 'D', 5: 'G' };
+// NHL team names by ESPN team id (the server sends only abbreviations)
+const NHL_TEAM_NAMES = {
+  1: 'Boston Bruins', 2: 'Buffalo Sabres', 3: 'Calgary Flames', 4: 'Chicago Blackhawks', 5: 'Detroit Red Wings',
+  6: 'Edmonton Oilers', 7: 'Carolina Hurricanes', 8: 'Los Angeles Kings', 9: 'Dallas Stars', 10: 'Montreal Canadiens',
+  11: 'New Jersey Devils', 12: 'New York Islanders', 13: 'New York Rangers', 14: 'Ottawa Senators', 15: 'Philadelphia Flyers',
+  16: 'Pittsburgh Penguins', 17: 'Colorado Avalanche', 18: 'San Jose Sharks', 19: 'St. Louis Blues', 20: 'Tampa Bay Lightning',
+  21: 'Toronto Maple Leafs', 22: 'Vancouver Canucks', 23: 'Washington Capitals', 25: 'Anaheim Ducks', 26: 'Florida Panthers',
+  27: 'Nashville Predators', 28: 'Winnipeg Jets', 29: 'Columbus Blue Jackets', 30: 'Minnesota Wild', 37: 'Vegas Golden Knights',
+  124292: 'Seattle Kraken', 129764: 'Utah Mammoth',
+};
 const GOALIE_ID = 5;
 const DEFENSEMAN_ID = 4;
 

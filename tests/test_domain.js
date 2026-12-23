@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -608,6 +608,37 @@ test('карточка игрока: ссылка на имени только �
   assert.strictEqual(PlayerCard.visibleLog(log, false).length, 5);
   assert.strictEqual(PlayerCard.visibleLog(log, true).length, 15);
   assert.deepStrictEqual(PlayerCard.visibleLog(undefined, false), []);
+});
+
+test('список команд НХЛ: английские названия по алфавиту, неизвестная команда по сокращению', () => {
+  const s = new Schedule({ 21: ['TOR', []], 1: ['BOS', []], 25: ['ANA', []], 999: ['NEW', []] });
+  assert.deepStrictEqual(s.teamList().map(t => t.name), ['Anaheim Ducks', 'Boston Bruins', 'NEW', 'Toronto Maple Leafs']);
+  assert.deepStrictEqual(s.teamList()[0], { id: 25, name: 'Anaheim Ducks' });
+  assert.ok(LeagueData.fromSnapshot().schedule.teamList().every(t => t.name.length > 4));   // all 32 have a name
+});
+
+test('свободные агенты: фильтры по позиции и команде, сортировка при смене позиции', () => {
+  const d = mkData({ 1: ['BOS', dates], 21: ['TOR', dates] });
+  const agent = (name, pos, team) => ({ name, pos, team, own: 1, inj: '', wv: false });
+  d.skaters = [agent('Center', 1, 1), agent('Wing', 2, 21), agent('Def', 4, 21)];
+  d.goalies = [agent('Goalie', 5, 21), agent('Goalie2', 5, 1)];
+  const list = new FreeAgentList({ data: d, week, today: '2026-11-30', plan: { players: [], kept: [] }, calc: new SlotCalculator(week, d), favorites: new Favorites([]) });
+  const names = (pos, team = 0) => {
+    list.setPos(pos);
+    return list.entries({ kind: pos === 'G' ? 'g' : 'sk', pos, team, sort: list.sort, query: '' }).map(e => e.p.name).sort();
+  };
+  assert.deepStrictEqual(names(''), ['Center', 'Def', 'Wing']);
+  assert.deepStrictEqual(names('F'), ['Center', 'Wing']);
+  assert.deepStrictEqual(names('D'), ['Def']);
+  assert.deepStrictEqual(names('G'), ['Goalie', 'Goalie2']);
+  assert.deepStrictEqual(names('G', 21), ['Goalie']);
+  assert.deepStrictEqual(names('', 21), ['Def', 'Wing']);
+  list.sortBy('s3'); list.setPos('D');
+  assert.strictEqual(list.sort, 's3');       // the same stat columns
+  list.setPos('G');
+  assert.strictEqual(list.sort, 'delta');    // goalies have other columns
+  list.sortBy('own'); list.sortBy('own'); list.setPos('F');
+  assert.deepStrictEqual([list.sort, list.reversed], ['own', true]);
 });
 
 console.log('\nПройдено тестов: ' + passed);
