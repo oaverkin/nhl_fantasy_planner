@@ -34,18 +34,11 @@ td.g::before{background:var(--acc-s);color:var(--acc)}
 td.g.past::before{background:var(--past);color:var(--past-ink)}
 td.gx::before{background:none;color:var(--past-ink);text-decoration:line-through}
 td.past{color:var(--past-ink)}
-/* roster moves: days off the roster are hatched; the day of the move has a line on its left and a red − or a green +,
-   which overlaps the corner of the pill (zero width: it follows the pill's right edge and does not move the pill) */
+/* roster moves: days off the roster are hatched; the day of the move has a line on its left, red for a drop and green for an add */
 #grid td.away{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(75,85,115,.13) 5px 7px)}
 #grid td.mv.out{box-shadow:inset 3px 0 0 var(--drop)}
 #grid td.mv.in{box-shadow:inset 3px 0 0 var(--good)}
 td.gx.gone::before{background:var(--drop-s);color:var(--drop)}
-td.mv{font-size:0}
-td.mv::after{display:inline-block;font-size:17px;line-height:0;font-weight:800;vertical-align:middle}
-td.mv.out::after{content:"−";color:var(--drop)}
-td.mv.in::after{content:"+";color:var(--good)}
-td.mv.g::after,td.mv.gx::after{position:relative;left:-8px;top:-9px;width:0}
-td.mv.sl:is([data-s="F"],[data-s="D"],[data-s="G"])::after{left:-3px}   /* a one-letter pill: keep the letter readable */
 tr.dropped td.name{text-decoration:line-through;color:var(--mut)}
 tr.dropped td.name button.plink,tr.dropped td.name button.plink:hover{text-decoration:line-through}   /* a button does not inherit the row's strikethrough */
 tr.added td.name{color:var(--acc)}
