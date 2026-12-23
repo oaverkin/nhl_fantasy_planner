@@ -274,6 +274,44 @@ class BuilderTest(unittest.TestCase):
         self.assertIs(b.live(), d)                                          # shared: ESPN is not asked again
         self.assertEqual(len(Client.asked), 2)
 
+    def test_lineups_by_day(self):
+        # /api/lineups: one roster request per day from today on, reused on auto-refresh, fresh on the button
+        today = datetime.now(tz=ET).date()
+        tomorrow = today + timedelta(days=1)
+        client = FakeClient()
+        b = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard()))
+        lu = b.lineups(today - timedelta(days=2), tomorrow)['lu']
+        self.assertEqual(sorted(client.roster_periods), [64, 65])           # past days are not asked
+        self.assertEqual(list(lu), [today.isoformat(), tomorrow.isoformat()])
+        self.assertEqual(lu[today.isoformat()], [['A B', 1, 9, 3, '', 1], ['C D', 4, 4, 8, '', None]])
+        b.lineups(today, tomorrow, auto=True)
+        self.assertEqual(len(client.roster_periods), 2)
+        b.lineups(today, tomorrow)
+        self.assertEqual(len(client.roster_periods), 4)
+        b.lineups(today, today + timedelta(days=300))
+        self.assertEqual(len(client.roster_periods), 4 + b.MAX_LINEUP_DAYS)
+        self.assertEqual(b.lineups(tomorrow, today), {'lu': {}})
+
+    def test_lineups_day_without_answer(self):
+        class Client(FakeClient):
+            broken = ()
+
+            def team_roster(self, scoring_period=None):
+                if scoring_period in self.broken:
+                    raise EspnError('ESPN ответил ошибкой 503.')
+                return super().team_roster(scoring_period)
+        today = datetime.now(tz=ET).date()
+        tomorrow = today + timedelta(days=1)
+        client = Client()
+        b = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard()))
+        b.lineups(today, tomorrow)
+        client.broken = (65,)
+        with self.assertLogs('backend.data_builder', 'WARNING'):
+            self.assertEqual(list(b.lineups(today, tomorrow)['lu']), [today.isoformat()])   # not yesterday's answer
+        client.broken = (64, 65)
+        with self.assertLogs('backend.data_builder', 'WARNING'), self.assertRaises(EspnError):
+            b.lineups(today, tomorrow)
+
     def test_live_keeps_past_scoreboards(self):
         b = PlannerDataBuilder(Settings(), FakeClient(), GameResults(FakeBoard()))
         b.game_results.past[date(2000, 1, 1)] = {'1': [2, {}, '']}
@@ -866,6 +904,12 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])
         self.assertIn('hs', json.load(get('/api/data?from=bad')))
         self.assertIn('acq', json.load(get('/api/data?auto=1')))            # page auto-refresh
+        day = datetime.now(tz=ET).date().isoformat()
+        self.assertIn(day, json.load(get('/api/lineups?from=%s&to=%s' % (day, day)))['lu'])
+        with self.assertRaises(urllib.error.HTTPError) as bad:
+            get('/api/lineups?from=x&to=' + day)
+        self.assertEqual(bad.exception.code, 400)
+        bad.exception.close()
         self.assertIn('gm', json.load(get('/api/live')))                    # today's score for the NHL section
         self.assertEqual(len(json.load(get('/api/search?q=st%20a'))['p']), 2)
         with self.assertRaises(urllib.error.HTTPError) as ctx:

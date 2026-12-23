@@ -21,6 +21,7 @@ export class PlannerDataBuilder {
   static REUSE_MS = 300000;      // an auto-refresh gets the last result if it is this fresh
   static MAX_HISTORY_DAYS = 21;  // how far before the current Monday history may be asked
   static CARD_MS = 300000;       // a player's card is asked again after this long: stats change during games
+  static MAX_LINEUP_DAYS = 14;   // /api/lineups: at most this many days per request (the longest matchup)
   static LIVE_MS = 30000;        // /api/live answers are shared this long: tabs polling during games ask ESPN once
 
   /** past: cache of finished days' box scores and transactions; they are the same for every team of a league,
@@ -41,6 +42,7 @@ export class PlannerDataBuilder {
     this.card = new PlayerCard(settings, client, this.packer, (id) => this.players.teamLabel(id));
     this.cards = new Map();        // {player id: {t, card}}
     this.lastLive = null;          // {t, data}: the last /api/live answer
+    this.dayLineups = new Map();   // {date: {t, rows}}: my ESPN lineups for today and later (/api/lineups)
   }
 
   /** A player's card for /api/player, kept CARD_MS; does not wait for a running build. */
@@ -78,6 +80,49 @@ export class PlannerDataBuilder {
       }
     }
     return out;
+  }
+
+  /** My lineup as it is set on ESPN for each day from start to end, for /api/lineups (backend/data_builder.py lineups):
+   *  {lu: {date: [Opponents.rosterRow rows]}}, today and later; one request per day. With auto, days read less than
+   *  REUSE_MS ago are reused. A day ESPN did not answer for is left out; if no day was read, the error is thrown. */
+  async lineups(start, end, auto = false, now = Date.now()) {
+    const today = etDate(now);
+    const days = [];
+    for (let d = start; d <= end && d < addDays(start, PlannerDataBuilder.MAX_LINEUP_DAYS); d = addDays(d, 1)) {
+      if (d >= today) days.push(d);
+    }
+    for (const d of [...this.dayLineups.keys()]) if (d < today) this.dayLineups.delete(d);
+    const fresh = (d) => this.dayLineups.has(d) && now - this.dayLineups.get(d).t < PlannerDataBuilder.REUSE_MS;
+    const ask = days.filter((d) => !(auto && fresh(d)));
+    if (ask.length) {
+      const schedule = this.schedule || await this.client.proSchedule();
+      this.schedule = schedule;
+      await this.readLineups(ask, new ScoringPeriods(schedule), now);
+    }
+    const lu = {};
+    for (const d of days) if (this.dayLineups.has(d)) lu[d] = this.dayLineups.get(d).rows;
+    return { lu };
+  }
+
+  /** Reads the days into dayLineups; a day that failed is dropped from it, so nothing stale is shown. */
+  async readLineups(days, periods, now) {
+    const results = await Promise.all(days.map(async (day) => {
+      const sp = periods.periodOf(day);
+      if (sp === null) return null;
+      try {
+        const team = ((await this.client.teamRoster(sp)).teams || []).find((t) => t.id === this.s.teamId) || {};
+        return ((team.roster || {}).entries || []).map(Opponents.rosterRow);
+      } catch (e) {
+        if (!(e instanceof EspnError)) throw e;
+        console.warn(`ESPN: lineup for ${day} not loaded: ${e.message}`);
+        return e;
+      }
+    }));
+    days.forEach((day, i) => {
+      this.dayLineups.delete(day);
+      if (Array.isArray(results[i]) && results[i].length) this.dayLineups.set(day, { t: now, rows: results[i] });
+    });
+    if (results.every((r) => r instanceof EspnError)) throw results[0];
   }
 
   /** Name search for /api/search; see PlayerLists.search. */

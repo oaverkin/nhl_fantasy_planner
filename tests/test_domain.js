@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -714,6 +714,51 @@ test('туры: в «Матчах НХЛ» списка нет, в «Свобо�
   assert.strictEqual(nav.hrefFor('agents', '2026-12-14'), '#agents');   // leads to the running week
   assert.strictEqual(nav.hrefFor('plan', '2026-12-14'), '#plan/2026-12-14');
   assert.deepStrictEqual(['plan', 'vs', 'agents', 'score', 'nhl'].filter(SectionNav.hasWeeks), ['plan', 'vs', 'agents', 'score']);
+});
+
+// --- the lineup set on ESPN ---
+const LD = '2026-12-26', LT = '2026-12-23';
+const lineupData = (rows, games = {}) => {
+  const d = mkData({ 1: ['AAA', [LD]], 2: ['BBB', []] });   // team 1 plays that day, team 2 does not
+  d.lineups = { [LD]: rows }; d.games = games;
+  return d;
+};
+const fill = (n, pos, slot, team = 1, tag = '') => Array.from({ length: n }, (_, i) => [`${tag}p${pos}s${slot}t${team}n${i}`, pos, team, slot, '', 0]);
+
+test('расстановка ESPN: на скамейке с игрой, а в слоте игрок без игры', () => {
+  const x = EspnLineup.day(lineupData([...fill(8, 2, 3), ...fill(1, 2, 3, 2), ...fill(5, 4, 4), ['Connor', 2, 1, 6, '', 0], ['Walker', 4, 1, 6, '', 0],
+    ['Kempe', 3, 1, 7, '', 0], ['Idle', 3, 2, 7, '', 0], ['Hurt', 3, 1, 7, 'OUT', 0], ['InIR', 4, 1, 8, 'IR', 0]]), LD, LT);
+  assert.deepStrictEqual([x.real, x.best, x.lost.map(p => p.name)], [15, 16, ['Kempe']]);
+  assert.strictEqual(x.byName.get('Idle').lost, false);
+  assert.deepStrictEqual(x.rows.slice(-1)[0].name, 'InIR');
+});
+
+test('расстановка ESPN: слоты заняты играющими, скамейка не ошибка', () => {
+  const x = EspnLineup.day(lineupData([...fill(9, 2, 3), ...fill(6, 4, 4), ...fill(2, 2, 6), ...fill(2, 5, 5), ...fill(2, 2, 7), ...fill(1, 5, 7)]), LD, LT);
+  assert.deepStrictEqual([x.real, x.best, x.lost.length], [19, 19, 0]);
+  assert.strictEqual(EspnLineup.day(lineupData([]), '2026-12-27', LT), null);   // the day is not loaded
+});
+
+test('расстановка ESPN: игра началась — игрока на скамейке уже не поставить', () => {
+  const rows = [['G1', 5, 2, 5, '', 0], ['G3', 5, 1, 7, '', 0]];
+  assert.strictEqual(EspnLineup.day(lineupData(rows), LD, LD).best, 1);
+  const x = EspnLineup.day(lineupData(rows, { 1: { [LD]: ['BBB', 1, 5, 1, 0, 0, '', 0, ''] } }), LD, LD);
+  assert.deepStrictEqual([x.real, x.best, x.lost.length], [0, 0, 0]);
+});
+
+test('расстановка ESPN: прошедший день из боксскора, без «можно поставить»', () => {
+  const d = lineupData([]);
+  d.teamId = 8;
+  d.opp.p = { [LD]: { 8: [['A', 2, 1, 3, 1, 1], ['B', 2, 1, 7, 1, 2], ['C', 2, 1, 3, 0, 3]] } };
+  const x = EspnLineup.day(d, LD, '2026-12-28');
+  assert.deepStrictEqual([x.past, x.real, x.best, x.lost.length], [true, 1, 1, 0]);
+});
+
+test('расстановка ESPN: день без ответа убирается, остальные остаются', () => {
+  const d = lineupData([]);
+  d.lineups['2026-12-27'] = [['Old', 2, 1, 3, '', 1]];
+  d.setLineups([LD, '2026-12-27'], { [LD]: [['New', 2, 1, 3, '', 1]] });
+  assert.deepStrictEqual(d.lineups, { [LD]: [['New', 2, 1, 3, '', 1]] });
 });
 
 console.log('\nПройдено тестов: ' + passed);

@@ -3,6 +3,7 @@ The parts live in their own modules; this one runs them in order, keeps the cach
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from .espn_client import EspnClient, EspnError
@@ -39,6 +40,8 @@ class PlannerDataBuilder:
         self._cards_lock = threading.Lock()
         self._live = None     # (time.monotonic(), answer) of the last /api/live
         self._live_lock = threading.Lock()
+        self._lineups = {}    # {date: (time.monotonic(), rows)}: my ESPN lineups for today and later (/api/lineups)
+        self._lineups_lock = threading.Lock()
 
     # an auto-refresh or page load gets the last result if it is this fresh; the refresh button always rebuilds
     REUSE_SECONDS = 300
@@ -48,6 +51,10 @@ class PlannerDataBuilder:
 
     # /api/live answers are shared for this long: several tabs polling during games ask ESPN once
     LIVE_SECONDS = 30
+
+    # /api/lineups: at most this many days per request (the longest matchup), asked this many at a time
+    MAX_LINEUP_DAYS = 14
+    LINEUP_WORKERS = 4
 
     # how far before the current Monday history may be asked: the previous matchup is up to 14 days long
     MAX_HISTORY_DAYS = 21
@@ -177,6 +184,49 @@ class PlannerDataBuilder:
                         out[key][day] = rows
             self._live = (time.monotonic(), out)
             return out
+
+    def lineups(self, start, end, auto=False):
+        """My lineup as it is set on ESPN for each day from start to end (/api/lineups):
+        {'lu': {date: [Opponents.roster_row rows]}}. Days before today are left out: their lineups come from the
+        box scores in /api/data. One request per day; with auto=True days read less than REUSE_SECONDS ago are reused.
+        A day ESPN did not answer for is left out; if no day was read, the error goes to the page."""
+        today = datetime.now(tz=ET).date()
+        last = min(end, start + timedelta(days=self.MAX_LINEUP_DAYS - 1))
+        days = [start + timedelta(days=i) for i in range((last - start).days + 1)]
+        days = [d for d in days if d >= today]
+        with self._lineups_lock:
+            for d in [d for d in self._lineups if d < today]:
+                del self._lineups[d]
+            now = time.monotonic()
+            ask = [d for d in days if not (auto and d in self._lineups and now - self._lineups[d][0] < self.REUSE_SECONDS)]
+            if ask:
+                schedule = self.schedule or self.client.pro_schedule()
+                self.schedule = schedule
+                self._read_lineups(ask, ScoringPeriods(schedule))
+            return {'lu': {d.isoformat(): self._lineups[d][1] for d in days if d in self._lineups}}
+
+    def _read_lineups(self, days, periods):
+        """Reads the days into self._lineups; a day that failed is dropped from it, so nothing stale is shown."""
+        def read(day):
+            sp = periods.period_of(day)
+            if sp is None:
+                return None
+            try:
+                teams = self.client.team_roster(sp).get('teams', [])
+            except EspnError as e:
+                log.warning('ESPN: lineup for %s not loaded: %s', day.isoformat(), e)
+                return e
+            team = next((t for t in teams if t.get('id') == self.s.team_id), {})
+            return [Opponents.roster_row(e) for e in (team.get('roster') or {}).get('entries', [])]
+
+        with ThreadPoolExecutor(self.LINEUP_WORKERS) as pool:
+            results = list(pool.map(read, days))
+        for day, rows in zip(days, results):
+            self._lineups.pop(day, None)
+            if isinstance(rows, list) and rows:
+                self._lineups[day] = (time.monotonic(), rows)
+        if all(isinstance(r, EspnError) for r in results):
+            raise results[0]
 
     def search(self, name):
         """Name search for the page (/api/search); see PlayerLists.search."""

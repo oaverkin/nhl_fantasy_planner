@@ -354,7 +354,7 @@ await test('with Access: no token is 401, a new user must choose a team first', 
   const env = { ...CLOUD, DB: fakeD1() };
   const f = fakeBuilder(() => ({ ok: 1 }));
   const deps = { makeBuilder: f.make, directory: fakeDirectory().dir, auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) };
-  for (const p of ['/api/data', '/api/live', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
+  for (const p of ['/api/data', '/api/live', '/api/lineups', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
     const r = await cloudCall(env, deps, null, p);
     eq(r.status, 401, 'no token ' + p);
   }
@@ -362,7 +362,7 @@ await test('with Access: no token is 401, a new user must choose a team first', 
   const me = await cloudCall(env, deps, 'new@x.ru', '/api/me');
   eq(JSON.stringify(me.body), JSON.stringify({ email: 'new@x.ru', league: null, team: null, leagueName: null,
     teamName: null, fixed: false, leagues: [1, 2] }), 'me before the choice');
-  for (const p of ['/api/data', '/api/live', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
+  for (const p of ['/api/data', '/api/live', '/api/lineups', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
     const r = await cloudCall(env, deps, 'new@x.ru', p);
     eq(r.status, 409, 'not chosen ' + p);
     eq(r.body.choose, true, 'choose flag');
@@ -480,6 +480,43 @@ await test('cut-off request: Access keys are loaded again', async () => {
   const auth = new AccessAuth(TEAM_DOMAIN, AUD, (url) => (n++ === 0 ? NEVER() : certs(url)));
   auth.email(withToken(await keys.sign(claimsFor('a@x'))), NOW);
   eq(await noHang(async () => auth.email(withToken(await keys.sign(claimsFor('b@x'))), NOW), 'access'), 'b@x', 'email');
+});
+
+await test('lineups: dates and auto go to the builder, bad dates are 400', async () => {
+  const calls = [];
+  const make = () => ({ lineups: async (...a) => { calls.push(a); return { lu: {} }; } });
+  const env = { ...ENV, TEAM_ID: '197' };
+  eq((await handleApi(req('/api/lineups?from=2026-12-28&to=2027-01-03&auto=1'), env, make)).status, 200, 'status');
+  eq(JSON.stringify(calls), JSON.stringify([['2026-12-28', '2027-01-03', true]]), 'args');
+  eq((await handleApi(req('/api/lineups?from=2026-02-30&to=2027-01-03'), env, make)).status, 400, 'bad date');
+  eq((await handleApi(req('/api/lineups', { method: 'POST' }), env, make)).status, 405, 'POST');
+});
+
+await test('lineups: today and later, reused on auto, a failed day left out, all failed is an error', async () => {
+  const now = Date.UTC(2026, 11, 23, 17);
+  const asked = [];
+  let broken = [];
+  const client = {
+    proSchedule: async () => ({ settings: { proTeams: [{ id: 9, abbrev: 'DAL', proGamesByScoringPeriod: { 86: [{ date: now }] } }] } }),
+    teamRoster: async (sp) => {
+      asked.push(sp);
+      if (broken.includes(sp)) throw new EspnError('503');
+      return { teams: [{ id: 8, roster: { entries: [{ lineupSlotId: 7, playerId: 1,
+        playerPoolEntry: { player: { fullName: 'A B', defaultPositionId: 1, proTeamId: 9 } } }] } }] };
+    },
+  };
+  const b = new PlannerDataBuilder({ teamId: 8, season: 2027 }, client);
+  const { lu } = await b.lineups('2026-12-21', '2026-12-24', false, now);
+  eq(Object.keys(lu).join(), '2026-12-23,2026-12-24', 'days');
+  eq(JSON.stringify(lu['2026-12-23']), '[["A B",1,9,7,"",1]]', 'rows');
+  await b.lineups('2026-12-21', '2026-12-24', true, now + 1000);
+  eq(asked.join(), '86,87', 'reused');
+  broken = [87];
+  eq(Object.keys((await b.lineups('2026-12-21', '2026-12-24', false, now + 1000)).lu).join(), '2026-12-23', 'failed day');
+  broken = [86, 87];
+  let err = null;
+  try { await b.lineups('2026-12-21', '2026-12-24', false, now + 2000); } catch (e) { err = e; }
+  eq(err instanceof EspnError, true, 'all failed');
 });
 
 await test('cut-off request: live score and data builds do not wait for it', async () => {

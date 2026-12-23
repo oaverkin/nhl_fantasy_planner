@@ -118,6 +118,8 @@ class WorkerParityTest(unittest.TestCase):
                 data = builder.search(r['search'])
             elif 'live' in r:
                 data = builder.live()
+            elif 'lineups' in r:
+                data = builder.lineups(*(datetime.strptime(d, '%Y-%m-%d').date() for d in r['lineups']))
             elif 'card' in r:
                 data = builder.player_card(r['card'])
             else:
@@ -138,6 +140,7 @@ class WorkerParityTest(unittest.TestCase):
             (FakeClient, [{'search': 'sta'}]),
             (FakeClient, [{'live': 1}]),                                              # today's score alone
             (FakeClient, [{'want': [], 'from': prev, 'auto': False}, {'live': 1}]),   # after a build: its schedule
+            (LiveScore, [{'lineups': [monday.isoformat(), (monday + timedelta(days=9)).isoformat()]}]),   # my ESPN lineups by day
             (Card, [{'card': 4233875}]),
             (Card, [{'want': [], 'from': None, 'auto': False}, {'card': 4233875}, {'card': 4233875}]),
             (GoalieCard, [{'card': 8}]),

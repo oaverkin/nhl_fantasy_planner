@@ -58,7 +58,7 @@ node tests/test_worker.mjs                      # облачный сервер 
 ```
 
 Тест `tests/test_worker_parity.py` (запускается вместе с бэкендом, нужен Node.js) сверяет, что облачный
-сервер отдаёт странице тот же `/api/data`, `/api/live`, поиск и карточку игрока, что и Python-сервер. Тесты облачного
+сервер отдаёт странице тот же `/api/data`, `/api/live`, `/api/lineups`, поиск и карточку игрока, что и Python-сервер. Тесты облачного
 сервера нужны Node.js 22 или новее (база D1 в них подменяется встроенным `node:sqlite`).
 
 Тесты не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
@@ -90,7 +90,7 @@ nhl_fantasy_planner/
 │   ├── players.py               PlayerLists: свободные агенты и вейверы, запланированные игроки, поиск по имени
 │   ├── player_card.py           PlayerCard: карточка игрока как на ESPN (сезон, 7 дней, журнал игр)
 │   ├── data_builder.py          PlannerDataBuilder: собирает части в ответ /api/data, кэши, одна сборка за раз
-│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/live, /api/search, /api/player, /api/plans
+│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
@@ -112,6 +112,7 @@ nhl_fantasy_planner/
 │       │   ├── PlanSummary      итоговые числа и предупреждения
 │       │   ├── PlanSteps        что осталось сделать на ESPN: шаги плана по дням
 │       │   ├── DayTotals        итог за день как строка TOTALS в ESPN
+│       │   ├── EspnLineup       расстановка дня, как она стоит на ESPN: слоты и кто зря на скамейке
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
@@ -148,7 +149,8 @@ nhl_fantasy_planner/
   Если какая-то второстепенная часть (история, счёт, соперники) не загрузилась, в окне сервера появляется строка
   с предупреждением. Пока открыт раздел «Матчи НХЛ» и идёт сегодняшняя игра, страница раз в минуту спрашивает
   `/api/live`: это два запроса (табло НХЛ и боксскор сегодняшнего дня), а не полное обновление; ответ общий для всех
-  вкладок в течение 30 секунд.
+  вкладок в течение 30 секунд. Слоты ESPN страница спрашивает отдельно (`/api/lineups`) после каждого обновления и
+  только для открытого тура: по одному запросу (около 125 КБ) на сегодня и каждый следующий день тура.
 - **Ходы, которые ESPN проведёт завтра.** Если добавить или сбросить игрока после начала сегодняшних игр (например,
   в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
   берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
@@ -206,9 +208,14 @@ nhl_fantasy_planner/
   соперника, разница, вратари и скамейка (с фамилиями: травма без IR, не влез, лишний вратарь, не поставили).
   Прошедшие дни — как было в ESPN, свои будущие — по плану, у соперника — его состав на сегодня. IR не учитывается,
   DTD считаются играющими. Во вкладках туров («Тур 14 (28 Декабря – 3 Января)») видно соперника и общий счёт игр на текущую и две следующие недели.
-- **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает игроков с играми в этот день: соперник, счёт, статистика
-  матча (для будущих дней — сезонная), строка «Общая (TOTALS)» как в ESPN, отдельно для вратарей. Игроки на IR не
-  учитываются. Показываются три недели и прошлая.
+- **Слоты с ESPN.** В клетках таблицы состава видно, где игрок стоит на ESPN в день игры: F, D, UTIL, G или Bench.
+  Красный Bench — игра есть и место для игрока тоже, жёлтый — слоты заняты играющими. Строка «В слотах на ESPN»
+  внизу сравнивает расстановку на сайте с лучшей возможной (`12/17`). Работает для текущего, будущих и прошлого туров,
+  обновляется вместе с данными. План, «Вклад», «Прирост» и сравнение с соперником по-прежнему считаются по лучшей
+  расстановке. «Игра» вместо слота — игрока ещё нет в составе на ESPN или слоты не загрузились.
+- **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
+  скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
+  (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «план». Показываются три недели и прошлая.
 - **Вкладка прошлого тура**: закончившийся матч только для просмотра. Состав по дням берётся из боксскоров ESPN (кто был
   в составе, кто пришёл и ушёл, IR), панель дня — со статистикой и счётом матчей, панель «Против соперника» — как было.
   Планы прошлой недели не меняются и не переносятся на текущую.
@@ -318,7 +325,7 @@ node tests/test_worker.mjs                      # cloud server (Cloudflare Worke
 ```
 
 The `tests/test_worker_parity.py` test (runs with the backend suite, needs Node.js) checks that the cloud
-server gives the page the same `/api/data`, `/api/live`, search and player card as the Python server. The cloud server
+server gives the page the same `/api/data`, `/api/live`, `/api/lineups`, search and player card as the Python server. The cloud server
 tests need Node.js 22 or newer (they stand in for the D1 database with the built-in `node:sqlite`).
 
 The tests do not touch the network or need ESPN keys. A passing run ends with `OK` (Python) and
@@ -350,7 +357,7 @@ nhl_fantasy_planner/
 │   ├── players.py               PlayerLists: free agents and waivers, planned players, name search
 │   ├── player_card.py           PlayerCard: a player's card as on ESPN (season, last 7 days, game log)
 │   ├── data_builder.py          PlannerDataBuilder: puts the parts into the /api/data answer, caches, one build at a time
-│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/live, /api/search, /api/player, /api/plans
+│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
@@ -372,6 +379,7 @@ nhl_fantasy_planner/
 │       │   ├── PlanSummary      totals and warnings
 │       │   ├── PlanSteps        what is left to do on ESPN: planned moves by day
 │       │   ├── DayTotals        day totals like ESPN's TOTALS row
+│       │   ├── EspnLineup       a day's lineup as set on ESPN: slots and who is benched for nothing
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
@@ -407,6 +415,8 @@ nhl_fantasy_planner/
   fetches fresh data. If an optional part (history, score, opponents) fails to load, the server window shows a warning.
   While the "NHL games" section is open and a game of today is on, the page asks `/api/live` once a minute: two
   requests (the NHL scoreboard and today's box score), not a full refresh; all tabs share the answer for 30 seconds.
+  ESPN lineup slots are asked separately (`/api/lineups`) after each refresh and only for the open matchup: one
+  request (about 125 KB) for today and each later day of it.
 - **Moves ESPN applies tomorrow.** Adds and drops made after today's games start (e.g. on Sunday for the next
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
   player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right
@@ -464,9 +474,15 @@ nhl_fantasy_planner/
   the difference, goalies and the bench (with names: injured but not on IR, no room, extra goalie, not started).
   Past days come from ESPN, your future days from the plan, the opponent's from their current roster. IR is ignored,
   DTD players count as playing. Week tabs ("Тур 14 (28 Декабря – 3 Января)": matchup number and dates) show the opponent and the total game count for the current and next two weeks.
-- **Day panel**: click a date in the header (Mon 30, etc.) to list the players with games that day: opponent, score,
-  game stats (season stats for future days), and an ESPN-style "TOTALS" row, with goalies separate. IR players are
-  excluded. Three weeks are shown, plus the previous one.
+- **ESPN slots.** The roster table shows where a player stands on ESPN on each game day: F, D, UTIL, G or Bench. A red
+  Bench means he has a game and there is room for him, a yellow one that the slots are taken by playing players. The
+  "В слотах на ESPN" (in slots on ESPN) row at the bottom compares the lineup on the site with the best possible one
+  (`12/17`). It works for the current, future and previous matchups and refreshes with the data. The plan, player
+  contribution and gain, and the comparison with the opponent still count the best lineup. "Игра" (game) instead of a
+  slot means the player is not on the ESPN roster yet or the slots did not load.
+- **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
+  the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row
+  without the bench and IR, with goalies separate. Players only in the plan are marked "план". Three weeks are shown, plus the previous one.
 - **Previous matchup tab**: the finished matchup, read-only. The daily roster comes from ESPN box scores (who was on the
   roster, who came and left, IR); the day panel has game stats and scores, the vs-opponent panel shows what happened.
   Past plans are not edited and are not carried into the current week.
