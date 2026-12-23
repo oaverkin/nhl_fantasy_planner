@@ -8,6 +8,7 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS Safari must not enlarge text on its own */
 html,body{margin:0;background:var(--bg)}
 body{color:var(--ink);font:14px/1.45 var(--sans);min-height:100%}
 h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
