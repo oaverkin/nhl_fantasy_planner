@@ -39,7 +39,7 @@ class FakeClient:
             {'id': 7, 'roster': {'entries': []}},
             {'id': 8, 'transactionCounter': {'matchupAcquisitionTotals': {'10': 4}}, 'roster': {'entries': [
                 {'lineupSlotId': 3, 'playerId': 1, 'acquisitionDate': NOW_MS, 'playerPoolEntry': {'player': {
-                    'fullName': 'A B', 'defaultPositionId': 1, 'proTeamId': 9,
+                    'fullName': 'A B', 'defaultPositionId': 1, 'proTeamId': 9, 'injuryStatus': 'DAY_TO_DAY',
                     'stats': [{'id': '002027', 'stats': {'30': 10, '13': 3, '27': 1111.4}}]}}},
                 {'lineupSlotId': 8, 'playerPoolEntry': {'player': {
                     'fullName': 'C D', 'defaultPositionId': 4, 'proTeamId': 4}}}]}}]}
@@ -209,6 +209,7 @@ class BuilderTest(unittest.TestCase):
         self.assertIn((True, ['FREEAGENT', 'WAIVERS'], 50), client.fa_limits)
         self.assertEqual(d['roster'][0][:4], ['A B', 1, 9, 0])
         self.assertEqual(d['roster'][1][:4], ['C D', 4, 4, 1])
+        self.assertEqual([r[6] for r in d['roster']], ['DTD', ''])   # injury status
         self.assertEqual(d['sk'][0][3:], [41.2, 'OUT', 1, 500])
         # every waiver player is added, even outside the top by ownership; no duplicates
         self.assertEqual([r[6] for r in d['sk']], [500, 600])
@@ -283,7 +284,7 @@ class BuilderTest(unittest.TestCase):
         lu = b.lineups(today - timedelta(days=2), tomorrow)['lu']
         self.assertEqual(sorted(client.roster_periods), [64, 65])           # past days are not asked
         self.assertEqual(list(lu), [today.isoformat(), tomorrow.isoformat()])
-        self.assertEqual(lu[today.isoformat()], [['A B', 1, 9, 3, '', 1], ['C D', 4, 4, 8, '', None]])
+        self.assertEqual(lu[today.isoformat()], [['A B', 1, 9, 3, 'DTD', 1], ['C D', 4, 4, 8, '', None]])
         b.lineups(today, tomorrow, auto=True)
         self.assertEqual(len(client.roster_periods), 2)
         b.lineups(today, tomorrow)
@@ -352,9 +353,9 @@ class BuilderTest(unittest.TestCase):
         tomorrow = (datetime.now(tz=ET).date() + timedelta(days=1)).isoformat()
         self.assertEqual(d['roster'][0][0], 'A B')
         self.assertEqual(d['roster'][0][5], tomorrow)                # leaves from tomorrow
-        self.assertEqual(d['roster'][0][6], 1)                       # the player id ends the row
+        self.assertEqual(d['roster'][0][7], 1)                       # the player id ends the row
         self.assertEqual(d['roster'][1][5], '')                      # 'C D' stays, no leave date
-        self.assertEqual(d['roster'][2], ['New Guy', 2, 4, 0, tomorrow, '', 5])
+        self.assertEqual(d['roster'][2], ['New Guy', 2, 4, 0, tomorrow, '', '', 5])
         self.assertIn('New Guy', d['st'])
 
     def test_no_roster_for_tomorrow(self):

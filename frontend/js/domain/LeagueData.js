@@ -3,6 +3,7 @@ class LeagueData {
   constructor() {
     this.schedule = new Schedule({});
     this.roster = [];
+    this.injuries = {};     // { name: DTD/OUT/IR/SUSP } of my roster; kept out of its rows so that saved plans do not copy it
     this.skaters = [];
     this.goalies = [];
     this.planned = [];      // planned to be added but missing from the waiver lists (still free)
@@ -50,6 +51,9 @@ class LeagueData {
     this.stats = { ...this.searchStats, ...(d.st || {}) };
     // out is the date the player leaves the roster from (the drop is made on ESPN but applied from tomorrow)
     this.roster = d.roster.map(a => ({ name: a[0], pos: +a[1], team: +a[2], ir: !!a[3], acq: a[4] || '', out: a[5] || '' }));
+    this.injuries = {};
+    // data saved in the browser before the injury was added has the id (a number) in its place
+    d.roster.forEach(a => { if (a[6] && typeof a[6] === 'string') this.injuries[a[0]] = a[6]; });
     const agent = LeagueData.agent;
     this.skaters = d.sk.map(agent);
     this.goalies = d.g.map(agent);
@@ -74,11 +78,12 @@ class LeagueData {
     Object.values(this.searches).flat().forEach(p => { if (p.id) this.ids[p.name] = p.id; });
   }
 
-  /** { name: id } from the server answer: the id ends the rows of the roster (7th), free agents (7th),
+  /** { name: id } from the server answer: the id ends the rows of the roster (8th), free agents (7th),
    *  dropped players (5th) and opponents' lineups (6th). Older answers without ids give an empty map. */
   static idsOf(d) {
     const ids = {}, put = (rows, k) => (rows || []).forEach(a => { if (a && a[k]) ids[a[0]] = a[k]; });
-    put(d.roster, 6); put(d.sk, 6); put(d.g, 6); put(d.pa, 6); put(d.dr, 4);
+    (d.roster || []).forEach(a => put([a], a.length > 7 ? 7 : 6));   // 7-element rows: saved before the injury was added
+    put(d.sk, 6); put(d.g, 6); put(d.pa, 6); put(d.dr, 4);
     const op = d.op || {};
     Object.values(op.t || {}).forEach(t => put(t.r, 5));
     Object.values(op.p || {}).forEach(day => Object.values(day).forEach(rows => put(rows, 5)));
@@ -87,6 +92,9 @@ class LeagueData {
 
   /** The player's ESPN id for the card, or undefined (snapshot data, an old answer). */
   idOf(name) { return this.ids[name]; }
+
+  /** The current injury status of a player on my roster, a free agent or a found player: DTD, OUT, IR, SUSP or ''. */
+  injuryOf(name) { return this.injuries[name] || (this.findPlayer(name) || {}).inj || ''; }
 
   /** A free agent row from the server; the eighth element (for search results) is the owner team. */
   static agent(a) {

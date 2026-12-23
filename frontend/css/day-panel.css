@@ -19,7 +19,6 @@ table.st.day td:nth-child(n+5),table.st.day th:nth-child(n+5){min-width:34px}
 table.st.day{margin-bottom:6px}
 table.st.day th.l,table.st.day td.l{text-align:left}
 table.st.day .pos{color:var(--mut);font-size:12px}
-table.st.day .irt{color:var(--bad);font-size:12px}
 table.st.day td.tg{color:var(--mut);font-size:12px;font-weight:400}
 table.st.day td.tg.m{color:var(--good)}
 table.st.day tr.dm td{color:var(--past-ink)!important}

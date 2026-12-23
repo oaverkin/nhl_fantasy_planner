@@ -128,10 +128,17 @@ class RosterTable {
     return `<span class="meta" title="${POSITIONS[p.pos] || ''}">${data.schedule.abbr(p.team)} <b>${PlayerRules.group(p)}</b>${extra}</span>`;
   }
 
-  /** Marks in the name: added, waivers, "с Чт 3", "убран с…", "IR с…". */
+  /** The injury status mark: DTD amber (may play), OUT, IR and SUSP red; '' for a healthy player. */
+  static injuryTag(inj) {
+    if (!inj) return '';
+    return `<span class="tag ${NOT_PLAYING_INJURIES.includes(inj) ? 'i' : 'w'}" title="${INJURY_TITLES[inj] || ''}">${Html.text(inj)}</span>`;
+  }
+
+  /** Marks in the name: injury (the current one, so not on past weeks), added, waivers, "с Чт 3", "убран с…", "IR с…". */
   tagsHtml(p) {
     const w = this.app.week, first = w.firstIso, mark = m => p.edit === m ? ' ✎' : '';
-    return (p.added ? '<span class="tag">добавлен</span>' : '') +
+    return (this.app.isPastWeek(w.start) ? '' : RosterTable.injuryTag(this.app.data.injuryOf(p.name))) +
+      (p.added ? '<span class="tag">добавлен</span>' : '') +
       (p.carried ? '<span class="tag">добавлен ранее</span>' : '') +
       (p.ot && p.added ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
       (p.wv && p.added ? '<span class="tag w">вейверы</span>' : '') +

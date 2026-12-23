@@ -3,7 +3,8 @@
 class EspnLineup {
   /**
    * @returns null if the day's lineup is unknown, otherwise { past, rows, byName, real, best, lost }.
-   *  rows: [{ name, pos, team, slot, plays, out, lost }] in ESPN's order of slots; out: injured, does not play;
+   *  rows: [{ name, pos, team, slot, plays, inj, out, lost }] in ESPN's order of slots; inj: injury status (not for past days);
+   *  out: injured, does not play;
    *  lost: sits on the bench with a game although there is room for him.
    *  real: how many play in slots, best: how many could (past days cannot change, so it is the same number there).
    */
@@ -13,7 +14,7 @@ class EspnLineup {
     const rows = src.map(([name, pos, team, slot, x]) => {
       const p = { name, pos: +pos, team: +team, slot, plays: data.schedule.gameDates(+team).includes(iso), out: false, lost: false };
       if (past) p.played = !!x;                                   // box score rows: played 1/0
-      else p.out = NOT_PLAYING_INJURIES.includes(x);              // current rows: injury status
+      else { p.inj = x || ''; p.out = NOT_PLAYING_INJURIES.includes(x); }   // current rows: injury status
       // ESPN locks a player in his place once his game starts
       p.started = !past && p.plays && !!(data.gameOf(p.team, iso) || [])[3];
       return p;

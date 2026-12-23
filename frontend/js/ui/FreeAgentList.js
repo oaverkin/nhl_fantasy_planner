@@ -193,7 +193,7 @@ class FreeAgentList {
     const dots = `<span class="dots">` + a.week.days.map((x, d) =>
       `<i class="${g.includes(d) ? 'on' : ''}" title="${x.wd}, ${x.dom} ${MONTHS[x.month]}${g.includes(d) ? ' — игра' : ''}"></i>`).join('') + `</span>`;
     const tags = (p.ot ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
-      (p.wv ? '<span class="tag w">вейверы</span>' : '') + (p.inj ? `<span class="tag i">${p.inj}</span>` : '');
+      (p.wv ? '<span class="tag w">вейверы</span>' : '') + RosterTable.injuryTag(p.inj);
     const past = a.isPastWeek(a.week.start);
     const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
       : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';

@@ -1,8 +1,8 @@
 // Player rows outside my roster: free agents, waivers, planned players (backend/players.py).
+import { INJURY } from './opponents.js';
 import { WAIVER_STATUS } from './settings.js';
 import { pyRound, teamName } from './util.js';
 
-const INJURY = { OUT: 'OUT', INJURY_RESERVE: 'IR', DAY_TO_DAY: 'DTD' };
 const SKATER_SLOTS = [0, 1, 2, 4];
 const GOALIE_SLOTS = [5];
 
