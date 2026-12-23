@@ -237,7 +237,8 @@ nhl_fantasy_planner/
   при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится вместе с планами (локально в `espn_plans.json`, ключ `_fav`).
 - **Статистика сезона в колонках** и в составе, и в списке агентов, без раскрытия. Строки игроков чередуются серым
   и белым, как на ESPN.
-- **Убранные игроки** показываются зачёркнутыми «убран с …».
+- **Убранные и добавленные игроки** видны в днях недели: красный «−» в день, с которого игрок убран, зелёный «+» в день,
+  с которого добавлен. Дни вне состава заштрихованы, матчи в них зачёркнуты. У имени метки «убран» или «добавлен» и дата.
 - **Планы в файле `espn_plans.json`** при локальном запуске, для переноса между компьютерами.
 - Исправлено смещение дат игровых периодов, статистика за вчерашние матчи больше не пропадает.
 
@@ -511,7 +512,9 @@ nhl_fantasy_planner/
   shows a limit message. Favorites are stored with the plans (locally in `espn_plans.json`, key `_fav`).
 - **Season stats in columns** in both the roster and the free-agent list, no expanding. Player rows alternate grey
   and white, as on ESPN.
-- **Dropped players** are shown struck through ("убран с …", i.e. "dropped from …").
+- **Dropped and added players** are marked in the week's days: a red "−" on the day a player is dropped from, a green "+"
+  on the day he is added from. Days off the roster are hatched and their games struck through. Tags next to the name say
+  "убран" (dropped) or "добавлен" (added) with the date.
 - **Plans in `espn_plans.json`** when run locally, for syncing between computers.
 - Fixed the scoring-period date offset, so stats for yesterday's games no longer go missing.
 

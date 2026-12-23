@@ -16,6 +16,8 @@ th.hc,th.hc button{color:var(--acc)}
 #grid th,#grid td{padding-left:3px;padding-right:3px}
 #grid td.name,#grid th.name{padding-left:12px;padding-right:8px}
 #grid td.name{min-width:180px}
+/* the tags stay to the right of the name; on phones and small tablets they wrap, or the names would push the days away */
+@media (min-width:901px){#grid tbody td.name{white-space:nowrap}}
 #grid th.st{font-size:11px}
 #grid td.st{font-size:12px;color:var(--ink);font-weight:400}
 #grid .s0{padding-left:8px}
@@ -32,6 +34,18 @@ td.g::before{background:var(--acc-s);color:var(--acc)}
 td.g.past::before{background:var(--past);color:var(--past-ink)}
 td.gx::before{background:none;color:var(--past-ink);text-decoration:line-through}
 td.past{color:var(--past-ink)}
+/* roster moves: days off the roster are hatched; the day of the move has a line on its left and a red − or a green +,
+   which overlaps the corner of the pill (zero width: it follows the pill's right edge and does not move the pill) */
+#grid td.away{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(75,85,115,.13) 5px 7px)}
+#grid td.mv.out{box-shadow:inset 3px 0 0 var(--drop)}
+#grid td.mv.in{box-shadow:inset 3px 0 0 var(--good)}
+td.gx.gone::before{background:var(--drop-s);color:var(--drop)}
+td.mv{font-size:0}
+td.mv::after{display:inline-block;font-size:17px;line-height:0;font-weight:800;vertical-align:middle}
+td.mv.out::after{content:"−";color:var(--drop)}
+td.mv.in::after{content:"+";color:var(--good)}
+td.mv.g::after,td.mv.gx::after{position:relative;left:-8px;top:-9px;width:0}
+td.mv.sl:is([data-s="F"],[data-s="D"],[data-s="G"])::after{left:-3px}   /* a one-letter pill: keep the letter readable */
 tr.dropped td.name{text-decoration:line-through;color:var(--mut)}
 tr.dropped td.name button.plink,tr.dropped td.name button.plink:hover{text-decoration:line-through}   /* a button does not inherit the row's strikethrough */
 tr.added td.name{color:var(--acc)}
@@ -45,6 +59,7 @@ tr.dropped td.name .meta b,tr.ir td.name .meta b{color:inherit}
 .tag.w{background:var(--amb-s);color:var(--amb)}
 .tag.d{background:#eef0f6;color:#4b5573}
 .tag.r{background:var(--bad-s);color:var(--bad)}
+.tag.x{background:var(--drop-s);color:var(--drop)}
 .tag.t{background:#f3e8fb;color:#7e22ce}
 .tag.i{background:var(--bad-s);color:var(--bad)}
 td.clk{cursor:pointer}
