@@ -137,11 +137,11 @@ class RosterTable {
     return `<span class="tag ${NOT_PLAYING_INJURIES.includes(inj) ? 'i' : 'w'}" title="${INJURY_TITLES[inj] || ''}">${Html.text(inj)}</span>`;
   }
 
-  /** Marks in the name: injury (the current one, so not on past weeks), added, waivers, dropped, "с Чт 3", "IR с…". */
+  /** Marks in the name: injury (the current one, so not on past weeks), added (planned or already on ESPN), waivers, dropped, "с Чт 3", "IR с…". */
   tagsHtml(p) {
     const w = this.app.week, first = w.firstIso, mark = m => p.edit === m ? ' ✎' : '';
     return (this.app.isPastWeek(w.start) ? '' : RosterTable.injuryTag(this.app.data.injuryOf(p.name))) +
-      (p.added ? '<span class="tag">добавлен</span>' : '') +
+      (p.added || (p.from && p.from > first) ? '<span class="tag">добавлен</span>' : '') +
       (p.carried ? '<span class="tag">добавлен ранее</span>' : '') +
       (p.ot && p.added ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
       (p.wv && p.added ? '<span class="tag w">вейверы</span>' : '') +
