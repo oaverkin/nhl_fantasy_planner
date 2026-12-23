@@ -85,6 +85,7 @@ nhl_fantasy_planner/
 │       │   ├── SlotCalculator   заполнение слотов, скамейка, вклад игрока
 │       │   ├── WeekPlan         план недели: добавить, убрать, IR, дата действия
 │       │   ├── PlanSummary      итоговые числа и предупреждения
+│       │   ├── PlanSteps        что осталось сделать на ESPN: шаги плана по дням
 │       │   ├── DayTotals        итог за день как строка TOTALS в ESPN
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
@@ -94,7 +95,7 @@ nhl_fantasy_planner/
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
-│       │                        NhlScores (раздел «Матчи НХЛ»)
+│       │                        NhlScores (раздел «Матчи НХЛ»), StepsStrip (полоса «Что сделать»)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -146,10 +147,13 @@ nhl_fantasy_planner/
   за сезон и последние 7 дней по всем 16 категориям лиги (у вратарей 8); журнал игр — 5 последних, «Показать ещё» — 15,
   сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
+- **Полоса «Что сделать».** Над составом: какие замены из плана ещё не сделаны на ESPN, по дням, сразу за все
+  незавершённые недели. Сначала кого убрать или перевести в IR, потом кого добавить; для вейверов указан день заявки,
+  для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, полосы нет.
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям», «Матчи НХЛ» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
-  сегодня у вас и у соперника, кто на скамейке) и блок «Что сделать» (предупреждения плана и игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
+  сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
   на строку, пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
@@ -297,6 +301,7 @@ nhl_fantasy_planner/
 │       │   ├── SlotCalculator   slot filling, bench, player contribution
 │       │   ├── WeekPlan         week plan: add, drop, IR, effective date
 │       │   ├── PlanSummary      totals and warnings
+│       │   ├── PlanSteps        what is left to do on ESPN: planned moves by day
 │       │   ├── DayTotals        day totals like ESPN's TOTALS row
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
@@ -306,7 +311,7 @@ nhl_fantasy_planner/
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
-│       │                        NhlScores (the "NHL games" section)
+│       │                        NhlScores (the "NHL games" section), StepsStrip (the "What to do" strip)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -356,10 +361,13 @@ nhl_fantasy_planner/
   stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
+- **"What to do" strip.** Above the roster: planned moves not made on ESPN yet, by day, for all unfinished weeks at
+  once. Drops and IR moves come first, then adds; waiver adds show the claim day, trades show the other team. Overdue
+  steps are red, finished ones disappear after a data refresh. With no moves planned there is no strip.
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
   "NHL games" and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Above the roster: the matchup score, a "Today" card (today's games in slots,
-  yours and the opponent's, and who is benched) and a "To do" block (plan warnings and benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
+  yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
   hover, explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
 - **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season
   record and standing, as on ESPN. Click the card to open all 20 categories with each team's overall score; won categories are green.

@@ -26,6 +26,7 @@ class App {
     this.scoreCard = new ScoreCard(this);
     this.nhl = new NhlScores(this);
     this.todayCard = new TodayCard(this);
+    this.stepsStrip = new StepsStrip(this);
     this.agents = new FreeAgentList(this);
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
@@ -103,6 +104,14 @@ class App {
   compareFor(start) {
     const cur = start === this.week.start;
     return this.compare.days(cur ? this.week : new Week(start, this.calendar), cur ? this.plan : this.planFor(start));
+  }
+
+  /** Planned moves not made on ESPN yet, by day, for all weeks that are not over (see PlanSteps). */
+  planSteps() {
+    this._keepPlan();   // later weeks carry over the moves of the week on screen
+    const weeks = this.weeks.filter(w => !this.isPastWeek(w))
+      .map(w => ({ start: w, plan: w === this.week.start ? this.plan : this.planFor(w) }));
+    return PlanSteps.days(weeks, this.data.roster, this.today);
   }
 
   /** Who sat on the bench with a game on past days of the week: { iso: [names] }, from ESPN box scores. */
@@ -241,6 +250,7 @@ class App {
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
     this.tiles.render(summary, this.benchNames());
     this.warnings.render(summary, this.data.roster.length === 0);
+    this.stepsStrip.render();
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);
     this.agentsShown = this.agents.render();

@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,MatchupCompare,MatchupScore,NhlGames,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, MatchupCompare, MatchupScore, NhlGames, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -75,7 +75,7 @@ test('слоты: 10 нападающих при 9 слотах F + UTIL, игр
   assert.deepStrictEqual([d.fF, d.util, d.benchSk], [9, 2, 1]);
 });
 
-test('скамейка в «Что сделать» только на сегодня и дальше: прошедшие дни не исправить', () => {
+test('скамейка в «Замечаниях» только на сегодня и дальше: прошедшие дни не исправить', () => {
   const goalies = ['G1', 'G2', 'G3'].map(n => P(n, 5));                       // three goalies, two G slots
   const plan = { players: goalies, plannedAdds: 0, active: goalies, irPlayers: [] };
   const limits = { used: () => 0, limit: () => 5 };
@@ -639,6 +639,52 @@ test('свободные агенты: фильтры по позиции и к�
   assert.strictEqual(list.sort, 'delta');    // goalies have other columns
   list.sortBy('own'); list.sortBy('own'); list.setPos('F');
   assert.deepStrictEqual([list.sort, list.reversed], ['own', true]);
+});
+
+const stepsOf = (weeks, roster, today) => PlanSteps.days(weeks, roster, today)
+  .map(d => [d.iso, d.late, d.steps.map(s => s.kind + ' ' + s.player.name)]);
+
+test('шаги плана: по дням, сначала убрать, потом добавить; сделанное на ESPN не показывается', () => {
+  const plan = new WeekPlan([
+    P('New', 2, { added: true, from: '2026-12-03' }), P('Old', 2, { dropped: true, dropFrom: '2026-12-03' }),
+    P('Late', 4, { dropped: true, dropFrom: '2026-12-01' }), P('Gone', 4, { dropped: true, dropFrom: '2026-12-04', locked: true }),
+    P('Hurt', 4, { ir: true, ir0: false, irAt: '2026-12-04' }), P('InIr', 4, { ir: true, ir0: false, irAt: '2026-12-04' }),
+    P('Arrived', 2, { from: '2026-12-02' }), P('Kept', 2)]);
+  const roster = [P('Old', 2), P('Late', 4), P('Hurt', 4), P('InIr', 4, { ir: true }), P('Kept', 2)];
+  assert.deepStrictEqual(stepsOf([{ start: '2026-11-30', plan }], roster, '2026-12-02'), [
+    ['2026-12-01', true, ['drop Late']],
+    ['2026-12-03', false, ['drop Old', 'add New']],
+    ['2026-12-04', false, ['ir Hurt']]]);
+});
+
+test('шаги плана: заявка на вейверы нужна за день до даты', () => {
+  const plan = new WeekPlan([P('W', 2, { added: true, wv: true, from: '2026-12-03' })]);
+  const day = today => PlanSteps.days([{ start: '2026-11-30', plan }], [], today)[0];
+  assert.deepStrictEqual([day('2026-12-02').steps[0].due, day('2026-12-02').late, day('2026-12-03').late], ['2026-12-02', false, true]);
+});
+
+test('шаги плана: перенос на следующую неделю не повторяет шаги', () => {
+  const roster = [P('Old', 2), P('Hurt', 4)];
+  const first = new WeekPlan([P('Old', 2, { dropped: true, dropFrom: '2026-12-03' }), P('New', 2, { added: true, from: '2026-12-03' }),
+    P('Hurt', 4, { ir: true, ir0: false, irAt: '2026-12-04' })]);
+  const next = new WeekPlan([P('Old', 2), P('Hurt', 4, { ir: true, ir0: false, irAt: '2026-12-07' })]).carryFrom([first], roster, '2026-12-07');
+  const weeks = [{ start: '2026-11-30', plan: first }, { start: '2026-12-07', plan: next }];
+  assert.deepStrictEqual(stepsOf(weeks, roster, '2026-12-01'), [
+    ['2026-12-03', false, ['drop Old', 'add New']], ['2026-12-04', false, ['ir Hurt']]]);
+  // dropping the carried player on the next week is a step of its own
+  next.drop(next.players.findIndex(p => p.name === 'New'), new Week('2026-12-07', cal), '2026-12-01');
+  assert.deepStrictEqual(stepsOf(weeks, roster, '2026-12-01')[2], ['2026-12-07', false, ['drop New']]);
+});
+
+test('замечание: в отдельный день в составе 25 из 24, хотя к концу недели 24', () => {
+  const players = Array.from({ length: 23 }, (_, i) => P('K' + i, 2, { team: 9 }));
+  players.push(P('Old', 2, { team: 9, dropped: true, dropFrom: '2026-12-04' }), P('New', 2, { team: 9, added: true, from: '2026-12-03' }));
+  const limits = { used: () => 0, limit: () => 5 };
+  const notes = today => new PlanSummary(new WeekPlan(players), calc, limits, today).warnings();
+  assert.deepStrictEqual(notes('2026-12-01'), ['Чт 3 декабря: в составе 25 игроков при максимуме 24. Добавьте игрока позже или уберите кого-то раньше.']);
+  assert.deepStrictEqual(notes('2026-12-04'), []);   // that day is over
+  players[23].dropFrom = '2026-12-03';
+  assert.deepStrictEqual(notes('2026-12-01'), []);
 });
 
 console.log('\nПройдено тестов: ' + passed);

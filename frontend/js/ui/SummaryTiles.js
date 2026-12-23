@@ -1,5 +1,5 @@
 // The week in one line under the title: games in slots, remaining, bench, acquisitions, roster.
-// Plus the "what to do" block with the plan's warnings.
+// Plus the "notes" card with the plan's warnings.
 class SummaryTiles {
   /** names: { iso: [player names on the bench] } for past days, from ESPN box scores. */
   render(s, names = {}) {
