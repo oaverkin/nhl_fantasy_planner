@@ -123,6 +123,13 @@ table.pc-t .l{text-align:left}
 table.pc-t tr:nth-child(even) td{background:var(--zebra)}
 table.pc-t tr.td td{font-weight:650}
 .pc-more{display:block;margin:10px auto 0;font-size:13px}
+/* Phone: no room for three columns in the header, so the numbers go to their own row */
+@media (max-width:600px){
+  .pc-head{flex-wrap:wrap;gap:14px}
+  .pc-photo{width:96px;height:70px}
+  .pc-nums{flex:1 0 100%;flex-direction:row;gap:24px;padding:10px 0 0;border-left:0;border-top:1px solid var(--line);min-width:0}
+  .pc-nums>div{flex:1}
+}
 
 /* NHL games («Матчи НХЛ»): today's games as cards, a click opens the players of both fantasy teams */
 .nhl-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 6px}
