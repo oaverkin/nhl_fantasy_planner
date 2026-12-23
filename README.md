@@ -175,8 +175,8 @@ nhl_fantasy_planner/
   прошлый тур, текущий и два следующих.
 - **Разделы и туры в новой вкладке.** Пункты меню — обычные ссылки: их можно открыть в новой вкладке средней кнопкой
   мыши, Ctrl+кликом или через контекстное меню браузера. Тур есть в адресе (`#vs/2026-12-28`; без даты — тур по умолчанию,
-  обычно идущий). В «Свободных агентах» и «Матчах НХЛ» списка туров нет: агенты считаются для тура, выбранного в другом
-  разделе (он в заголовке страницы).
+  обычно идущий). В «Свободных агентах» в списке нет прошедшего тура (добавить в него никого нельзя), а в «Матчах НХЛ»
+  списка туров нет.
 - **Раздел «Матчи НХЛ».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
   Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
   игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
@@ -433,8 +433,8 @@ nhl_fantasy_planner/
   score. The list has the previous matchup, the current one and the next two.
 - **Sections and matchups in a new tab.** Menu items are regular links: open them in a new tab with the middle mouse
   button, Ctrl+click or the browser's context menu. The matchup is in the address (`#vs/2026-12-28`; without a date, the
-  default one, usually the running one). "Free agents" and "NHL games" have no matchup list: free agents are counted for the
-  matchup chosen in another section (it is in the page title).
+  default one, usually the running one). In "Free agents" the list leaves out the finished matchup (nobody can be added to it),
+  and "NHL games" has no matchup list.
 - **"NHL games" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
   The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
   shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the

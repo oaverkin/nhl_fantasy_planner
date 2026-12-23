@@ -700,13 +700,20 @@ test('адрес страницы: раздел и тур', () => {
   assert.deepStrictEqual(SectionNav.parse(''), { section: '', week: '' });
   // the default week is not written to the address
   const nav = Object.create(SectionNav.prototype);
-  nav.app = { defaultWeekStart: () => '2026-12-21' };
+  nav.app = { defaultWeekStart: () => '2026-12-21', isPastWeek: w => w < '2026-12-21' };
   assert.strictEqual(nav.hrefFor('vs', '2026-12-21'), '#vs');
   assert.strictEqual(nav.hrefFor('vs', '2026-12-28'), '#vs/2026-12-28');
 });
 
-test('список туров скрыт в «Свободных агентах» и «Матчах НХЛ»', () => {
-  assert.deepStrictEqual(['plan', 'vs', 'agents', 'score', 'nhl'].filter(SectionNav.hasWeeks), ['plan', 'vs', 'score']);
+test('туры: в «Матчах НХЛ» списка нет, в «Свободных агентах» нет прошедшего', () => {
+  const nav = Object.create(SectionNav.prototype);
+  nav.app = { defaultWeekStart: () => '2026-12-21', isPastWeek: w => w < '2026-12-21' };
+  assert.strictEqual(nav.allows('agents', '2026-12-14'), false);
+  assert.strictEqual(nav.allows('agents', '2026-12-28'), true);
+  assert.strictEqual(nav.allows('plan', '2026-12-14'), true);
+  assert.strictEqual(nav.hrefFor('agents', '2026-12-14'), '#agents');   // leads to the running week
+  assert.strictEqual(nav.hrefFor('plan', '2026-12-14'), '#plan/2026-12-14');
+  assert.deepStrictEqual(['plan', 'vs', 'agents', 'score', 'nhl'].filter(SectionNav.hasWeeks), ['plan', 'vs', 'agents', 'score']);
 });
 
 console.log('\nПройдено тестов: ' + passed);

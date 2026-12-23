@@ -131,8 +131,11 @@ class App {
     return this.calendar.weekContaining(this.today, this.weeks) || this.weeks.find(w => !this.isPastWeek(w)) || this.weeks[0];
   }
 
+  /** The weeks the menu lists in the section on screen. */
+  shownWeeks() { return this.weeks.filter(w => this.nav.allows(this.nav.current, w)); }
+
   /** The week itself if it is in the menu, otherwise the default one. */
-  weekOrDefault(start) { return this.weeks.includes(start) ? start : this.defaultWeekStart(); }
+  weekOrDefault(start) { return this.shownWeeks().includes(start) ? start : this.defaultWeekStart(); }
 
   /** The current tab's plan into the plan list; past weeks are not saved. */
   _keepPlan() { if (!this.isPastWeek(this.week.start)) this.plans[this.week.start] = this.plan; }
