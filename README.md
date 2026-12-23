@@ -1,12 +1,37 @@
 # NHL Fantasy planner — планировщик недели для ESPN Fantasy Hockey
 
-Планировщик недели для команды в ESPN NHL Fantasy (H2H Most Categories). Настроен на лигу Radio Tkachiki 66, для другой лиги указывается ссылка на команду при первом запуске.
+Планировщик недели для команды в ESPN NHL Fantasy (H2H Most Categories). Настроен на лигу Radio Tkachiki 66.
+Есть онлайн-версия для участников лиги и локальный запуск на своём компьютере; для другой лиги при первом локальном запуске указывается ссылка на команду.
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
 
-![Планировщик: меню разделов и недель слева, состав по дням, сверху счёт матча, сегодня и что сделать, ниже состав со статистикой](docs/screenshot.png)
+![Планировщик: слева меню разделов и туров, сверху счёт матча, карточки «Сегодня» и «Замечания» и полоса «Что сделать», ниже состав со статистикой по дням](docs/screenshot.png)
 
-## Запуск
+## Начало работы: онлайн-версия
+
+Планировщик работает в вебе: **https://nhl.averinteractive.com**. Устанавливать ничего не нужно, ключи ESPN не спрашиваются,
+подходит и компьютер, и телефон. Доступны лиги Radio Tkachiki 66 и Radio Tkachiki 99.
+
+1. **Попросите доступ.** Напишите владельцу планировщика свой e-mail, он добавит его в список участников.
+2. **Войдите.** Откройте https://nhl.averinteractive.com, введите этот e-mail и одноразовый код из письма. Пароля нет, вход
+   запоминается примерно на месяц.
+3. **Выберите лигу и команду.** Окно появится при первом входе. Сменить команду потом можно ссылкой «сменить команду»
+   вверху меню.
+4. **Дождитесь загрузки.** Состав, свободные агенты и расписание подтянутся с ESPN за несколько секунд. Свежие данные
+   в любой момент загружает кнопка «Обновить данные с ESPN».
+5. **Составьте план.** Выберите тур в меню, уберите игрока кнопкой ✕, добавьте свободного агента кнопкой +. Полоса
+   «Что сделать» покажет, какие замены и в какой день нужно сделать на самом ESPN: планировщик там ничего не меняет.
+
+Подробная справка со снимками экрана открывается по ссылке «Как пользоваться» в меню. Планы и избранное хранятся в
+облаке отдельно для каждого пользователя и каждой команды, поэтому они одинаковы на всех устройствах, где вы вошли под
+тем же e-mail.
+
+Владельцу: участник добавляется в Cloudflare Zero Trust → Access controls → Policies → правило Allow → Include → Emails.
+Список лиг для выбора задаёт `LEAGUES` в `wrangler.jsonc`; лига должна быть открыта для просмотра на ESPN.
+
+## Локальный запуск
+
+Этот способ нужен, если вы хотите запускать планировщик на своём компьютере или играете в другой лиге.
 
 Нужен Python 3.8+ (сторонние пакеты не требуются). Для тестов интерфейса дополнительно нужен Node.js.
 На Mac, если `python3` не установлен, система предложит поставить Command Line Tools (или установите Python с python.org).
@@ -29,14 +54,14 @@ python3 run.py
 ```bash
 python3 -W ignore -m unittest discover tests   # бэкенд: сервер, сборка данных, планы, игровые периоды
 node tests/test_domain.js                       # фронтенд: слоты, лимит добавлений, итоги дня, слияние планов
-node tests/test_worker.mjs                      # облачный сервер (Cloudflare Worker, в работе)
+node tests/test_worker.mjs                      # облачный сервер (Cloudflare Worker)
 ```
 
 Тест `tests/test_worker_parity.py` (запускается вместе с бэкендом, нужен Node.js) сверяет, что облачный
 сервер отдаёт странице тот же `/api/data`, `/api/live`, поиск и карточку игрока, что и Python-сервер. Тесты облачного
 сервера нужны Node.js 22 или новее (база D1 в них подменяется встроенным `node:sqlite`).
 
-Оба набора не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
+Тесты не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
 (Python) и `Пройдено тестов: N` (Node).
 
 ## Структура проекта
@@ -95,16 +120,22 @@ nhl_fantasy_planner/
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
-│       │                        NhlScores (раздел «Матчи НХЛ»), StepsStrip (полоса «Что сделать»)
+│       │                        NhlScores (раздел «Матчи НХЛ»), StepsStrip (полоса «Что сделать»),
+│       │                        TodayCard (карточка «Сегодня»), SectionNav (меню разделов)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
     ├── test_backend.py          сервер, сборка данных, планы, игровые периоды (python3 -m unittest discover tests)
-    └── test_domain.js           слоты, лимит добавлений, итоги дня, план недели, слияние планов (node tests/test_domain.js)
+    ├── test_domain.js           слоты, лимит добавлений, итоги дня, план недели, слияние планов (node tests/test_domain.js)
+    ├── test_worker.mjs          облачный сервер: API, вход, выбор команды, планы (node tests/test_worker.mjs)
+    └── test_worker_parity.py    сверка ответов Python и облачного сервера (JS-часть в worker_replay.mjs)
 ```
 
 ## Как это работает
 
+- **Две версии, одна страница.** Онлайн-версия и локальный запуск показывают одну и ту же страницу `frontend/` и считают
+  одинаково. Отличается сервер: в облаке это Cloudflare Worker (`worker/src/`), локально `run.py` (`backend/`). В облаке есть
+  вход по e-mail и выбор команды, а планы лежат в базе D1, а не в файле. Планы двух версий между собой не связаны.
 - **Данные.** `PlannerDataBuilder` собирает ответ из нескольких запросов к ESPN: состав с датами прихода игроков,
   свободные агенты и вейверы (полевые и вратари, со статистикой), расписание команд НХЛ, боксскоры по дням,
   счётчик добавлений.
@@ -122,7 +153,7 @@ nhl_fantasy_planner/
   в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
   берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
   включительно. Следующая неделя сразу строится по новому составу, а в отчёте об изменениях видно, кто пришёл и ушёл.
-- **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям в `espn_plans.json` (и в `localStorage`
+- **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям: онлайн в облаке, локально в `espn_plans.json` (и в `localStorage`
   браузера как запасной вариант). Файл можно держать в OneDrive: планы одинаковы на всех компьютерах, изменения,
   сделанные в другом месте, подхватываются при возврате в окно. При обновлении данных `PlanMerger` переносит план
   на свежий состав и сообщает, если игрока из плана забрала другая команда.
@@ -135,6 +166,13 @@ nhl_fantasy_planner/
 
 ## Что добавлено в последних версиях
 
+- **Онлайн-версия.** https://nhl.averinteractive.com: вход по коду на почту, выбор лиги и команды, планы в облаке. Работает и на
+  телефоне. Как начать, см. «Начало работы» выше.
+- **Справка для участников.** Ссылка «Как пользоваться» в меню открывает страницу со снимками экрана; её можно
+  распечатать или сохранить в PDF.
+- **Туры с номером и датами.** Меню и заголовок страницы показывают тур (матч лиги) как «Тур 14 (28 Декабря – 3 Января)»,
+  идущий отмечен словом «текущий». Под ним число игровых дней, лимит добавлений, соперник и счёт игр в слотах. В списке
+  прошлый тур, текущий и два следующих.
 - **Раздел «Матчи НХЛ».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
   Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
   игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
@@ -151,11 +189,12 @@ nhl_fantasy_planner/
   незавершённые недели. Сначала кого убрать или перевести в IR, потом кого добавить; для вейверов указан день заявки,
   для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, полосы нет.
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
-  агенты», «Счёт по категориям», «Матчи НХЛ» и список недель. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  агенты», «Счёт по категориям», «Матчи НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
-  сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под строкой недели — её итоги одной строкой. Кнопки «Убрать» и «IR» появляются при наведении
-  на строку, пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
-- **Счёт матча**: карточка рядом с составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
+  сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под заголовком тура — его итоги одной строкой.
+  Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
+  Кнопка «Сбросить к текущему составу» стирает план выбранного тура. Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
+- **Счёт матча**: карточка над составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
   Счёт живой, как на сайте ESPN: с сегодняшними играми, в том числе идущими.
   На прошлой неделе показан итог прошлого матча, на будущих — матч с их соперником, который ещё не начался: 0-0-0 и нули.
@@ -178,16 +217,17 @@ nhl_fantasy_planner/
   лимит добавлений он не тратит и при обновлении данных остаётся в плане, пока числится за другой командой.
 - **Избранные агенты.** Звёздочка ☆ у игрока в списке свободных агентов добавляет его в избранное (★ убирает).
   Фильтр «Только избранные» показывает только их, в том числе тех, кого уже нет среди свободных. Не больше 50 игроков:
-  при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится в `espn_plans.json` (ключ `_fav`).
+  при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится вместе с планами (локально в `espn_plans.json`, ключ `_fav`).
 - **Статистика сезона в колонках** и в составе, и в списке агентов, без раскрытия. Строки игроков чередуются серым
   и белым, как на ESPN.
 - **Убранные игроки** показываются зачёркнутыми «убран с …».
-- **Планы в файле `espn_plans.json`** для переноса между компьютерами.
+- **Планы в файле `espn_plans.json`** при локальном запуске, для переноса между компьютерами.
 - Исправлено смещение дат игровых периодов, статистика за вчерашние матчи больше не пропадает.
 
 ## Для других игроков лиги
 
-Приложением может пользоваться любой участник той же лиги со своей командой:
+Проще всего пользоваться онлайн-версией (см. «Начало работы»). Но любой участник той же лиги может запустить приложение и
+у себя, со своей командой:
 
 1. Скачайте проект (без файлов `espn_config.json` и `espn_plans.json`: в них ключи и планы владельца).
 2. Запустите `python3 run.py`. При первом запуске введите свои `espn_s2` и `SWID` (cookies сайта fantasy.espn.com) и
@@ -216,13 +256,38 @@ services, ui и в конце app и main.js.
 
 # NHL Fantasy planner — weekly lineup planner for ESPN Fantasy Hockey
 
-A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Configured for the league Radio Tkachiki 66; for another league give your team link on the first run.
+A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Configured for the league Radio Tkachiki 66.
+There is an online version for league members, and it can also run locally on your computer; for another league give your team link on the first local run.
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program **only reads** ESPN data and never changes anything on the site.
 
-![The planner: section and week menu on the left, the daily roster, the matchup score, today and to-dos above the roster with its stats](docs/screenshot.png)
+![The planner: the menu of sections and matchups on the left; the matchup score, the Today and Notes cards and the What to do strip on top; the roster with stats by day below](docs/screenshot.png)
 
-## Running the app
+## Getting started: the online version
+
+The planner runs on the web: **https://nhl.averinteractive.com**. There is nothing to install and no ESPN keys to enter, and it
+works on a computer or a phone. The leagues Radio Tkachiki 66 and Radio Tkachiki 99 are available. The page is in Russian.
+
+1. **Ask for access.** Send your e-mail to the planner's owner, who adds it to the member list.
+2. **Sign in.** Open https://nhl.averinteractive.com, enter that e-mail and the one-time code sent to it. There is no password;
+   the sign-in lasts about a month.
+3. **Choose your league and team.** The window opens on the first sign-in. To switch teams later, use the "сменить
+   команду" (change team) link at the top of the menu.
+4. **Wait for the data.** The roster, free agents and schedule load from ESPN in a few seconds. The "Обновить данные с
+   ESPN" (refresh) button loads fresh data at any time.
+5. **Make a plan.** Pick a matchup in the menu, drop a player with ✕, add a free agent with +. The "Что сделать" (What to
+   do) strip lists the moves to make on ESPN itself and their days: the planner changes nothing there.
+
+The "Как пользоваться" (How to use) link in the menu opens a detailed guide with screenshots, in Russian. Plans and
+favorites are kept in the cloud separately for each user and team, so they are the same on every device where you sign in
+with the same e-mail.
+
+For the owner: add a member in Cloudflare Zero Trust → Access controls → Policies → the Allow rule → Include → Emails.
+`LEAGUES` in `wrangler.jsonc` sets the leagues to choose from; a league must be open for viewing on ESPN.
+
+## Running locally
+
+Use this if you want to run the planner on your own computer or play in another league.
 
 Requires Python 3.8+ (no third-party packages). Node.js is only needed for the frontend tests.
 On a Mac without `python3`, the system offers to install Command Line Tools (or install Python from python.org).
@@ -245,14 +310,14 @@ From the project root:
 ```bash
 python3 -W ignore -m unittest discover tests   # backend: server, data building, plans, scoring periods
 node tests/test_domain.js                       # frontend: slots, acquisition limit, day totals, plan merging
-node tests/test_worker.mjs                      # cloud server (Cloudflare Worker, work in progress)
+node tests/test_worker.mjs                      # cloud server (Cloudflare Worker)
 ```
 
 The `tests/test_worker_parity.py` test (runs with the backend suite, needs Node.js) checks that the cloud
 server gives the page the same `/api/data`, `/api/live`, search and player card as the Python server. The cloud server
 tests need Node.js 22 or newer (they stand in for the D1 database with the built-in `node:sqlite`).
 
-Neither suite touches the network or needs ESPN keys. A passing run ends with `OK` (Python) and
+The tests do not touch the network or need ESPN keys. A passing run ends with `OK` (Python) and
 `Пройдено тестов: N` ("tests passed: N", Node).
 
 ## Project structure
@@ -311,16 +376,22 @@ nhl_fantasy_planner/
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
-│       │                        NhlScores (the "NHL games" section), StepsStrip (the "What to do" strip)
+│       │                        NhlScores (the "NHL games" section), StepsStrip (the "What to do" strip),
+│       │                        TodayCard (the "Today" card), SectionNav (the section menu)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
     ├── test_backend.py          server, data building, plans, scoring periods (python3 -m unittest discover tests)
-    └── test_domain.js           slots, acquisition limit, day totals, week plan, plan merging (node tests/test_domain.js)
+    ├── test_domain.js           slots, acquisition limit, day totals, week plan, plan merging (node tests/test_domain.js)
+    ├── test_worker.mjs          cloud server: API, sign-in, team choice, plans (node tests/test_worker.mjs)
+    └── test_worker_parity.py    compares the Python and cloud servers' answers (JS part in worker_replay.mjs)
 ```
 
 ## How it works
 
+- **Two versions, one page.** The online version and a local run show the same `frontend/` page and calculate the same way.
+  The server differs: a Cloudflare Worker (`worker/src/`) in the cloud, `run.py` (`backend/`) locally. The cloud adds e-mail
+  sign-in and a team choice, and keeps plans in a D1 database instead of a file. The two versions do not share plans.
 - **Data.** `PlannerDataBuilder` combines several ESPN requests: roster with acquisition dates, free agents and
   waivers (skaters and goalies, with stats), NHL team schedules, per-day box scores, the acquisition counter.
 - **ESPN requests.** Data refreshes on the "Обновить данные с ESPN" button, on page load and automatically every
@@ -336,7 +407,7 @@ nhl_fantasy_planner/
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
   player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right
   away, and the change report lists who came and left.
-- **Plan.** Adds, drops and IR moves are stored per week in `espn_plans.json` (and in the browser's `localStorage`
+- **Plan.** Adds, drops and IR moves are stored per week: in the cloud online, in `espn_plans.json` locally (and in the browser's `localStorage`
   as a fallback). The file can live in OneDrive so plans are the same on every computer; changes made elsewhere are
   picked up when the window regains focus. On refresh, `PlanMerger` carries the plan over to the new roster and
   reports if a planned player was claimed by another team.
@@ -349,6 +420,13 @@ nhl_fantasy_planner/
 
 ## Recent features
 
+- **Online version.** https://nhl.averinteractive.com: sign-in with a code sent by e-mail, a league and team choice, plans in the
+  cloud. It works on phones too. See "Getting started" above.
+- **User guide.** The "Как пользоваться" (How to use) link in the menu opens a page with screenshots (in Russian) that can be
+  printed or saved as PDF.
+- **Matchups with a number and dates.** The menu and the page title show a league matchup as "Тур 14 (28 Декабря – 3 Января)";
+  the running one is marked "текущий" (current). Below it: game days, the acquisition limit, the opponent and the games-in-slots
+  score. The list has the previous matchup, the current one and the next two.
 - **"NHL games" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
   The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
   shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the
@@ -365,11 +443,12 @@ nhl_fantasy_planner/
   once. Drops and IR moves come first, then adds; waiver adds show the claim day, trades show the other team. Overdue
   steps are red, finished ones disappear after a data refresh. With no moves planned there is no strip.
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
-  "NHL games" and the list of weeks. One section is on screen at a time; the chosen one is remembered and is in the address
+  "NHL games" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Above the roster: the matchup score, a "Today" card (today's games in slots,
-  yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The week's totals fit in one line under its title. The "Drop" and "IR" buttons appear on row
-  hover, explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
-- **Matchup score**: a card next to the roster, the category score (W-L-T) against the opponent with their season
+  yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The matchup's totals fit in one line under its
+  title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), ↺ brings a dropped one
+  back, IR moves to IR. "Сбросить к текущему составу" (reset to the current roster) clears the selected matchup's plan. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
+- **Matchup score**: a card above the roster, the category score (W-L-T) against the opponent with their season
   record and standing, as on ESPN. Click the card to open all 20 categories with each team's overall score; won categories are green.
   The score is live, as on the ESPN site: it includes today's games, finished and in progress. The previous week
   shows the final score of the last matchup; a future week shows its not-yet-started matchup: 0-0-0 and zeros.
@@ -392,16 +471,17 @@ nhl_fantasy_planner/
   acquisition limit and stays in the plan on refresh while another team owns it.
 - **Favorite free agents.** The ☆ next to a free agent adds them to favorites (★ removes). The "Только избранные"
   (favorites only) filter shows just them, including those no longer available. Up to 50 players: trying to add a 51st
-  shows a limit message. Favorites are stored in `espn_plans.json` (key `_fav`).
+  shows a limit message. Favorites are stored with the plans (locally in `espn_plans.json`, key `_fav`).
 - **Season stats in columns** in both the roster and the free-agent list, no expanding. Player rows alternate grey
   and white, as on ESPN.
 - **Dropped players** are shown struck through ("убран с …", i.e. "dropped from …").
-- **Plans in `espn_plans.json`** for syncing between computers.
+- **Plans in `espn_plans.json`** when run locally, for syncing between computers.
 - Fixed the scoring-period date offset, so stats for yesterday's games no longer go missing.
 
 ## For other league members
 
-Anyone in the same league can use the app with their own team:
+The online version is the easiest way (see "Getting started"). Anyone in the same league can also run the app themselves with
+their own team:
 
 1. Download the project (without `espn_config.json` and `espn_plans.json`: they hold the owner's keys and plans).
 2. Run `python3 run.py`. On the first run enter your own `espn_s2` and `SWID` (cookies of fantasy.espn.com) and paste
