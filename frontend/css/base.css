@@ -33,6 +33,14 @@ td.bad,td.ok{background:var(--bad-s)!important;color:var(--bad)!important;font-w
 .posf button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink);padding:4px 2px}
 .posf button:hover{color:var(--acc)}
 .posf button.on{color:var(--acc);border-bottom-color:var(--acc)}
+/* free agents: day filter, weekday over date as in the roster header */
+.dayf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mut);margin:0 0 10px}
+.dayb{display:flex;flex-wrap:wrap;gap:4px}
+.dayb button{min-width:42px;padding:4px 6px;text-align:center;line-height:1.25}
+.dayb button span{display:block;font-size:11px;color:var(--mut)}
+.dayb button b{font-weight:600}
+.dayb button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.dayb button.on span{color:inherit}
 input[type=search],select{font:inherit;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 input[type=search]{flex:1;min-width:160px}
 input[type=search]::placeholder{color:var(--past-ink)}

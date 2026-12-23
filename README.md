@@ -229,6 +229,9 @@ nhl_fantasy_planner/
   набрать в поиске от 3 букв фамилии, страница через полсекунды спрашивает ESPN (`/api/search`) и показывает всех подходящих
   игроков лиги, кроме ваших, с меткой «у «Команда»». Такого игрока можно добавить в план, чтобы прикинуть обмен:
   лимит добавлений он не тратит и при обновлении данных остаётся в плане, пока числится за другой командой.
+- **Фильтр агентов по дням.** Кнопки «Играет в дни» над списком оставляют игроков, у которых в выбранный день матч; если
+  дней несколько, матч должен быть в каждый из них. Работает вместе с остальными фильтрами и сортировкой. Прошедшие дни и
+  дни без матчей НХЛ недоступны, игрок с вейверов учитывается с завтрашнего дня, при смене тура выбор сбрасывается.
 - **Избранные агенты.** Звёздочка ☆ у игрока в списке свободных агентов добавляет его в избранное (★ убирает).
   Фильтр «Только избранные» показывает только их, в том числе тех, кого уже нет среди свободных. Не больше 50 игроков:
   при попытке добавить 51-го появляется сообщение о лимите. Избранное хранится вместе с планами (локально в `espn_plans.json`, ключ `_fav`).
@@ -499,6 +502,10 @@ nhl_fantasy_planner/
   the search box queries ESPN (`/api/search`) after a short pause and shows every matching player in the league except
   yours, tagged with the owning team. You can add such a player to the plan to try out a trade: it doesn't use the
   acquisition limit and stays in the plan on refresh while another team owns it.
+- **Free agents by game day.** The "Играет в дни" (plays on) buttons above the list keep players with a game on the
+  selected day; with several days selected, a game on every one of them. It works together with the other filters and
+  sorting. Past days and days without NHL games are unavailable, a player on waivers counts from tomorrow, and
+  switching the matchup clears the selection.
 - **Favorite free agents.** The ☆ next to a free agent adds them to favorites (★ removes). The "Только избранные"
   (favorites only) filter shows just them, including those no longer available. Up to 50 players: trying to add a 51st
   shows a limit message. Favorites are stored with the plans (locally in `espn_plans.json`, key `_fav`).

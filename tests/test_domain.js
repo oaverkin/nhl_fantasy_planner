@@ -643,7 +643,7 @@ test('свободные агенты: фильтры по позиции и к�
   const list = new FreeAgentList({ data: d, week, today: '2026-11-30', plan: { players: [], kept: [] }, calc: new SlotCalculator(week, d), favorites: new Favorites([]) });
   const names = (pos, team = 0) => {
     list.setPos(pos);
-    return list.entries({ kind: pos === 'G' ? 'g' : 'sk', pos, team, sort: list.sort, query: '' }).map(e => e.p.name).sort();
+    return list.entries({ kind: pos === 'G' ? 'g' : 'sk', pos, team, days: [], sort: list.sort, query: '' }).map(e => e.p.name).sort();
   };
   assert.deepStrictEqual(names(''), ['Center', 'Def', 'Wing']);
   assert.deepStrictEqual(names('F'), ['Center', 'Wing']);
@@ -657,6 +657,31 @@ test('свободные агенты: фильтры по позиции и к�
   assert.strictEqual(list.sort, 'delta');    // goalies have other columns
   list.sortBy('own'); list.sortBy('own'); list.setPos('F');
   assert.deepStrictEqual([list.sort, list.reversed], ['own', true]);
+});
+
+test('свободные агенты: фильтр по дням оставляет тех, кто играет во все выбранные дни', () => {
+  const [mon, tue, wed, thu] = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'];
+  const d = mkData({ 1: ['BOS', [mon, wed]], 21: ['TOR', [tue, wed]], 25: ['ANA', [wed]] });
+  const agent = (name, pos, team, wv = false) => ({ name, pos, team, own: 1, inj: '', wv });
+  d.skaters = [agent('Bos', 1, 1), agent('Tor', 2, 21), agent('TorDef', 4, 21), agent('TorWaiver', 2, 21, true), agent('Ana', 2, 25)];
+  const app = { data: d, week, today: mon, plan: { players: [], kept: [] }, calc: new SlotCalculator(week, d), favorites: new Favorites(['Taken']) };
+  const list = new FreeAgentList(app);
+  const names = (f = {}) => list.entries({ kind: 'sk', pos: '', team: 0, days: [...list.days], sort: 'delta', query: '', ...f }).map(e => e.p.name).sort();
+  assert.strictEqual(names().length, 5);              // no days: everybody
+  list.toggleDay(wed); list.toggleDay(tue);
+  assert.deepStrictEqual(names(), ['Tor', 'TorDef', 'TorWaiver']);
+  assert.deepStrictEqual(names({ pos: 'D' }), ['TorDef']);   // together with the other filters
+  assert.deepStrictEqual(names({ team: 1 }), []);
+  assert.deepStrictEqual(list.missingFavorites({ team: 0, days: [], query: '' }), ['Taken']);
+  assert.deepStrictEqual(list.missingFavorites({ team: 0, days: [tue], query: '' }), []);   // his games are unknown
+  app.today = tue;
+  assert.deepStrictEqual(names(), ['Tor', 'TorDef']);        // a waiver player can play from tomorrow only
+  list.toggleDay(tue);
+  assert.deepStrictEqual(names(), ['Ana', 'Bos', 'Tor', 'TorDef', 'TorWaiver']);
+  assert.deepStrictEqual([mon, tue, wed, thu].map(x => list.dayAvailable(x)), [false, true, true, false]);   // past; no games
+  app.week = new Week('2026-12-07', cal);
+  list.pruneDays();
+  assert.strictEqual(list.days.size, 0);                     // another week: the selection is cleared
 });
 
 const stepsOf = (weeks, roster, today) => PlanSteps.days(weeks, roster, today)
