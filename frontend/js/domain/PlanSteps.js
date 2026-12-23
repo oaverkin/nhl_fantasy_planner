@@ -1,0 +1,46 @@
+// What is left to do on ESPN: the planned moves of all unfinished weeks as a list of days.
+class PlanSteps {
+  /**
+   * @param weeks [{ start, plan }] unfinished weeks in order, their plans already carry over earlier weeks
+   * @param roster the current ESPN roster: a move ESPN already shows is not a step any more
+   * @param today today (ET)
+   * @returns [{ iso, week, late, steps: [{ kind, player, due, late }] }] by date; kind is drop, ir, unir or add.
+   *  iso is the first day the move counts from, due the last day to make it: waivers are claimed a day earlier.
+   */
+  static days(weeks, roster, today) {
+    const days = new Map(), seen = new Set(), now = new Map(roster.map(r => [r.name, r]));
+    weeks.forEach(({ start, plan }) => plan.players.forEach(player => {
+      const move = PlanSteps._move(player, start);
+      if (!move || PlanSteps._done(move.kind, now.get(player.name))) return;
+      // an IR move is not carried between weeks: planned on two of them, it is still one step
+      const key = move.kind + ' ' + player.name;
+      if ((move.kind === 'ir' || move.kind === 'unir') && seen.has(key)) return;
+      seen.add(key);
+      const due = move.kind === 'add' && player.wv ? DateUtil.addDays(move.iso, -1) : move.iso;
+      if (!days.has(move.iso)) days.set(move.iso, { iso: move.iso, week: start, late: false, steps: [] });
+      const day = days.get(move.iso), late = due < today;
+      day.steps.push({ kind: move.kind, player, due, late });
+      day.late = day.late || late;
+    }));
+    const order = ['drop', 'ir', 'unir', 'add'];   // first make room, then add
+    const list = [...days.values()].sort((a, b) => a.iso < b.iso ? -1 : 1);
+    list.forEach(d => d.steps.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)));
+    return list;
+  }
+
+  /** The planned move of a plan row, or null. Locked rows are already done on ESPN. */
+  static _move(p, weekStart) {
+    if (p.locked) return null;
+    if (p.dropped) return { kind: 'drop', iso: p.dropFrom || weekStart };
+    if (p.added) return { kind: 'add', iso: p.from || weekStart };
+    if (p.irAt) return { kind: p.ir ? 'ir' : 'unir', iso: p.irAt };
+    return null;
+  }
+
+  /** Whether the ESPN roster (the player's row in it, if any) already shows the move. */
+  static _done(kind, row) {
+    if (kind === 'add') return !!row;
+    if (kind === 'drop') return false;   // a drop made on ESPN comes as a locked row; a carried add is not on the roster yet
+    return !!row && !!row.ir === (kind === 'ir');
+  }
+}
