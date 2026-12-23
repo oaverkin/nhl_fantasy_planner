@@ -59,7 +59,7 @@ class RosterTable {
     let h = '';
     h += line('F играют (из 9)', c => c.F);
     h += line('D играют (из 6)', c => c.D);
-    h += line('All Skaters', c => c.F + c.D);
+    h += line('All Skaters играют (из 17)', c => c.F + c.D);
     h += line('UTIL занято (из 2)', c => c.util);
     h += line('G играют (из 2)', c => c.G, c => c.benchG ? 'bad' : '');
     h += line('Свободно слотов (F/D/UTIL)', c => c.freeSk, c => c.freeSk ? 'ok' : '');
