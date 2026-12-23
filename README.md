@@ -167,6 +167,7 @@ nhl_fantasy_planner/
   Планы прошлой недели не меняются и не переносятся на текущую.
 - **Свободные агенты таблицей**: статистика сезона (GP, G, A, PTS … DEF; у вратарей GS … SV%) в колонках рядом с
   игроком, без раскрытия. Нажмите на заголовок колонки, чтобы отсортировать по ней, ещё раз — в обратном порядке.
+  Над таблицей: позиция (All Skaters, F, D, G), поиск по фамилии и команда НХЛ.
 - **Игроки других команд в поиске.** Список агентов включает 300 полевых и 50 вратарей с наибольшим % владения. Если
   набрать в поиске от 3 букв фамилии, страница через полсекунды спрашивает ESPN (`/api/search`) и показывает всех подходящих
   игроков лиги, кроме ваших, с меткой «у «Команда»». Такого игрока можно добавить в план, чтобы прикинуть обмен:
@@ -375,7 +376,8 @@ nhl_fantasy_planner/
   roster, who came and left, IR); the day panel has game stats and scores, the vs-opponent panel shows what happened.
   Past plans are not edited and are not carried into the current week.
 - **Free agents as a table**: season stats (GP, G, A, PTS … DEF; goalies GS … SV%) in columns next to the player,
-  no expanding. Click a column header to sort by it, again to reverse the order.
+  no expanding. Click a column header to sort by it, again to reverse the order. Above the table: position
+  (All Skaters, F, D, G), last-name search and NHL team.
 - **Other teams' players in search.** The list holds the 300 most-owned skaters and 50 goalies. Typing 3+ letters in
   the search box queries ESPN (`/api/search`) after a short pause and shows every matching player in the league except
   yours, tagged with the owning team. You can add such a player to the plan to try out a trade: it doesn't use the

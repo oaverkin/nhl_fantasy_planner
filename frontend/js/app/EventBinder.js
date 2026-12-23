@@ -25,8 +25,11 @@ class EventBinder {
       const b = e.target.closest('button[data-sec]');
       if (b) { a.nav.show(b.dataset.sec); a.nhl.tick(); }
     });
-    ['sort', 'kind'].forEach(id => Html.byId(id).addEventListener('change', () => { a.agents.reversed = false; }));
-    ['kind', 'posf', 'sort', 'q', 'hideInj', 'favOnly'].forEach(id =>
+    Html.byId('posf').addEventListener('click', e => {
+      const b = e.target.closest('button[data-pos]');
+      if (b) { a.agents.setPos(b.dataset.pos); a.renderAgents(); }
+    });
+    ['teamf', 'q', 'hideInj', 'favOnly'].forEach(id =>
       Html.byId(id).addEventListener(id === 'q' ? 'input' : 'change', () => a.renderAgents()));
     Html.byId('q').addEventListener('input', () => a.scheduleSearch());
     Html.byId('reset').addEventListener('click', () => a.resetPlan());

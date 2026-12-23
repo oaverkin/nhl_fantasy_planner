@@ -81,10 +81,14 @@
   <section class="view" data-view="agents" hidden>
     <div class="card box">
       <div class="tools">
-        <select id="kind" aria-label="Тип игроков"><option value="sk">Полевые</option><option value="g">Вратари</option></select>
-        <select id="posf" aria-label="Позиция"><option value="">Все позиции</option><option value="F">Нападающие</option><option value="D">Защитники</option></select>
-        <select id="sort" aria-label="Сортировка"><option value="delta">По приросту игр</option><option value="games">По числу игр</option><option value="own">По % владения</option></select>
+        <div class="posf" id="posf" role="group" aria-label="Позиция">Позиция:
+          <button type="button" data-pos="">All Skaters</button>
+          <button type="button" data-pos="F" title="Нападающие">F</button>
+          <button type="button" data-pos="D" title="Защитники">D</button>
+          <button type="button" data-pos="G" title="Вратари">G</button>
+        </div>
         <input type="search" id="q" placeholder="Поиск по фамилии" aria-label="Поиск">
+        <select id="teamf" aria-label="Команда НХЛ"></select>
       </div>
       <div class="chks">
         <label class="chk"><input type="checkbox" id="hideInj" checked> Скрыть травмированных (OUT / IR)</label>

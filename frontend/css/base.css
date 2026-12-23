@@ -29,6 +29,10 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 tfoot td,tr.sum td{background:#faf9f6;color:var(--mut);font-size:12.5px}
 td.bad,td.ok{background:var(--bad-s)!important;color:var(--bad)!important;font-weight:700}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.posf{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut);margin-right:8px}
+.posf button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink);padding:4px 2px}
+.posf button:hover{color:var(--acc)}
+.posf button.on{color:var(--acc);border-bottom-color:var(--acc)}
 input[type=search],select{font:inherit;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 input[type=search]{flex:1;min-width:160px}
 input[type=search]::placeholder{color:var(--past-ink)}

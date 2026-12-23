@@ -2,22 +2,34 @@
 class FreeAgentList {
   constructor(app) {
     this.app = app;
+    this.pos = '';           // position filter: '' all skaters, F, D or G
+    this.sort = 'delta';     // sorted column: delta, games, own or s<stat number>
     this.reversed = false;   // a second click on the sorted column header turns the order around
   }
 
   /** A click on a column header: sort by it, or turn the order around if it is sorted by it already. */
   sortBy(key) {
-    const sel = Html.byId('sort');
-    if (sel.value === key) this.reversed = !this.reversed;
-    else { sel.value = key; this.reversed = false; }
+    if (this.sort === key) this.reversed = !this.reversed;
+    else { this.sort = key; this.reversed = false; }
+  }
+
+  /** A click on a position. A stat number means different things for skaters and goalies, so between
+   *  them a sort by a stat goes back to the gain. */
+  setPos(pos) {
+    if ((pos === 'G') !== (this.pos === 'G') && FreeAgentList.statIndex(this.sort) >= 0) {
+      this.sort = 'delta';
+      this.reversed = false;
+    }
+    this.pos = pos;
   }
 
   /** Filter values from the panel. */
   filters() {
     return {
-      kind: Html.byId('kind').value,
-      pos: Html.byId('posf').value,
-      sort: Html.byId('sort').value,
+      kind: this.pos === 'G' ? 'g' : 'sk',
+      pos: this.pos,
+      team: +Html.byId('teamf').value,   // 0: all teams
+      sort: this.sort,
       query: Html.byId('q').value.trim().toLowerCase(),
       hideInjured: Html.byId('hideInj').checked,
       favOnly: Html.byId('favOnly').checked,
@@ -35,7 +47,8 @@ class FreeAgentList {
       if (inRoster.has(p.name)) return false;
       if (f.favOnly && !a.favorites.has(p.name)) return false;
       if (f.hideInjured && (p.inj === 'OUT' || p.inj === 'IR')) return false;
-      if (f.kind !== 'g' && f.pos && PlayerRules.group(p) !== f.pos) return false;
+      if (f.team && p.team !== f.team) return false;
+      if (f.pos && PlayerRules.group(p) !== f.pos) return false;
       if (f.query && !p.name.toLowerCase().includes(f.query)) return false;
       return true;
     }).map(p => {
@@ -80,22 +93,31 @@ class FreeAgentList {
         : (y.delta - x.delta) || (y.games - x.games) || (y.p.own - x.p.own);
   }
 
-  /** Sort options: gain, games, ownership and season stats (separate for skaters and goalies). */
-  syncSortOptions() {
-    const sel = Html.byId('sort'), kind = Html.byId('kind').value;
-    if (sel.dataset.kind === kind) return;
+  /** Marks the selected position. */
+  syncPositions() {
+    Html.byId('posf').querySelectorAll('button').forEach(b => {
+      const on = b.dataset.pos === this.pos;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+  }
+
+  /** NHL teams in the drop-down; rebuilt only when the schedule brings another set of teams. */
+  syncTeamOptions() {
+    const sel = Html.byId('teamf'), teams = this.app.data.schedule.teamList(), key = teams.map(t => t.id).join();
+    if (sel.dataset.key === key) return;
     const prev = sel.value;
-    sel.dataset.kind = kind;
-    sel.innerHTML = '<option value="delta">По приросту игр</option><option value="games">По числу игр</option><option value="own">По % владения</option>' +
-      '<optgroup label="Статистика сезона">' + FreeAgentList.labels(kind).map((l, i) => `<option value="s${i}">${l}</option>`).join('') + '</optgroup>';
-    sel.value = FreeAgentList.statIndex(prev) < 0 ? prev : 'delta';   // a stat number means different things for skaters and goalies
+    sel.dataset.key = key;
+    sel.innerHTML = '<option value="">All Teams</option>' +
+      teams.map(t => `<option value="${t.id}">${Html.text(t.name)}</option>`).join('');
+    sel.value = teams.some(t => String(t.id) === prev) ? prev : '';
   }
 
   /** Draws the list, returns the names of the players shown. */
   render() {
-    this.syncSortOptions();
+    this.syncPositions();
+    this.syncTeamOptions();
     const a = this.app, f = this.filters();
-    Html.byId('posf').disabled = f.kind === 'g';
     const list = this.entries(f), limitReached = this.limitReached();
     Html.byId('favCount').textContent = `(${a.favorites.size}/${FAVORITES_MAX})`;
     const missing = f.favOnly ? this.missingFavorites(f) : [];
@@ -128,8 +150,10 @@ class FreeAgentList {
   }
 
   /** Favorites missing from the free agents (taken, already on the roster or another player type).
-   *  Shown in the favorites-only mode so they can be removed from favorites. */
+   *  Shown in the favorites-only mode so they can be removed from favorites. Their NHL team is unknown,
+   *  so a team filter hides them. */
   missingFavorites(f) {
+    if (f.team) return [];
     const a = this.app, inRoster = new Set(a.plan.kept.map(p => p.name));
     const known = new Set([...a.data.skaters, ...a.data.goalies, ...a.data.planned].map(p => p.name));
     return a.favorites.names.filter(n => !known.has(n) && !inRoster.has(n)
