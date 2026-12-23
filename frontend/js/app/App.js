@@ -120,8 +120,8 @@ class App {
   planSteps() {
     this._keepPlan();   // later weeks carry over the moves of the week on screen
     const weeks = this.weeks.filter(w => !this.isPastWeek(w))
-      .map(w => ({ start: w, plan: w === this.week.start ? this.plan : this.planFor(w) }));
-    return PlanSteps.days(weeks, this.data.roster, this.today);
+      .map(w => ({ start: w, week: new Week(w, this.calendar), plan: w === this.week.start ? this.plan : this.planFor(w) }));
+    return PlanSteps.markOver(PlanSteps.days(weeks, this.data.roster, this.today), weeks, this.today);
   }
 
   /** Who sat on the bench with a game on past days of the week: { iso: [names] }, from ESPN box scores. */
