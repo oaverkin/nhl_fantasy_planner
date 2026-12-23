@@ -21,14 +21,16 @@
       <button type="button" class="link" id="teamChange" hidden>сменить команду</button></small></div>
   <div class="sec">Разделы</div>
   <div class="navlist" id="nav">
-    <button type="button" class="it" data-sec="plan"><span class="ic">▦</span>Состав и план</button>
-    <button type="button" class="it" data-sec="vs"><span class="ic">⚔</span>Против соперника</button>
-    <button type="button" class="it" data-sec="agents"><span class="ic">＋</span>Свободные агенты<span class="ct" id="faCount"></span></button>
-    <button type="button" class="it" data-sec="score"><span class="ic">≡</span>Счёт по категориям</button>
-    <button type="button" class="it" data-sec="nhl"><span class="ic">◉</span>Матчи НХЛ<span class="ct" id="nhlCount"></span></button>
+    <a class="it" href="#plan" data-sec="plan"><span class="ic">▦</span>Состав и план</a>
+    <a class="it" href="#vs" data-sec="vs"><span class="ic">⚔</span>Против соперника</a>
+    <a class="it" href="#agents" data-sec="agents"><span class="ic">＋</span>Свободные агенты<span class="ct" id="faCount"></span></a>
+    <a class="it" href="#score" data-sec="score"><span class="ic">≡</span>Счёт по категориям</a>
+    <a class="it" href="#nhl" data-sec="nhl"><span class="ic">◉</span>Матчи НХЛ<span class="ct" id="nhlCount"></span></a>
   </div>
-  <div class="sec">Тур</div>
-  <div class="weeks" id="weeks" role="tablist" aria-label="Тур"></div>
+  <div id="weekNav">
+    <div class="sec">Тур</div>
+    <div class="weeks" id="weeks" role="group" aria-label="Тур"></div>
+  </div>
   <div class="syncbox">
     <a class="helplink" href="help.html" target="_blank" rel="noopener"><span class="q" aria-hidden="true">?</span>Как пользоваться</a>
     <span class="note" id="synced">Данные с ESPN ещё не загружены</span>
