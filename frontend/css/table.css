@@ -33,6 +33,7 @@ td.g.past::before{background:var(--past);color:var(--past-ink)}
 td.gx::before{background:none;color:var(--past-ink);text-decoration:line-through}
 td.past{color:var(--past-ink)}
 tr.dropped td.name{text-decoration:line-through;color:var(--mut)}
+tr.dropped td.name button.plink,tr.dropped td.name button.plink:hover{text-decoration:line-through}   /* a button does not inherit the row's strikethrough */
 tr.added td.name{color:var(--acc)}
 tr.ir td{color:var(--mut)}
 td.name .pn{white-space:nowrap}   /* the name and «DAL F» stay on one line; tags may wrap */
