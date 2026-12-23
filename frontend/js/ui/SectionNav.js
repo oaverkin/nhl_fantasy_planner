@@ -3,7 +3,8 @@
 // and opened in a new browser tab. Without a section the last chosen one from localStorage opens;
 // without a week, the default (running) one, and its address has no week.
 const SECTIONS = ['plan', 'vs', 'agents', 'score', 'nhl'];
-const SECTIONS_NO_WEEKS = ['agents', 'nhl'];   // the week cannot be switched here, so the menu hides the week list
+const SECTIONS_NO_WEEKS = ['nhl'];        // the week does not matter here, so the menu hides the week list
+const SECTIONS_NO_PAST = ['agents'];      // nobody can be added to a finished week, so the list has no past ones
 
 class SectionNav {
   constructor(app) {
@@ -24,9 +25,13 @@ class SectionNav {
 
   static hasWeeks(section) { return !SECTIONS_NO_WEEKS.includes(section); }
 
-  /** The address of a section with a week; the default week is left out, so a bookmark keeps opening the running one. */
+  /** The week can be opened in the section. */
+  allows(section, week) { return !SECTIONS_NO_PAST.includes(section) || !this.app.isPastWeek(week); }
+
+  /** The address of a section with a week; the default week is left out, so a bookmark keeps opening the running one.
+   *  A week the section does not show is left out too: the default one opens instead. */
   hrefFor(section, week) {
-    return SectionNav.format(section, week === this.app.defaultWeekStart() ? '' : week);
+    return SectionNav.format(section, week === this.app.defaultWeekStart() || !this.allows(section, week) ? '' : week);
   }
 
   /** The address was changed by hand or by a bookmark. */
@@ -43,6 +48,8 @@ class SectionNav {
     if (!SECTIONS.includes(section)) return;
     this.current = section;
     LocalStore.write(STORAGE_KEYS.section, section);
+    const start = this.app.weekOrDefault(this.app.week.start);
+    if (start !== this.app.week.start) this.app.switchWeek(start);   // a past week was open, this section has none
     this.app.weekTabs.render();   // week links lead to the section on screen
     this.render();
     this.app.nhl.tick();

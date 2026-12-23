@@ -4,7 +4,7 @@ class WeekTabs {
 
   render() {
     const a = this.app, current = a.calendar.weekContaining(a.today, a.weeks);
-    Html.byId('weeks').innerHTML = a.weeks.map(w => {
+    Html.byId('weeks').innerHTML = a.shownWeeks().map(w => {
       return `<a href="${a.nav.hrefFor(a.nav.current, w)}" aria-current="${w === a.week.start}" class="${w === a.week.start ? 'on' : ''}" data-w="${w}">${a.calendar.title(w)}<small>${w === current ? 'текущий · ' : ''}${a.limits.gameDays(w)} игр. дн. · лимит ${a.limits.limit(w)}</small>${this.vsHtml(w)}</a>`;
     }).join('');
   }
