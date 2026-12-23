@@ -17,6 +17,7 @@ class App {
     this.live = false;
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
+    this.lineups = { asked: new Set(), auto: true, error: '' };   // weeks whose ESPN lineups are loaded; replaced by every sync
 
     this.weekTabs = new WeekTabs(this);
     this.tiles = new SummaryTiles();
@@ -151,6 +152,7 @@ class App {
     this.setWeek(start);
     this.plan = this.planFor(start);
     this.render();
+    this.loadLineups();
   }
 
   resetPlan() {
@@ -211,12 +213,34 @@ class App {
     try {
       this.applySyncData(await this.liveApi.fetchData(this.plannedIds(), this.historyStart(), auto), auto);
       this.lastSync = Date.now();
+      this.lineups = { asked: new Set(), auto, error: '' };   // ask again: the lineup may have changed on ESPN
+      this.loadLineups();
     } catch (e) {
       this.syncPanel.showError(e.message);
     } finally {
       this.syncing = false;
       this.syncPanel.setBusy(false);
     }
+  }
+
+  /** Loads the ESPN lineups of the week on screen, once per sync; the page does not wait for them. If ESPN does
+   *  not answer, the table shows games without slots and a note; opening the week again retries. */
+  async loadLineups() {
+    const state = this.lineups, { start, days, firstIso, lastIso } = this.week;
+    if (!this.live || this.isPastWeek(start) || state.asked.has(start)) return;
+    state.asked.add(start);
+    const isos = days.map(d => d.iso);
+    let lu = {};
+    try {
+      lu = (await this.liveApi.fetchLineups(firstIso, lastIso, state.auto)).lu;
+      state.error = '';
+    } catch (e) {
+      state.asked.delete(start);
+      state.error = e.message;
+    }
+    if (state !== this.lineups) return;   // a newer sync has asked again
+    this.data.setLineups(isos, lu);
+    this.render();
   }
 
   /** Auto-refresh: only while the tab is on screen and AUTO_SYNC_MS have passed since the last refresh.

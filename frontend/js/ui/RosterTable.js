@@ -17,6 +17,7 @@ class RosterTable {
     const a = this.app, P = a.plan.players, days = a.week.days, today = a.today;
     const cols = RosterTable.colCount(days), nSt = SKATER_STAT_LABELS.length;
     const past = iso => iso < today;
+    this.lineups = days.map(d => EspnLineup.day(a.data, d.iso, today));   // as set on ESPN; null: unknown
     const sections = [['F', 'Нападающие'], ['D', 'Защитники'], ['G', 'Вратари']];
 
     const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}" data-c="${i}">${l}</th>`).join('') +
@@ -42,6 +43,9 @@ class RosterTable {
     }
     h += `</tbody><tfoot>` + this.footerHtml(summary) + `</tfoot>`;
     Html.byId('grid').innerHTML = h;
+    const note = Html.byId('lineupNote'), error = a.lineups.error;
+    note.hidden = !error || a.isPastWeek(a.week.start);
+    note.textContent = 'Слоты с ESPN не загрузились: ' + error;
     return P.map(p => p.name);
   }
 
@@ -60,12 +64,35 @@ class RosterTable {
     h += line('Свободно слотов (F/D/UTIL)', c => c.freeSk, c => c.freeSk ? 'ok' : '');
     h += line('Свободно G', c => c.freeG, c => c.freeG ? 'ok' : '');
     h += line('Скамейка (игроков с игрой)', c => c.benchSk + c.benchG, c => (c.benchSk + c.benchG) ? 'bad' : '');
-    h += `<tr class="sum"><td class="name">Игр в слотах за день</td>${gap}` +
+    h += `<tr class="sum"><td class="name">Игр в слотах за день (план)</td>${gap}` +
       calcs.map((c, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;
+    h += this.espnRowHtml(gap, past);
     const left = calcs.map((c, d) => days[d].iso < today ? 0 : c.played);
     h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td>${gap}` +
       left.map((v, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${v}</b></td>`).join('') + `<td><b>${left.reduce((x, y) => x + y, 0)}</b></td><td></td><td></td></tr>`;
     return h;
+  }
+
+  /** The row "В слотах на ESPN": how many play in slots as set on ESPN, and after a slash how many could, if more. */
+  espnRowHtml(gap, past) {
+    const L = this.lineups;
+    if (!L.some(Boolean)) return '';
+    const text = (real, best) => `<b>${real}</b>` + (real < best ? '/' + best : '');
+    const sum = k => L.reduce((n, x) => n + x[k], 0), known = L.every(Boolean);   // no week total with unknown days
+    return `<tr class="sum"><td class="name" title="Как расстановка стоит на ESPN сейчас; после черты — сколько могло бы играть">В слотах на ESPN</td>${gap}` +
+      L.map((x, d) => `<td class="${x && x.real < x.best ? 'bad' : ''}${past(d)}${d ? '' : ' d0'}">${x ? text(x.real, x.best) : ''}</td>`).join('') +
+      (known ? `<td class="${sum('real') < sum('best') ? 'bad' : ''}">${text(sum('real'), sum('best'))}</td>` : '<td></td>') + '<td></td><td></td></tr>';
+  }
+
+  /** The slot of a player with a game that day: { cls, attr } for his cell; empty if ESPN's lineup is unknown. */
+  slotOf(p, d) {
+    const x = this.lineups[d] && this.lineups[d].byName.get(p.name);
+    if (!x) return { cls: '', attr: '', title: '' };
+    const bench = x.slot === BENCH_SLOT_ID, name = EspnLineup.slotName(x.slot);
+    return {
+      cls: ' sl' + (x.lost ? ' lost' : bench ? ' bench' : x.slot === IR_SLOT_ID ? ' irs' : ''), attr: ` data-s="${name}"`,
+      title: x.lost ? 'На ESPN на скамейке, хотя играет и место есть' : bench ? 'На ESPN на скамейке' : 'Слот на ESPN: ' + name,
+    };
   }
 
   /** n: the row's number in its section; every other row is shaded, starting with the first (as on ESPN). */
@@ -77,9 +104,10 @@ class RosterTable {
     const cells = days.map((x, d) => {
       const present = PlayerRules.presentOn(p, x.iso, first), plays = g.includes(d);
       const dim = !present || (PlayerRules.isIR(p, x.iso) && !p.ir);
-      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '');
-      const edit = p.edit ? `data-day="${x.iso}" title="Нажмите, чтобы выбрать день"` : '';
-      return `<td class="${cls}" data-i="${i}" ${edit}>${plays ? 1 : ''}</td>`;
+      const slot = plays && !dim ? this.slotOf(p, d) : { cls: '', attr: '', title: '' };
+      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '') + slot.cls;
+      const edit = p.edit ? `data-day="${x.iso}" title="Нажмите, чтобы выбрать день"` : slot.title ? `title="${slot.title}"` : '';
+      return `<td class="${cls}" data-i="${i}"${slot.attr} ${edit}>${plays ? 1 : ''}</td>`;
     }).join('');
     const counted = g.filter(d => PlayerRules.presentOn(p, days[d].iso, first) && !PlayerRules.isIR(p, days[d].iso)).length;
     const cls = [p.dropped ? 'dropped' : '', p.added ? 'added' : '', p.ir ? 'ir' : '', n % 2 ? '' : 'z'].join(' ');

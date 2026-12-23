@@ -1,6 +1,6 @@
 // Cloud server of the planner: the same /api/* contract as backend/http_server.py,
 // plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
-// /api/ping, /api/data, /api/live, /api/search, /api/player, /api/plans (plans and favorites in D1),
+// /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
 import { EspnClient, EspnError } from './espn_client.js';
 import { PlannerDataBuilder } from './data_builder.js';
@@ -145,6 +145,13 @@ export function apiLive(env, makeBuilder, choice = defaultChoice(env)) {
   return withBuilder(env, makeBuilder, choice, 'Ошибка счёта игр', (b) => b.live());
 }
 
+export function apiLineups(url, env, makeBuilder, choice = defaultChoice(env)) {
+  const [from, to] = ['from', 'to'].map((k) => parseIso(url.searchParams.get(k)));
+  if (!from || !to) return json(400, { error: 'Нужны даты from и to' });
+  const auto = url.searchParams.get('auto') === '1';
+  return withBuilder(env, makeBuilder, choice, 'Ошибка расстановки', (b) => b.lineups(from, to, auto));
+}
+
 export function apiPlayer(url, env, makeBuilder, choice = defaultChoice(env)) {
   const pid = url.searchParams.get('id') || '';
   if (!/^\d{1,12}$/.test(pid)) return json(400, { error: 'Нужен id игрока' });
@@ -238,8 +245,8 @@ export async function apiTeams(env, dir) {
   return json(200, { leagues });
 }
 
-const GET_ONLY = new Set(['/api/data', '/api/live', '/api/search', '/api/player', '/api/teams']);
-const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/search', '/api/player', '/api/plans']);
+const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
+const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me']);
 
 export async function handleApi(request, env = {}, deps) {
@@ -265,6 +272,7 @@ export async function handleApi(request, env = {}, deps) {
   if (pathname === '/api/plans') return apiPlans(request, env, who);
   if (pathname === '/api/data') return apiData(url, env, makeBuilder, who.choice);
   if (pathname === '/api/live') return apiLive(env, makeBuilder, who.choice);
+  if (pathname === '/api/lineups') return apiLineups(url, env, makeBuilder, who.choice);
   return (pathname === '/api/search' ? apiSearch : apiPlayer)(url, env, makeBuilder, who.choice);
 }
 

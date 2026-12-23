@@ -1,4 +1,5 @@
-// Day panel: a click on a date in the header shows the players with games that day.
+// Day panel: a click on a date in the header shows the whole roster of that day by slots, as on ESPN
+// (without ESPN's lineup, the players with games).
 // Played games: opponent, score and game stats, with the total at the bottom (like TOTALS in the ESPN box score).
 // Games not played yet: opponent and season stats.
 class DayPanel {
@@ -31,6 +32,17 @@ class DayPanel {
       .sort((x, y) => (DayPanel.groupOrder(x) - DayPanel.groupOrder(y)) || x.name.localeCompare(y.name));
   }
 
+  /** The day's rows by ESPN's lineup: its players in slot order, then those only in the plan (slot null). */
+  lineupRows(lineup, iso, players) {
+    const plan = new Map(players.map(p => [p.name, p])), first = this.app.week.firstIso;
+    const rows = lineup.rows.map(r => {
+      const p = plan.get(r.name);
+      return { ...r, gone: !lineup.past && !!p && !PlayerRules.presentOn(p, iso, first) };
+    });
+    const extra = lineup.past ? [] : this.playersOn(iso, players).filter(p => !lineup.byName.has(p.name));
+    return [...rows, ...extra.map(p => ({ ...p, slot: null, plays: true, planned: true }))];
+  }
+
   static groupOrder(p) { return { F: 0, D: 1, G: 2 }[PlayerRules.group(p)]; }
 
   /** Two cells: opponent (linked to the team) and score (linked to the game, empty until played). */
@@ -39,12 +51,15 @@ class DayPanel {
     if (!g) return a.data.schedule.gameDates(team).includes(iso) ? '<td class="l dim">игра</td><td class="l"></td>' : '<td class="l"></td><td class="l"></td>';
     const [abbr, home, id, state, gf, ga, suffix] = g;
     const opp = `<a href="https://www.espn.com/nhl/team/_/name/${abbr.toLowerCase()}" target="_blank" rel="noopener">${home ? 'vs ' : '@'}${abbr}</a>`;
-    if (!state) return `<td class="l">${opp}</td><td class="l"></td>`;
+    if (!state) return `<td class="l">${opp}</td><td class="l">${g[7] ? DayPanel.startTime(g[7]) : ''}</td>`;
     const win = gf > ga;
     const text = (state === 2 ? (win ? 'W' : 'L') : 'идёт') + ' ' + gf + '-' + ga + (suffix ? ' ' + suffix : '');
     const cls = state === 2 ? (win ? 'win' : 'loss') : 'live';
     return `<td class="l">${opp}</td><td class="l"><a href="https://www.espn.com/nhl/game?gameId=${id}" target="_blank" rel="noopener" class="${cls}" title="Страница матча">${text}</a></td>`;
   }
+
+  /** Game start by the user's clock. */
+  static startTime(ms) { return new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
 
   /** What to show in a player's row: { cells, tag } (cells = null without data). */
   statsFor(p, iso, goalie) {
@@ -56,45 +71,61 @@ class DayPanel {
     return season ? { cells: goalie ? season : season.slice(1), tag: 'сезон' } : { cells: null, tag: 'нет данных' };
   }
 
-  groupTable(iso, rows, goalie) {
+  /** lineup: the day as set on ESPN (EspnLineup.day) or null; with it the table starts with the slot column. */
+  groupTable(iso, rows, goalie, lineup) {
     const a = this.app;
     const labels = goalie ? GOALIE_STAT_LABELS : SKATER_STAT_LABELS.slice(1);
     const list = rows.filter(p => (PlayerRules.group(p) === 'G') === goalie);
     if (!list.length) return '';
-    let h = `<table class="st day"><tr><th class="l">${goalie ? 'Вратари' : 'Игроки'}</th><th class="l">Соп</th><th class="l">Счёт</th><th></th>` +
+    let h = `<table class="st day${lineup ? ' es' : ''}"><tr>${lineup ? '<th class="l">Слот</th>' : ''}<th class="l">${goalie ? 'Вратари' : 'Игроки'}</th><th class="l">Соп</th><th class="l">Счёт</th><th></th>` +
       labels.map(l => '<th>' + l + '</th>').join('') + '</tr>';
     const day = a.data.dayStats[iso];
     list.forEach((p, n) => {
       const { cells, tag } = this.statsFor(p, iso, goalie);
       const raw = day && day[p.name];
-      const bench = raw && DayTotals.slotOf(raw) === BENCH_SLOT_ID;
-      const dim = p.dropped && iso >= (p.dropFrom || '9') ? ' dm' : '';
+      const idle = lineup && !p.plays, noStats = idle && lineup.past;   // a past day without a game: nothing to show
+      const bench = !lineup && raw && DayTotals.slotOf(raw) === BENCH_SLOT_ID;
+      const dim = p.gone || (p.dropped && iso >= (p.dropFrom || '9')) ? ' dm' : '';
+      const sep = lineup && n && list[n - 1].slot !== p.slot ? ' sep' : '';
+      const slot = !lineup ? '' : p.planned ? '<td class="l slot" title="Есть в плане, но не в составе на ESPN">план</td>'
+        : `<td class="l slot s${p.slot}">${EspnLineup.slotName(p.slot)}</td>`;
+      const marks = (p.lost ? ' <span class="tag r">играет, есть место</span>' : '') + (p.gone ? ' <span class="tag d">убран в плане</span>' : '') +
+        (p.out ? ' <span class="irt" title="Травма: не играет">травма</span>' : '');
       const note = tag === 'не играл' ? 'в протоколе матча статистики нет' : 'нажмите «Обновить данные»';
-      h += `<tr class="${dim}${n % 2 ? '' : ' z'}"><td class="l">${PlayerCard.link(a.data, p.name)} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
-        `${bench ? ' <span class="bn" title="На скамейке: в общий итог не входит">Б</span>' : ''}</td>${this.gameCells(p.team, iso)}` +
-        `<td class="tg ${tag === 'матч' ? 'm' : ''}">${tag}</td>` +
+      h += `<tr class="${dim}${sep}${p.lost ? ' lost' : ''}${idle ? ' idle' : ''}${n % 2 ? '' : ' z'}">${slot}<td class="l">${PlayerCard.link(a.data, p.name)} <span class="pos">${POSITIONS[p.pos] || ''}</span>` +
+        `${bench ? ' <span class="bn" title="На скамейке: в общий итог не входит">Б</span>' : ''}${marks}</td>${idle ? '<td class="l dim">--</td><td class="l"></td>' : this.gameCells(p.team, iso)}` +
+        (noStats ? `<td class="tg"></td><td colspan="${labels.length}"></td>` : `<td class="tg ${tag === 'матч' ? 'm' : ''}">${tag}</td>` +
         (cells ? labels.map((l, i) => '<td>' + PlayerStatsView.format(l, cells[i]) + '</td>').join('')
-          : `<td colspan="${labels.length}" class="dim">${note}</td>`) + '</tr>';
+          : `<td colspan="${labels.length}" class="dim">${note}</td>`)) + '</tr>';
     });
-    return h + this.totalRow(iso, goalie, labels) + '</table>';
+    return h + this.totalRow(iso, goalie, labels, lineup) + '</table>';
   }
 
-  totalRow(iso, goalie, labels) {
+  totalRow(iso, goalie, labels, lineup) {
     const t = DayTotals.compute(this.app.data.dayStats[iso], goalie);
     if (!t) return '';
-    return `<tr class="tot"><td class="l">Общая (TOTALS)</td><td class="l"></td><td class="l"></td><td class="tg">${t.count} игр.</td>` +
+    return `<tr class="tot">${lineup ? '<td></td>' : ''}<td class="l">Общая (TOTALS)</td><td class="l"></td><td class="l"></td><td class="tg">${t.count} игр.</td>` +
       labels.map((l, i) => '<td>' + PlayerStatsView.format(l, t.values[i]) + '</td>').join('') + '</tr>';
   }
 
+  /** The line about ESPN's lineup in the panel header. */
+  static lineupNote(x) {
+    if (x.past) return `в слотах сыграли: ${x.real}`;
+    if (x.real === x.best) return `<span class="tag">в слотах на ESPN: ${x.real}, больше не поставить</span>`;
+    return `<span class="tag r">в слотах на ESPN: ${x.real} из ${x.best} возможных</span> на скамейке с игрой: ${x.lost.map(p => Html.text(p.name)).join(', ')}`;
+  }
+
   panelHtml(iso, players) {
-    const a = this.app, rows = this.playersOn(iso, players);
+    const a = this.app, lineup = EspnLineup.day(a.data, iso, a.today);
+    const all = lineup ? this.lineupRows(lineup, iso, players) : this.playersOn(iso, players);
+    const rows = lineup ? all.filter(p => p.plays && p.slot !== IR_SLOT_ID && !p.gone) : all;   // for the counts
     const goalies = rows.filter(p => PlayerRules.group(p) === 'G').length;
-    const body = rows.length
-      ? '<div class="stwrap">' + this.groupTable(iso, rows, false) + this.groupTable(iso, rows, true) + '</div>'
+    const body = all.length
+      ? '<div class="stwrap">' + this.groupTable(iso, all, false, lineup) + this.groupTable(iso, all, true, lineup) + '</div>'
       : '<div class="stwrap dim">В этот день у ваших игроков нет игр.</div>';
     const note = iso >= a.today ? 'Статистика сезона, матч ещё не сыгран.' : 'Статистика за матч; «сезон» — если игрок в этот день ещё не играл.';
     return `<tr class="dayrow"><td colspan="${RosterTable.colCount(a.week.days)}"><div class="dayhead"><b>${DayPanel.dayLong(iso)}</b> · игроков с играми: ${rows.length} ` +
-      `(${rows.length - goalies} Полевые / ${goalies} Вратари) <span class="dim">· ${note}</span> ` +
+      `(${rows.length - goalies} Полевые / ${goalies} Вратари) ${lineup ? '· ' + DayPanel.lineupNote(lineup) + ' ' : ''}<span class="dim">· ${note}</span> ` +
       `<button type="button" class="sx" data-a="closeday" data-date="${iso}">×</button></div>${body}</td></tr>`;
   }
 }

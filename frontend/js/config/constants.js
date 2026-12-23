@@ -35,6 +35,9 @@ const SEARCH_DELAY_MS = 400;        // and this long after the last key press
 // Roster slots in the ESPN box score
 const BENCH_SLOT_ID = 7;
 const IR_SLOT_ID = 8;
+const UTIL_SLOT_ID = 6;
+// Slot names as in the SLOT column on ESPN
+const SLOT_NAMES = { 0: 'C', 1: 'LW', 2: 'RW', 3: 'F', 4: 'D', 5: 'G', 6: 'UTIL', 7: 'Bench', 8: 'IR' };
 
 // Injury statuses (server labels) that keep a player out: the page treats him as sitting on the bench
 const NOT_PLAYING_INJURIES = ['OUT', 'IR', 'SUSP'];

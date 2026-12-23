@@ -27,3 +27,15 @@ table.st.day a{color:var(--acc)}
 table.st.day a.win{color:var(--good)}
 table.st.day a.loss{color:var(--bad)}
 table.st.day a.live{color:var(--amb)}
+/* the whole roster by ESPN slots: one more column on the left */
+table.st.day.es td:first-child{min-width:52px}
+table.st.day.es td:nth-child(2){min-width:230px}
+table.st.day.es td:nth-child(3){min-width:64px}
+table.st.day.es td:nth-child(4){min-width:84px}
+table.st.day.es td.tg{min-width:52px}
+table.st.day.es td.slot{color:var(--acc)}
+table.st.day.es td.slot.s7{color:var(--amb)}
+table.st.day.es td.slot.s8{color:var(--bad)}
+table.st.day.es tr.sep td{border-top:1px solid var(--line)}
+table.st.day.es tr.idle td{color:var(--past-ink)}
+table.st.day.es tr.lost td{background:var(--bad-s)}

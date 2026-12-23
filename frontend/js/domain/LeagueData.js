@@ -13,6 +13,7 @@ class LeagueData {
     this.acq = { cur: null, used: {} };
     this.drops = [];        // dropped this week: { name, pos, team, date }
     this.dayStats = {};     // { date: { name: [day stats..., slot] } }
+    this.lineups = {};      // { date: [[name, pos, team, slot, injury, id]] }: my lineups set on ESPN, today and later (/api/lineups)
     this.oppDay = {};       // the same for the opponent of that day, yesterday and today
     this.opp = { m: {}, t: {}, p: {} };   // opponents: { m: {matchup: id}, t: {id: {n, r}}, p: {date: {id: lineup}} }
     this.score = { m: {}, rec: {} };   // matchup scores: { m: {matchup: {t, w, v, r}}, rec: {id: [name, W, L, T, seed]} }
@@ -140,7 +141,6 @@ class LeagueData {
     return this.hasSchedule(iso, fallbackStart) && !this.schedule.hasAnyGame(iso);
   }
 
-  /** My team's lineups by day from box scores: { date: [[name, pos, team, slot, played]] }. */
   /** Merges an /api/live answer: today's game rows and game stats. A part ESPN sent empty keeps what was there. */
   applyLive(d) {
     const day = d && d.day;
@@ -152,6 +152,12 @@ class LeagueData {
     if ((d.od || {})[day]) this.oppDay[day] = d.od[day];
   }
 
+  /** Takes an /api/lineups answer for the days: a day missing from it is unknown now, its old lineup is dropped. */
+  setLineups(days, lu) {
+    days.forEach(iso => { if (lu[iso]) this.lineups[iso] = lu[iso]; else delete this.lineups[iso]; });
+  }
+
+  /** My team's lineups by day from box scores: { date: [[name, pos, team, slot, played]] }. */
   myLineups() {
     const me = String(this.teamId), out = {};
     Object.keys(this.opp.p || {}).forEach(iso => { if (this.opp.p[iso][me]) out[iso] = this.opp.p[iso][me]; });

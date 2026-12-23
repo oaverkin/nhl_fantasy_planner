@@ -49,6 +49,10 @@ class LiveApi {
   /** Today's score while games are on: { day, gm: { team: { day: game row } }, ds: { day: mine }, od: { day: opponent's } }. */
   fetchLive() { return LiveApi.json('/api/live'); }
 
+  /** My lineups set on ESPN for the days from..to (today and later): { lu: { date: roster rows } }.
+   *  auto: as in fetchData, days read less than 5 minutes ago may come from the server's memory. */
+  fetchLineups(from, to, auto) { return LiveApi.json(`/api/lineups?from=${from}&to=${to}${auto ? '&auto=1' : ''}`); }
+
   /** Player name search across all league teams: { p: rows like sk/g + owner, st: stats }. */
   async searchPlayers(query) {
     const r = await fetch('/api/search?q=' + encodeURIComponent(query));
