@@ -1,4 +1,4 @@
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px}
 .box{padding:16px}
 /* Free agents table: player, season stats, gain, add */
 table.fat{width:auto;border-collapse:collapse;font-size:13px}   /* as wide as the content, not the card */
@@ -31,16 +31,16 @@ table.fat th.dl button:hover{color:var(--ink)}
 .delta{font-size:15px;font-weight:700;min-width:34px;text-align:right}
 .delta.pos{color:var(--good)}.delta.neg{color:var(--past-ink)}
 .favnote{background:var(--bad-s);color:var(--bad);border-radius:8px;padding:6px 10px;margin:0 0 8px;font-size:13px}
-button.fav{border:0;background:none;color:#cfc9bb;padding:0 6px 0 0;font-size:15px;line-height:1}
+button.fav{border:0;background:none;color:var(--line);padding:0 6px 0 0;font-size:15px;line-height:1}
 button.fav:hover{color:var(--amb);background:none}
-button.fav.on{color:#f59e0b}
+button.fav.on{color:var(--kick)}
 /* "Against the opponent" panel: day cards with "me / opponent" bars and the bench */
 .vsdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 140px;gap:10px}
 @media (max-width:1100px){.vsdays{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .vsd{border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px;background:var(--card)}
 .vsd.past{opacity:.55}
 .vsd.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.vsd.wk{background:#faf9f6}
+.vsd.wk{background:var(--hover)}
 .vsd .vh{font-size:12.5px;font-weight:600;margin-bottom:6px}
 .vsd.today .vh{color:var(--acc)}
 .vbar{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.1;margin:4px 0}
@@ -49,8 +49,8 @@ button.fav.on{color:#f59e0b}
 .vbar i{display:block;height:8px}
 .vbar .bnn{color:var(--bad);font-size:12px;min-width:22px}
 .vs-panel i.me{background:var(--acc)}
-.vs-panel i.op{background:#b9b2a3}
-.vs-panel i.bn{background:repeating-linear-gradient(45deg,var(--bad) 0 2px,#f6d5c4 2px 4px)}
+.vs-panel i.op{background:#8ea3b5}
+.vs-panel i.bn{background:repeating-linear-gradient(45deg,var(--bad) 0 2px,#f3bcc6 2px 4px)}
 .vdf{text-align:center;font-size:16px;font-weight:700;margin-top:6px}
 .vgl{font-size:12px;color:var(--mut);text-align:center}
 .vbl{font-size:11.5px;color:var(--bad);margin-top:6px;border-top:1px solid var(--line2);padding-top:5px;line-height:1.3}
@@ -60,18 +60,21 @@ button.fav.on{color:#f59e0b}
 .vs-panel .legend i:first-child{margin-left:0}
 /* Matchup score card in the side column and the category table section */
 button.score-card{display:block;width:100%;text-align:left;cursor:pointer;margin:0 0 14px}
-button.score-card:hover{border-color:var(--acc);background:#fff}
-.score-card .score{display:flex;align-items:center;gap:12px}
-.score-card .score>b{font-size:30px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+button.score-card:hover{background:none}
+button.score-card:hover .more{text-decoration:underline}
+.score-card .score{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.score-card:not(.today-card) .score .o{flex:1 0 100%}
+.score-card .score>b{font:850 64px/.9 var(--disp);white-space:nowrap}
 .score-card .score>b.lead{color:var(--good)}
-.score-card .score>i.ops{font-style:normal;font-size:19px;font-weight:700;color:var(--mut);white-space:nowrap;margin-left:-4px}   /* the opponent's categories next to mine */
-.score-card .o{display:block;font-size:12.5px;color:var(--mut);line-height:1.4}
+.score-card .score>i.ops{font-style:normal;font:700 30px/1 var(--disp);color:var(--mut);white-space:nowrap;align-self:flex-end}   /* the opponent's categories next to mine */
+.score-card .o{display:block;font-size:14px;color:var(--mut);line-height:1.4}
 .score-card .o b{color:var(--ink)}
-.score-card .meter{display:block;height:8px;border-radius:99px;background:#ddd7ca;overflow:hidden;margin:12px 0 6px}
+.score-card .meter{display:block;height:8px;border-radius:99px;background:#b9c8d4;overflow:hidden;margin:12px 0 6px}
 .score-card .meter i{display:block;height:100%;background:var(--acc)}
-.score-card .more{display:block;margin-top:10px;font-size:12.5px;color:var(--acc)}
+.score-card .more{display:block;margin-top:4px;font-size:14px;color:var(--acc)}
 .today-card .score>b.pos{color:var(--good)}.today-card .score>b.neg{color:var(--bad)}
 .today-card .score{margin-bottom:8px}
+.today-card .score>b{font-size:36px}
 .today-card .score+.o,.today-card .o+.o{margin-top:4px}
 table.sct{font-size:13px}
 table.sct th,table.sct td{padding:6px 8px}
@@ -107,7 +110,7 @@ button.plink:active{transform:none}
 .pc-name b{font-weight:700}
 .pc-name .num{color:var(--past-ink);margin-right:8px;font-weight:300}
 .pc-who dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}
-.pc-who dt{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.06em;align-self:center}
+.pc-who dt{color:var(--mut);align-self:center}
 .pc-who dd{margin:0}
 .pc .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .pc .dot.g{background:var(--good)} .pc .dot.a{background:var(--amb)} .pc .dot.r{background:var(--bad)}

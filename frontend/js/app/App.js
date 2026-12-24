@@ -29,6 +29,7 @@ class App {
     this.scoreCard = new ScoreCard(this);
     this.nhl = new NhlScores(this);
     this.todayCard = new TodayCard(this);
+    this.weekBoard = new WeekBoard(this);
     this.stepsStrip = new StepsStrip(this);
     this.agents = new FreeAgentList(this);
     this.calendarView = new CalendarView(this);
@@ -300,6 +301,7 @@ class App {
     const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
     this.tiles.render(summary, this.benchNames());
     this.warnings.render(summary, this.data.roster.length === 0);
+    this.weekBoard.render();
     this.stepsStrip.render();
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);

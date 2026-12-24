@@ -44,6 +44,12 @@ class SectionNav {
     this.show(section);
   }
 
+  /** On phones the menu rows scroll sideways: brings the chosen item into view. */
+  static reveal(row) {
+    const on = row.querySelector('.on');
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - 12;
+  }
+
   show(section) {
     if (!SECTIONS.includes(section)) return;
     this.current = section;
@@ -72,5 +78,7 @@ class SectionNav {
       b.classList.toggle('on', on);
       b.setAttribute('aria-current', on ? 'page' : 'false');
     });
+    if (this.shown !== this.current) SectionNav.reveal(Html.byId('nav'));
+    this.shown = this.current;
   }
 }

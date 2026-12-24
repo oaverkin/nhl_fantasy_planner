@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/day-panel.css">
 <link rel="stylesheet" href="css/sidebar.css">
 <link rel="stylesheet" href="css/calendar.css">
+<link rel="stylesheet" href="css/week-board.css">
 </head>
 <body>
 <div class="app">
@@ -22,12 +23,12 @@
       <button type="button" class="link" id="teamChange" hidden>сменить команду</button></small></div>
   <div class="sec">Разделы</div>
   <div class="navlist" id="nav">
-    <a class="it" href="#plan" data-sec="plan"><span class="ic">▦</span>Состав и план</a>
-    <a class="it" href="#vs" data-sec="vs"><span class="ic">⚔</span>Против соперника</a>
-    <a class="it" href="#agents" data-sec="agents"><span class="ic">＋</span>Свободные агенты<span class="ct" id="faCount"></span></a>
-    <a class="it" href="#score" data-sec="score"><span class="ic">≡</span>Счёт по категориям</a>
-    <a class="it" href="#nhl" data-sec="nhl"><span class="ic">◉</span>Матчи НХЛ<span class="ct" id="nhlCount"></span></a>
-    <a class="it" href="#cal" data-sec="cal"><span class="ic">▤</span>Календарь НХЛ</a>
+    <a class="it" href="#plan" data-sec="plan">Состав и план</a>
+    <a class="it" href="#vs" data-sec="vs">Против соперника</a>
+    <a class="it" href="#agents" data-sec="agents">Свободные агенты<span class="ct" id="faCount"></span></a>
+    <a class="it" href="#score" data-sec="score">Счёт по категориям</a>
+    <a class="it" href="#nhl" data-sec="nhl">Матчи НХЛ<span class="ct" id="nhlCount"></span></a>
+    <a class="it" href="#cal" data-sec="cal">Календарь НХЛ</a>
   </div>
   <div id="weekNav">
     <div class="sec">Тур</div>
@@ -68,9 +69,9 @@
       <aside class="aside">
         <button type="button" class="card box score-card" id="scoreCard" hidden></button>
         <button type="button" class="card box score-card today-card" id="todayCard" hidden></button>
-        <div class="card box"><h3>Замечания</h3><div id="warn"></div></div>
+        <div class="notes"><h3>Замечания</h3><div id="warn"></div></div>
+        <div class="wk"><div id="weekBoard"></div><div class="card box strip" id="stepsCard" hidden></div></div>
       </aside>
-      <div class="card box strip" id="stepsCard" hidden></div>
     </div>
   </section>
 
@@ -205,6 +206,7 @@
 <script src="js/ui/NhlScores.js"></script>
 <script src="js/ui/TodayCard.js"></script>
 <script src="js/ui/RosterTable.js"></script>
+<script src="js/ui/WeekBoard.js"></script>
 <script src="js/ui/StepsStrip.js"></script>
 <script src="js/ui/FreeAgentList.js"></script>
 <script src="js/ui/PlayerCard.js"></script>

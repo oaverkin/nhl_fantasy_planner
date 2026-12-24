@@ -3,8 +3,8 @@ th.dh{cursor:pointer;border-radius:8px 8px 0 0}
 th.dh:hover{background:var(--acc-s)}
 th.dh.open{background:var(--acc);color:#fff}
 th.dh.open small{color:#fff}
-tr.dayrow>td{background:#f6fbfa;border-bottom:1px solid var(--line);padding:8px 14px;text-align:left;white-space:normal;max-width:0;overflow-x:auto}
-tbody tr.dayrow:hover td{background:#f6fbfa}
+tr.dayrow>td{background:var(--hover);border-bottom:1px solid var(--line);padding:8px 14px;text-align:left;white-space:normal;max-width:0;overflow-x:auto}
+tbody tr.dayrow:hover td{background:var(--hover)}
 table.st.day th,table.st.day td{padding:1px 6px}
 table.st.day td.dim{color:var(--mut)}
 table.st.day tr.tot td{border-top:1px solid var(--line)!important;font-weight:700}

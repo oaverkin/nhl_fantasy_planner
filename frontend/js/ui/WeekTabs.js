@@ -7,6 +7,8 @@ class WeekTabs {
     Html.byId('weeks').innerHTML = a.shownWeeks().map(w => {
       return `<a href="${a.nav.hrefFor(a.nav.current, w)}" aria-current="${w === a.week.start}" class="${w === a.week.start ? 'on' : ''}" data-w="${w}">${a.calendar.title(w)}<small>${w === current ? 'текущий · ' : ''}${a.limits.gameDays(w)} игр. дн. · лимит ${a.limits.limit(w)}</small>${this.vsHtml(w)}</a>`;
     }).join('');
+    if (this.shown !== a.week.start) SectionNav.reveal(Html.byId('weeks'));
+    this.shown = a.week.start;
   }
 
   /** "vs Соперник · 64:64" by this week's plan; empty if the opponent is unknown. */

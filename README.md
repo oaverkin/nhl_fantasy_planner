@@ -5,7 +5,7 @@
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
 
-![Планировщик: слева меню разделов и туров, сверху счёт матча, карточки «Сегодня» и «Замечания» и полоса «Что сделать», ниже состав со статистикой по дням](docs/screenshot.png)
+![Планировщик: слева меню разделов и туров, сверху счёт матча, «Сегодня», «Замечания» и неделя площадками по слотам, ниже состав со статистикой по дням](docs/screenshot.png)
 
 ## Начало работы: онлайн-версия
 
@@ -95,7 +95,8 @@ nhl_fantasy_planner/
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
 │   ├── help.html, help/         справка для участников со скриншотами (ссылка «Как пользоваться» в меню)
-│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
+│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar · calendar · week-board
+│   ├── fonts/                   Sofia Sans (SIL OFL)
 │   └── js/
 │       ├── config/              constants.js (лимиты, названия), matchups.js (календарь матчей лиги)
 │       ├── utils/               DateUtil, Html, SnapshotParser
@@ -124,8 +125,8 @@ nhl_fantasy_planner/
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
 │       │                        NhlScores (раздел «Матчи НХЛ»), CalendarView (раздел «Календарь НХЛ»),
-│       │                        StepsStrip (полоса «Что сделать»),
-│       │                        TodayCard (карточка «Сегодня»), SectionNav (меню разделов)
+│       │                        StepsStrip (блок «Что сделать»), WeekBoard (неделя площадками),
+│       │                        TodayCard (блок «Сегодня»), SectionNav (меню разделов)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -182,7 +183,7 @@ nhl_fantasy_planner/
   мыши, Ctrl+кликом или через контекстное меню браузера. Тур есть в адресе (`#vs/2026-12-28`; без даты — тур по умолчанию,
   обычно идущий). В «Свободных агентах» в списке нет прошедшего тура (добавить в него никого нельзя), а в «Матчах НХЛ»
   списка туров нет.
-- **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка бирюзовая, если
+- **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка синяя, если
   в этот день в плане есть место полевому игроку, серая, если он сядет на скамейку; точка — второй матч за два дня. Сверху —
   сколько матчей НХЛ в день (жёлтым — лёгкие дни, играет не больше половины команд) сколько ваших полевых и
   вратарей играет (красным, если не все помещаются в слоты) и сколько у вас свободных слотов. Справа —
@@ -203,19 +204,22 @@ nhl_fantasy_planner/
   за сезон и последние 7 дней по всем 16 категориям лиги (у вратарей 8); журнал игр — 5 последних, «Показать ещё» — 15,
   сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
-- **Полоса «Что сделать».** Над составом: какие замены из плана ещё не сделаны на ESPN, по дням, сразу за все
+- **Блок «Что сделать».** Под площадками недели: какие замены из плана ещё не сделаны на ESPN, по дням, сразу за все
   незавершённые недели. Сначала кого убрать или перевести в IR, потом кого добавить; для вейверов указан день заявки,
-  для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, полосы нет.
+  для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, блока нет.
   Если после замен дня в составе больше 24 игроков, под ним красная строка «В составе 25 из 24: уберите ещё 1», а в итогах
   под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
-- **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
+- **Неделя площадками.** Над составом каждый день тура показан как площадка со слотами лиги: 9 F, 6 D, 2 UTIL, 2 G. Чёрная
+  шайба — игра в слоте, пустой круг — место свободно, жёлтая — игра на скамейке, пунктир — пауза в НХЛ. Считается по плану.
+- **Вид страницы.** Цвета льда, синий акцент, красный только для проблем и убранных игроков. Меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям», «Матчи НХЛ», «Календарь НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
-  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). На телефоне меню листается вбок, а в таблице состава вместо статистики сезона видны дни недели
+  (статистика есть в карточке игрока). Над составом — счёт матча, блок «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под заголовком тура — его итоги одной строкой.
   Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
   Кнопка «Сбросить к текущему составу» стирает план выбранного тура. Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
-- **Счёт матча**: карточка над составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
-  местом в лиге, как на ESPN. Нажмите на карточку, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
+- **Счёт матча**: блок над составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
+  местом в лиге, как на ESPN. Нажмите на него, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
   Счёт живой, как на сайте ESPN: с сегодняшними играми, в том числе идущими.
   На прошлой неделе показан итог прошлого матча, на будущих — матч с их соперником, который ещё не начался: 0-0-0 и нули.
 - **Панель «Против соперника»**: по каждому дню недели — сколько ваших игроков играет в слотах и сколько у
@@ -293,7 +297,7 @@ There is an online version for league members, and it can also run locally on yo
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program **only reads** ESPN data and never changes anything on the site.
 
-![The planner: the menu of sections and matchups on the left; the matchup score, the Today and Notes cards and the What to do strip on top; the roster with stats by day below](docs/screenshot.png)
+![The planner: the menu of sections and matchups on the left; the matchup score, Today, Notes and the week as rinks with slots on top; the roster with stats by day below](docs/screenshot.png)
 
 ## Getting started: the online version
 
@@ -383,7 +387,8 @@ nhl_fantasy_planner/
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
 │   ├── help.html, help/         user guide with screenshots (the "Как пользоваться" link in the menu)
-│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar
+│   ├── css/                     base · layout · table · controls · panels · player-stats · day-panel · sidebar · calendar · week-board
+│   ├── fonts/                   Sofia Sans (SIL OFL)
 │   └── js/
 │       ├── config/              constants.js (limits, names), matchups.js (league matchup calendar)
 │       ├── utils/               DateUtil, Html, SnapshotParser
@@ -412,8 +417,8 @@ nhl_fantasy_planner/
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
 │       │                        NhlScores (the "NHL games" section), CalendarView (the "NHL calendar" section),
-│       │                        StepsStrip (the "What to do" strip),
-│       │                        TodayCard (the "Today" card), SectionNav (the section menu)
+│       │                        StepsStrip (the "What to do" block), WeekBoard (the week as rinks),
+│       │                        TodayCard (the "Today" block), SectionNav (the section menu)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -470,7 +475,7 @@ nhl_fantasy_planner/
   default one, usually the running one). In "Free agents" the list leaves out the finished matchup (nobody can be added to it),
   and "NHL games" has no matchup list.
 - **"NHL calendar" section.** All 32 teams by the days of the selected matchup with their opponents ("@" means away). A cell is
-  teal when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
+  blue when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
   in two days. On top: the number of NHL games a day (light days, at most half of the teams playing, are yellow) how many of your
   skaters and goalies play (red when they do not all fit into the slots) and your free slots. On the right: the team's games, how many of your and the opponent's players it has, and the gain, the games in slots
   a skater or a goalie of the team would add. Click a day (or several) to keep the teams playing then, a column header to sort,
@@ -489,19 +494,22 @@ nhl_fantasy_planner/
   stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
-- **"What to do" strip.** Above the roster: planned moves not made on ESPN yet, by day, for all unfinished weeks at
+- **"What to do" block.** Under the week's rinks: planned moves not made on ESPN yet, by day, for all unfinished weeks at
   once. Drops and IR moves come first, then adds; waiver adds show the claim day, trades show the other team. Overdue
-  steps are red, finished ones disappear after a data refresh. With no moves planned there is no strip.
+  steps are red, finished ones disappear after a data refresh. With no moves planned there is no block.
   If a day's moves leave more than 24 players on the roster, a red line under it says how many more to drop, and the totals
   under the matchup's title show the fullest day: "в составе 25/24 (Пн 28)".
-- **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
+- **The week as rinks.** Above the roster every day of the matchup is a rink with the league's slots: 9 F, 6 D, 2 UTIL, 2 G. A black
+  puck is a game in a slot, an empty circle a free slot, a yellow puck a benched game, a dashed rink an NHL pause. It follows the plan.
+- **Page look.** Ice colours, a blue accent, red only for problems and dropped players. On phones the menu scrolls sideways, and the
+  roster table shows the week's days instead of the season stats (those are in the player card). A side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
   "NHL games", "NHL calendar" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
-  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" card (today's games in slots,
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" block (today's games in slots,
   yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The matchup's totals fit in one line under its
   title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), ↺ brings a dropped one
   back, IR moves to IR. "Сбросить к текущему составу" (reset to the current roster) clears the selected matchup's plan. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
-- **Matchup score**: a card above the roster, the category score (W-L-T) against the opponent with their season
-  record and standing, as on ESPN. Click the card to open all 20 categories with each team's overall score; won categories are green.
+- **Matchup score**: a block above the roster, the category score (W-L-T) against the opponent with their season
+  record and standing, as on ESPN. Click it to open all 20 categories with each team's overall score; won categories are green.
   The score is live, as on the ESPN site: it includes today's games, finished and in progress. The previous week
   shows the final score of the last matchup; a future week shows its not-yet-started matchup: 0-0-0 and zeros.
 - **"Vs opponent" panel**: for each day of the week, how many of your players play in slots versus the opponent's,
