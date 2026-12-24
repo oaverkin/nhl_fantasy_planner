@@ -17,6 +17,8 @@ class NhlCalendar {
         light: s.isLight(x.iso),
         open: games > 0 && !past(x.iso),
         room: SlotCalculator.roomFor(slots), freeSk: slots.freeSk, freeG: slots.freeG,
+        // my players with a game: forwards, defensemen, goalies, and how many of them do not fit into the slots
+        F: slots.F, D: slots.D, G: slots.G, overSk: slots.benchSk, overG: slots.benchG,
       };
     });
     const active = players.filter(p => !p.dropped);

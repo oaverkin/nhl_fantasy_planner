@@ -184,7 +184,8 @@ nhl_fantasy_planner/
   списка туров нет.
 - **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка бирюзовая, если
   в этот день в плане есть место полевому игроку, серая, если он сядет на скамейку; точка — второй матч за два дня. Сверху —
-  сколько матчей НХЛ в день (жёлтым — лёгкие дни, играет не больше половины команд) и сколько у вас свободных слотов. Справа —
+  сколько матчей НХЛ в день (жёлтым — лёгкие дни, играет не больше половины команд) сколько ваших полевых и
+  вратарей играет (красным, если не все помещаются в слоты) и сколько у вас свободных слотов. Справа —
   сколько игр у команды, сколько в ней ваших игроков и игроков соперника и «Прирост»: сколько игр в слотах добавит её полевой
   игрок или вратарь. Нажмите на день (или несколько), чтобы оставить команды, которые в него играют; на заголовок колонки,
   чтобы отсортировать; на команду, чтобы увидеть игроков и свободных агентов с кнопкой «+». Переключатель «Несколько туров»
@@ -470,8 +471,8 @@ nhl_fantasy_planner/
   and "NHL games" has no matchup list.
 - **"NHL calendar" section.** All 32 teams by the days of the selected matchup with their opponents ("@" means away). A cell is
   teal when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
-  in two days. On top: the number of NHL games a day (light days, at most half of the teams playing, are yellow) and your free
-  slots. On the right: the team's games, how many of your and the opponent's players it has, and the gain, the games in slots
+  in two days. On top: the number of NHL games a day (light days, at most half of the teams playing, are yellow) how many of your
+  skaters and goalies play (red when they do not all fit into the slots) and your free slots. On the right: the team's games, how many of your and the opponent's players it has, and the gain, the games in slots
   a skater or a goalie of the team would add. Click a day (or several) to keep the teams playing then, a column header to sort,
   a team to see its players and free agents with the "+" button. The "Несколько туров" (several matchups) switch shows how many games
   every team has in each of the next matchups (as far as the schedule goes, about 60 days) and how many of them are on light

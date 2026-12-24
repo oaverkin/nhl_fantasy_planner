@@ -108,13 +108,17 @@ class CalendarView {
       th('g', 'Вратарь', 'Прирост: сколько игр в слотах добавит вратарь этой команды', 'gain')) + '</tr>';
   }
 
-  /** Two rows above the teams: NHL games of the day and my free slots. */
+  /** Rows above the teams: NHL games of the day, my players with a game (red when not all fit) and my free slots. */
   countsHtml() {
     const days = this.cal.days, cells = fn => days.map(d => `<td class="${this.dayClass(d)}">${fn(d)}</td>`).join('');
     const free = (n, label, title) => `<span class="${n ? 'free' : 'full'}" title="${title}">${n}${label}</span>`;
+    const mine = (d, n, over, label, title) => `<span class="${d.past || !n ? 'full' : over ? 'over' : 'free'}" title="${title}${over ? `; не влезает в слоты: ${over}` : ''}">${n}${label}</span>`;
     return '<tr class="cnt">' + this.columns('<td class="tm">Матчей НХЛ</td>',
       cells(d => d.light ? `<b class="light" title="Лёгкий день: играет не больше половины команд">${d.games}</b>` : d.games || '–'),
       '<td colspan="4"></td>', '<td colspan="2" class="cap">прирост игр</td>') + '</tr>' +
+      '<tr class="cnt">' + this.columns('<td class="tm">У меня играют</td>',
+        cells(d => d.games ? mine(d, d.F + d.D, d.overSk, '', `Полевых с игрой: ${d.F + d.D} (F ${d.F}, D ${d.D})`) + mine(d, d.G, d.overG, 'G', `Вратарей с игрой: ${d.G}`) : ''),
+        '<td colspan="4"></td>', '<td colspan="2"></td>') + '</tr>' +
       '<tr class="cnt">' + this.columns('<td class="tm">У меня свободно</td>',
         cells(d => d.open ? free(d.freeSk, '', 'Свободных мест для полевых') + free(d.freeG, 'G', 'Свободных мест для вратарей') : ''),
         '<td colspan="4"></td>', '<td colspan="2"></td>') + '</tr>';

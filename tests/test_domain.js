@@ -890,6 +890,13 @@ test('NhlCalendar: прирост такой же, как у свободног�
   assert.deepStrictEqual([bos.gain.F, bos.gain.D, NhlCalendar.skaterGain(bos)], [0, 2, 2]);
 });
 
+test('NhlCalendar: сколько моих играет и сколько не влезает', () => {
+  const day = players => { const d = calendarOf(players).c.days[0]; return [d.F + d.D, d.overSk, d.G, d.overG]; };
+  assert.deepStrictEqual(day([...squad(11, 1, 1), ...squad(6, 4, 1), ...squad(2, 5, 1)]), [17, 0, 2, 0]);
+  assert.deepStrictEqual(day([...squad(12, 1, 1), ...squad(7, 4, 1), ...squad(3, 5, 1)]), [19, 2, 3, 1]);
+  assert.deepStrictEqual(day(squad(9, 4, 1)), [9, 1, 0, 0]);   // fewer than 17, but defensemen have only 6 + 2 slots
+});
+
 test('NhlCalendar: отбор по дням и сортировка', () => {
   const { c } = calendarOf(squad(1, 1, 3));
   const abbr = (...a) => c.list(...a).map(r => r.abbr);
