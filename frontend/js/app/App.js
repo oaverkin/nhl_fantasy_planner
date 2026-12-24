@@ -176,7 +176,8 @@ class App {
       throw new Error('В ответе сервера не хватает полей, перезапустите программу (python run.py)');
     }
     const prevRoster = this.data.roster;
-    const upcoming = this.weeks.filter(w => !this.isPastWeek(w));
+    // a running week without a schedule has only a guessed limit: nothing to compare the real one with
+    const upcoming = this.weeks.filter(w => !this.isPastWeek(w) && this.calendar.end(w) <= this.data.dataEnd);
     const prevLimits = this.limits.limitsOf(upcoming);
     this._keepPlan();
     const prevPlans = { ...this.plans };
@@ -211,9 +212,10 @@ class App {
     return [...ids];
   }
 
-  /** The date to ask the server for history from: the start of the first (past) tab. */
+  /** The date to ask the server for history from: the start of the first (past) tab. That tab may be missing
+   *  until the sync (no schedule for it yet), so the date comes from the calendar, not from the tabs. */
   historyStart() {
-    return this.weeks[0];
+    return this.calendar.historyStart(this.today, WEEKS_SHOWN, WEEKS_PAST);
   }
 
   async liveSync(auto) {

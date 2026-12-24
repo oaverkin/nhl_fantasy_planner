@@ -23,11 +23,22 @@ class LeagueCalendar {
   }
 
   /** Starts of the matchups shown: `past` finished ones, the current one and the next ones (count with the current),
-   *  not past the end of the data. */
+   *  not past the end of the data. The current one is always there, even without a schedule for it: the page
+   *  needs a week to open and to ask the server for fresh data. */
   weeksFrom(today, count, dataEnd, past = 0) {
-    let i = this.matchups.findIndex(m => today <= m[2]);
-    if (i < 0) i = Math.max(0, this.matchups.length - count);
-    return this.matchups.slice(Math.max(0, i - past), i + count).filter(m => m[2] <= dataEnd).map(m => m[1]);
+    const i = this._currentIndex(today, count), current = this.matchups[i];
+    return this.matchups.slice(Math.max(0, i - past), i + count).filter(m => m === current || m[2] <= dataEnd).map(m => m[1]);
+  }
+
+  /** Start of the first matchup the tabs show once the data is fresh, whatever the data on the page covers now. */
+  historyStart(today, count, past) {
+    return this.matchups[Math.max(0, this._currentIndex(today, count) - past)][1];
+  }
+
+  /** Index of the running (or the next) matchup; after the season, of the first of the last `count` ones. */
+  _currentIndex(today, count) {
+    const i = this.matchups.findIndex(m => today <= m[2]);
+    return i < 0 ? Math.max(0, this.matchups.length - count) : i;
   }
 
   /** The matchup is over (or there is no such week in the calendar). */
