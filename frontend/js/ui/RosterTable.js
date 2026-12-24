@@ -9,7 +9,7 @@ class RosterTable {
   static statCells(stats, p) {
     const labels = p.pos === GOALIE_ID ? GOALIE_STAT_LABELS : SKATER_STAT_LABELS, s = stats[p.name];
     return labels.map((l, i) => `<td class="st${i === 0 ? ' s0' : ''}" data-c="${i}">${s ? PlayerStatsView.format(l, s[i]) : '-'}</td>`).join('') +
-      (SKATER_STAT_LABELS.length > labels.length ? `<td class="st" colspan="${SKATER_STAT_LABELS.length - labels.length}"></td>` : '');
+      (SKATER_STAT_LABELS.length > labels.length ? `<td class="stgap" colspan="${SKATER_STAT_LABELS.length - labels.length}"></td>` : '');
   }
 
   /** Draws the table, returns the names of all players shown. */
@@ -21,7 +21,7 @@ class RosterTable {
     const sections = [['F', 'Нападающие'], ['D', 'Защитники'], ['G', 'Вратари']];
 
     const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}" data-c="${i}">${l}</th>`).join('') +
-      (nSt > labels.length ? `<th colspan="${nSt - labels.length}"></th>` : '');
+      (nSt > labels.length ? `<th class="stgap" colspan="${nSt - labels.length}"></th>` : '');
     let h = `<thead><tr><th class="name">Игрок</th>${statHead(SKATER_STAT_LABELS)}` +
       days.map((d, k) => {
         const off = a.data.isOffDay(d.iso, a.defaultWeekStart());
@@ -53,17 +53,18 @@ class RosterTable {
     const a = this.app, days = a.week.days, today = a.today, P = a.plan.players;
     const calcs = a.calc.days(P);
     const past = d => days[d].iso < today ? ' past' : '';
-    const gap = `<td colspan="${SKATER_STAT_LABELS.length}"></td>`;
+    const gap = `<td class="stgap" colspan="${SKATER_STAT_LABELS.length}"></td>`;
+    const ahead = d => days[d].iso >= today && !a.data.isOffDay(days[d].iso, a.defaultWeekStart());   // a free slot can still be used
     const line = (label, fn, cls) => `<tr class="sum"><td class="name">${label}</td>${gap}` +
-      calcs.map((c, d) => `<td class="${cls ? cls(c) : ''}${past(d)}${d ? '' : ' d0'}">${fn(c)}</td>`).join('') + `<td></td><td></td><td></td></tr>`;
+      calcs.map((c, d) => `<td class="${cls ? cls(c, d) : ''}${past(d)}${d ? '' : ' d0'}">${fn(c)}</td>`).join('') + `<td></td><td></td><td></td></tr>`;
     let h = '';
     h += line('F играют (из 9)', c => c.F);
     h += line('D играют (из 6)', c => c.D);
     h += line('All Skaters играют (из 17)', c => c.F + c.D);
     h += line('UTIL занято (из 2)', c => c.util);
     h += line('G играют (из 2)', c => c.G, c => c.benchG ? 'bad' : '');
-    h += line('Свободно слотов (F/D/UTIL)', c => c.freeSk, c => c.freeSk ? 'ok' : '');
-    h += line('Свободно G', c => c.freeG, c => c.freeG ? 'ok' : '');
+    h += line('Свободно слотов (F/D/UTIL)', c => c.freeSk, (c, d) => c.freeSk && ahead(d) ? 'ok' : '');
+    h += line('Свободно G', c => c.freeG, (c, d) => c.freeG && ahead(d) ? 'ok' : '');
     h += line('Скамейка (игроков с игрой)', c => c.benchSk + c.benchG, c => (c.benchSk + c.benchG) ? 'bad' : '');
     h += `<tr class="sum"><td class="name">Игр в слотах за день (план)</td>${gap}` +
       calcs.map((c, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;

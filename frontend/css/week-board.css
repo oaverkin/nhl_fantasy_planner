@@ -1,0 +1,49 @@
+/* The week's line sheet (WeekBoard): a rink per day; blue lines part the forwards, the defence and the goalies' crease */
+.wb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px 10px}
+.wb-h{font-size:15px;color:var(--mut);margin:0 0 6px;padding-left:4px}
+.wb-h b{font:800 30px/1 var(--disp);color:var(--ink);margin-right:2px}
+.rink{background:#fff;border:2px solid var(--ink);border-radius:26px;overflow:hidden;height:236px;display:flex;flex-direction:column}
+.wb-g{position:relative;display:grid;place-items:center;padding:9px 6px}
+.wb-g small{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--mut)}
+.wb-g>span{display:grid;grid-template-columns:repeat(3,16px);gap:5px}
+.wb-g.d>span,.wb-g.util>span,.wb-g.g>span{grid-template-columns:repeat(2,16px)}
+.wb-g.f{padding-top:14px}
+.wb-g.d{border-top:3px solid var(--acc)}
+.wb-g.util{padding-top:0}
+.wb-g.util small{top:7px;left:7px;font-size:11px}
+.wb-g.g{border-top:3px solid var(--acc);flex:1}
+.wb-g.g>span{padding:9px 14px 0;margin-bottom:-9px;height:34px;background:var(--crease);border-radius:34px 34px 0 0}
+.pk{display:inline-block;width:16px;height:16px;border-radius:50%;border:1.5px solid #8ea3b5;background:#fff}
+.pk.on{background:var(--ink);border-color:var(--ink)}
+.pk.bn{background:var(--kick);border-color:var(--kick)}
+.wb-f{margin-top:6px;padding-left:4px;font-size:14px;color:var(--mut)}
+.wb-f b{color:var(--ink);font-weight:750}
+.wb-b{display:block;color:var(--ink)}
+.wb-b .pk{width:9px;height:9px;margin-right:4px}
+.wb-d.past .rink{border-color:#a9bac7;background:none}
+.wb-d.past .pk.on{background:#a9bac7;border-color:#a9bac7}
+.wb-d.past .pk:not(.on):not(.bn){border-color:var(--line);background:none}
+.wb-d.past .wb-g{border-color:#a9bac7}
+.wb-d.past .wb-g.g>span{background:var(--past)}
+.wb-d.past .wb-h b,.wb-d.past .wb-f b{color:var(--mut)}
+.wb-d.today .wb-h,.wb-d.today .wb-h b{color:var(--acc)}
+.wb-d.today .rink{border-color:var(--acc)}
+.wb-d.off .rink{border-style:dashed;border-color:#a9bac7;background:none;place-content:center;text-align:center;color:var(--mut);font-size:14px;padding:8px}
+.wb-key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:12px 0 0;padding-left:4px;font-size:14px;color:var(--mut)}
+.wb-key .pk{width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+@media (max-width:700px){
+  .wb{gap:12px 4px}
+  .wb-h{font-size:13px;padding:0}
+  .wb-h b{display:block;font-size:24px}
+  .rink{border-radius:14px;height:150px}
+  .wb-g{padding:7px 0}
+  .wb-g small{display:none}   /* no room beside the pucks: the order is F, D, UTIL, G everywhere */
+  .wb-g.f{padding-top:10px}
+  .wb-g>span{grid-template-columns:repeat(3,9px);gap:3px}
+  .wb-g.d>span,.wb-g.util>span,.wb-g.g>span{grid-template-columns:repeat(2,9px)}
+  .wb-g.g>span{padding:7px 8px 0;height:22px;margin-bottom:-7px}
+  .rink .pk{width:9px;height:9px;border-width:1px}
+  .wb-d.off .rink{padding:4px 0;font-size:12px}
+  .wb-d.off .rink span{writing-mode:vertical-rl;margin:auto}
+  .wb-f{font-size:12px;padding:0}
+}

@@ -8,29 +8,29 @@ td.name{min-width:240px;white-space:normal;font-weight:550}
 /* every other player row is shaded, as on ESPN, so the rows don't run together (all tables) */
 tr.z td,table.fat tbody tr:nth-child(odd) td{background:var(--zebra)}   /* the category score (two rows) stays white */
 /* the stat column under the cursor; !important to win over the row shading and the sorted column */
-th.hc,td.hc{background:#e1eeeb!important}
+th.hc,td.hc{background:var(--acc-s)!important}
 th.hc,th.hc button{color:var(--acc)}
 /* the roster: as wide as its content; season stats right after the name */
 #grid{width:auto}
 /* kept tight so that a whole week fits next to the stats in a laptop window without a horizontal scroll */
-#grid th,#grid td{padding-left:3px;padding-right:3px}
+#grid th,#grid td{padding-left:2px;padding-right:2px}
 #grid td.name,#grid th.name{padding-left:12px;padding-right:8px}
-#grid td.name{min-width:180px}
+#grid td.name{min-width:160px}
 /* the tags stay to the right of the name; on phones and small tablets they wrap, or the names would push the days away */
 @media (min-width:901px){#grid tbody td.name{white-space:nowrap}}
-#grid th.st{font-size:11px}
-#grid td.st{font-size:12px;color:var(--ink);font-weight:400}
+#grid th.st{font-size:12px}
+#grid td.st{font-size:13px;color:var(--ink);font-weight:400}
 #grid .s0{padding-left:8px}
 #grid .d0{border-left:2px solid var(--line);padding-left:8px}   /* the stats end, the week's days begin */
-#grid th.dh,#grid td.g,#grid td.gx{min-width:40px}
+#grid th.dh,#grid td.g,#grid td.gx{min-width:38px}
 #grid td.past.st{color:var(--ink)}
 tr.sect.sh td{padding-top:14px}
 tr.sect.sh th{background:none;border-bottom:0;padding:14px 4px 4px;font-size:11px;color:var(--mut);font-weight:500;text-transform:none;letter-spacing:0}
-tr.sect td{background:none;color:var(--mut);padding:14px 14px 4px;font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.08em;font-weight:600;border-bottom:0}
+tr.sect td{background:none;color:var(--ink);padding:14px 14px 4px;font-size:14px;text-align:left;font-weight:700;border-bottom:0}
 /* a day with a game: a small "игра" pill instead of the bare 1 */
 td.g,td.gx{font-size:0}
-td.g::before,td.gx::before{content:"игра";display:inline-block;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px}
-td.g::before{background:var(--acc-s);color:var(--acc)}
+td.g::before,td.gx::before{content:"игра";display:inline-block;font-size:12px;font-weight:700;line-height:18px;min-width:22px;padding:1px 6px;border-radius:99px}
+td.g::before{background:var(--acc);color:#fff}
 td.g.past::before{background:var(--past);color:var(--past-ink)}
 td.gx::before{background:none;color:var(--past-ink);text-decoration:line-through}
 td.past{color:var(--past-ink)}
@@ -50,15 +50,14 @@ td.name .meta b{font-weight:700;color:var(--ink)}   /* the position stands out, 
 tr.dropped td.name .meta b,tr.ir td.name .meta b{color:inherit}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;margin-left:6px;border-radius:99px;background:var(--good-s);color:var(--good);font-weight:600;text-decoration:none}
 .tag.w{background:var(--amb-s);color:var(--amb)}
-.tag.d{background:#eef0f6;color:#4b5573}
+.tag.d{background:var(--past);color:var(--mut)}
 .tag.r{background:var(--bad-s);color:var(--bad)}
 .tag.x{background:var(--drop-s);color:var(--drop)}
 .tag.t{background:#f3e8fb;color:#7e22ce}
 .tag.i{background:var(--bad-s);color:var(--bad)}
 td.clk{cursor:pointer}
 td.clk:hover{outline:2px solid var(--acc);outline-offset:-3px;border-radius:6px}
-th.off{color:var(--bad)}
-th.off small{color:var(--bad)}
+th.off,th.off small{color:var(--past-ink)}   /* the NHL pause is not a problem */
 /* row actions (drop, cancel an add, IR): always shown, in a column stuck to the table's right edge, so a wide
    week (a two-week matchup, a narrow window) neither cuts them off nor hides them behind a horizontal scroll */
 .row-actions{display:flex;gap:4px;justify-content:flex-end;padding:0 4px}
@@ -71,8 +70,20 @@ th.off small{color:var(--bad)}
 /* the slot set on ESPN (or the position of a player not on the roster that day) instead of «игра»; red: on the bench with a game although there is room */
 td.sl::before{content:attr(data-s)}
 td.sl.wait::before{opacity:.45}   /* the position while the slot is loading */
-td.sl.bench::before,td.sl.lost::before{padding:2px 4px;font-size:10.5px}
-td.sl.bench::before{background:var(--amb-s);color:var(--amb)}
+td.sl.bench::before,td.sl.lost::before{padding:1px 6px;font-size:12px}
+td.sl.bench::before{background:var(--kick);color:var(--ink)}
 td.sl.lost::before{background:var(--bad);color:#fff}
 td.sl.irs::before{background:var(--past);color:var(--past-ink)}
 .lineup-note{margin:8px 14px;color:var(--bad)}
+/* phones: the week's days instead of the season stats (those are in the player card, a tap on the name) */
+@media (max-width:700px){
+  #grid .st,#grid .stgap{display:none}
+  #grid td.name{min-width:122px;max-width:122px;font-size:14px;padding-right:2px}
+  #grid td.name .meta{display:block;margin:0}
+  #grid td.name .tag:first-of-type{margin-left:0}
+  #grid .acts{position:static}   /* else the buttons cover the weekend */
+  #grid th.off small+small{display:none}
+  #grid .d0{border-left-width:1px;padding-left:4px}
+  #grid th.dh,#grid td.g,#grid td.gx{min-width:29px}
+  #grid td.g::before,#grid td.gx::before{padding:1px 3px;font-size:11px}
+}
