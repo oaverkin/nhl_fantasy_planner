@@ -8,19 +8,19 @@ class NhlCalendar {
   constructor({ data, calc, week, players, opponent = [], today }) {
     this.data = data;
     this.week = week;
-    const past = iso => iso < today, dates = data.schedule.teamList().flatMap(t => data.schedule.gameDates(t.id));
+    const past = iso => iso < today, s = data.schedule;
     /** Days: games is the number of NHL games; room says whether one more F, D or G would get a slot. */
     this.days = week.days.map((x, d) => {
-      const games = dates.filter(iso => iso === x.iso).length / 2, slots = calc.day(players, d);
+      const games = s.gamesOn(x.iso), slots = calc.day(players, d);
       return {
         ...x, games, past: past(x.iso), today: x.iso === today,
-        light: games > 0 && games <= LIGHT_DAY_GAMES,
+        light: s.isLight(x.iso),
         open: games > 0 && !past(x.iso),
         room: SlotCalculator.roomFor(slots), freeSk: slots.freeSk, freeG: slots.freeG,
       };
     });
     const active = players.filter(p => !p.dropped);
-    this.rows = data.schedule.teamList().map(t => this._row(t, active, opponent));
+    this.rows = s.teamList().map(t => this._row(t, active, opponent));
   }
 
   /** gain: games in slots a free agent of the team would add from today, as «Прирост» in the free agent list. */

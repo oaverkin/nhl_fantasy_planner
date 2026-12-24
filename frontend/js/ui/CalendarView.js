@@ -1,6 +1,7 @@
 // "NHL calendar" section («Календарь НХЛ»): NHL teams by the days of the matchup. A cell is coloured by whether
 // my plan has a free slot that day; a click on a day keeps the teams playing then, a click on a team opens
 // my and the opponent's players of it and its best free agents.
+// The switch above the table shows several matchups ahead instead (NhlOutlook).
 const CALENDAR_NARROW = '(max-width:900px)';
 
 class CalendarView {
@@ -9,6 +10,8 @@ class CalendarView {
     this.sort = 'sk';
     this.days = new Set();   // ISO dates of the matchup on screen
     this.open = 0;           // the NHL team opened
+    this.outlook = false;    // several matchups instead of one
+    this.outlookSort = 'games';
     window.matchMedia(CALENDAR_NARROW).addEventListener('change', () => this.render());
   }
 
@@ -17,7 +20,9 @@ class CalendarView {
     if (!b) return;
     const [what, value] = b.dataset.cal.split(':');
     if (what === 'agents') { this.app.showTeamAgents(+value); return; }
-    if (what === 'sort') this.sort = value;
+    if (what === 'mode') this.setOutlook(value === 'many');
+    else if (what === 'osort') this.outlookSort = value;
+    else if (what === 'sort') this.sort = value;
     else if (what === 'day') { if (!this.days.delete(value)) this.days.add(value); }
     else if (what === 'clear') this.days.clear();
     else if (what === 'team') this.open = this.open === +value ? 0 : +value;
@@ -26,20 +31,62 @@ class CalendarView {
     if (again) again.focus({ preventScroll: true });   // the table was rebuilt: the keyboard stays where it was
   }
 
+  /** Several matchups or one; the page title is about one matchup, so the menu state is redrawn too. */
+  setOutlook(on) {
+    if (this.outlook === on) return;
+    this.outlook = on;
+    this.app.nav.render();
+    this.render();
+  }
+
   /** Draws the section; nothing is calculated while another one is on screen. */
   render() {
     const a = this.app;
     if (a.nav.current !== 'cal') return;
     this.narrow = window.matchMedia(CALENDAR_NARROW).matches;   // phones: the gain goes right after the team
+    document.querySelectorAll('[data-cal-help]').forEach(el => { el.hidden = (el.dataset.calHelp === 'many') !== this.outlook; });
+    if (this.outlook) { Html.byId('calendar').innerHTML = this.modeHtml() + this.outlookHtml(); return; }
     const cal = this.cal = new NhlCalendar({
       data: a.data, calc: a.calc, week: a.week, players: a.plan.players, today: a.today,
       opponent: NhlGames.oppPlayers(a.compare.opponentOf(a.week.start)),
     });
     this.days.forEach(iso => { if (!cal.days.some(d => d.iso === iso && d.open)) this.days.delete(iso); });
     const rows = cal.list([...this.days], this.sort);
-    Html.byId('calendar').innerHTML = this.filterHtml(rows.length) +
+    Html.byId('calendar').innerHTML = this.modeHtml() + this.filterHtml(rows.length) +
       `<div class="card tablecard"><div class="scroll"><table class="cal"><thead>${this.headHtml()}</thead>` +
       `<tbody>${this.countsHtml()}${rows.map((r, i) => this.rowHtml(r, i)).join('')}</tbody></table></div></div>`;
+  }
+
+  modeHtml() {
+    const btn = (mode, label, on) => `<button type="button" data-cal="mode:${mode}" class="${on ? 'on' : ''}" aria-pressed="${on}">${label}</button>`;
+    return `<div class="cal-mode" role="group" aria-label="Период">${btn('one', 'Тур', !this.outlook)}${btn('many', 'Несколько туров', this.outlook)}</div>`;
+  }
+
+  static logo(abbr) { return `<img src="https://a.espncdn.com/i/teamlogos/nhl/500/${abbr.toLowerCase()}.png" alt="" width="22" height="22">`; }
+
+  /** Several matchups: games of every team in each, darker where there are more than other teams have. */
+  outlookHtml() {
+    const a = this.app, o = new NhlOutlook(a.data, a.calendar, a.today), sort = this.outlookSort;
+    if (!o.weeks.length) return '<p class="empty">Расписания следующих туров пока нет: обновите данные с ESPN.</p>';
+    const th = (key, label, title, cls = '') => this.sortHead('osort', sort, key, label, title, cls);
+    const short = w => DateUtil.formatRange(w.from, w.end).replace(/([а-я]{3})[а-я]+/g, '$1');
+    const join = (team, weeks, totals) => team + (this.narrow ? totals + weeks : weeks + totals);
+    const head = join(th('name', 'Команда', 'Сортировать по названию', 'tm'),
+      o.weeks.map(w => th(w.start, `Тур ${w.id}<small>${short(w)}</small>`, w.from > w.start ? 'Осталось игр в этом туре, с сегодняшнего дня' : 'Сортировать по играм этого тура', 'wk')).join(''),
+      th('games', 'Всего', 'Игр за все показанные туры') + th('light', 'Лёгк.', 'Из них в лёгкие дни: играет не больше половины команд НХЛ') + th('mine', 'Мои', 'Моих игроков сейчас в команде'));
+    const row = (r, i) => `<tr class="${i % 2 ? '' : 'z'}">` + join(
+      `<td class="tm"><span class="tn" title="${Html.escapeAttr(r.name)}">${CalendarView.logo(r.abbr)}<span>${this.narrow ? r.abbr : Html.text(r.name)}</span></span></td>`,
+      r.cells.map(c => `<td class="heat${c.heat > .85 ? ' hot' : ''}" style="--h:${Math.round(c.heat * 85)}%" title="Игр: ${c.games}, в лёгкие дни: ${c.light}">${c.games}<small>${c.light ? '·' + c.light : ''}</small></td>`).join(''),
+      `<td class="sum">${r.games}</td><td>${r.light || ''}</td><td>${r.mine ? `<b class="me">${r.mine}</b>` : ''}</td>`) + '</tr>';
+    return `<h1 class="cal-title">Туры ${o.weeks[0].id}–${o.weeks[o.weeks.length - 1].id}: игр у команд</h1>` +
+      `<div class="card tablecard"><div class="scroll"><table class="cal many"><thead><tr>${head}</tr></thead><tbody>${o.list(sort).map(row).join('')}</tbody></table></div></div>`;
+  }
+
+  /** A sortable column header; action is what the click means in onClick. */
+  sortHead(action, sorted, key, label, title, cls = '') {
+    const on = sorted === key;
+    return `<th class="${cls}${on ? ' on' : ''}"${on ? ` aria-sort="${key === 'name' ? 'ascending' : 'descending'}"` : ''}>` +
+      `<button type="button" data-cal="${action}:${key}" title="${title}">${label}${on ? ' ↓' : ''}</button></th>`;
   }
 
   /** Puts a row together: the team, the days, the totals and the gain (before the days on a narrow screen). */
@@ -52,8 +99,7 @@ class CalendarView {
   }
 
   headHtml() {
-    const th = (key, label, title, cls = '') => `<th class="${cls}${this.sort === key ? ' on' : ''}"${this.sort === key ? ' aria-sort="' + (key === 'name' ? 'ascending' : 'descending') + '"' : ''}>` +
-      `<button type="button" data-cal="sort:${key}" title="${title}">${label}${this.sort === key ? ' ↓' : ''}</button></th>`;
+    const th = (key, label, title, cls) => this.sortHead('sort', this.sort, key, label, title, cls);
     const days = this.cal.days.map(d => `<th class="${this.dayClass(d)}"><button type="button" data-cal="day:${d.iso}" aria-pressed="${this.days.has(d.iso)}"${d.open ? ' title="Оставить команды, которые играют в этот день"' : ' disabled'}>${d.wd}<small>${d.dom}</small></button></th>`).join('');
     return '<tr>' + this.columns(th('name', 'Команда', 'Сортировать по названию', 'tm'), days,
       th('games', 'Игр', 'Игр команды за тур') + th('light', 'Лёгк.', 'Осталось игр в лёгкие дни: играет не больше половины команд НХЛ') +
@@ -81,7 +127,7 @@ class CalendarView {
     const badge = (l, cls) => `<td>${l.length ? `<b class="${cls}">${l.length}</b>` : ''}</td>`;
     const gain = (n, title = '') => `<td class="gain"${title ? ` title="${title}"` : ''}>${past ? '' : CalendarView.deltaHtml(n)}</td>`;
     const team = `<td class="tm"><button type="button" data-cal="team:${r.id}" aria-expanded="${open}" title="${Html.escapeAttr(r.name)}: игроки">` +
-      `<img src="https://a.espncdn.com/i/teamlogos/nhl/500/${r.abbr.toLowerCase()}.png" alt="" width="22" height="22"><span>${this.narrow ? r.abbr : Html.text(r.name)}</span></button></td>`;
+      `${CalendarView.logo(r.abbr)}<span>${this.narrow ? r.abbr : Html.text(r.name)}</span></button></td>`;
     return `<tr class="${i % 2 ? '' : 'z'}${open ? ' open' : ''}">` + this.columns(team,
       r.cells.map((c, d) => `<td class="${this.dayClass(this.cal.days[d])}">${c ? CalendarView.gameHtml(c) : ''}</td>`).join(''),
       `<td class="sum">${r.games}</td><td>${r.light || ''}</td>${badge(r.mine, 'me')}${badge(r.theirs, 'op')}`,

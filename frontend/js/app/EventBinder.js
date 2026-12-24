@@ -11,6 +11,7 @@ class EventBinder {
       const b = e.target.closest('a[data-w]');
       if (!b || EventBinder.opensElsewhere(e)) return;
       e.preventDefault();
+      if (a.nav.current === 'cal') a.calendarView.setOutlook(false);   // a matchup chosen: back from the outlook to it
       if (b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));

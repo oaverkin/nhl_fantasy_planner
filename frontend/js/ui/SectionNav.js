@@ -63,7 +63,8 @@ class SectionNav {
     if (location.hash !== href) history.replaceState(null, '', href);
     document.querySelectorAll('section.view').forEach(v => { v.hidden = v.dataset.view !== this.current; });
     document.querySelector('.topbtns').hidden = this.current !== 'plan';   // roster buttons only next to the roster
-    document.querySelector('.top').hidden = this.current === 'nhl';        // the week's summary is not about the day's games
+    document.querySelector('.top').hidden = this.current === 'nhl'         // the week's summary is not about the day's games
+      || (this.current === 'cal' && this.app.calendarView.outlook);        // nor about several weeks
     Html.byId('weekNav').hidden = !SectionNav.hasWeeks(this.current);
     document.querySelectorAll('#nav .it').forEach(b => {
       const on = b.dataset.sec === this.current;

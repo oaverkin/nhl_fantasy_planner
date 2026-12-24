@@ -117,6 +117,7 @@ nhl_fantasy_planner/
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
 │       │   ├── NhlCalendar      календарь НХЛ на тур: игры команд по дням и свободные слоты плана
+│       │   ├── NhlOutlook       игры команд НХЛ на несколько туров вперёд
 │       │   └── Favorites        избранные свободные агенты (до 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
@@ -186,7 +187,9 @@ nhl_fantasy_planner/
   сколько матчей НХЛ в день (жёлтым — лёгкие дни, играет не больше половины команд) и сколько у вас свободных слотов. Справа —
   сколько игр у команды, сколько в ней ваших игроков и игроков соперника и «Прирост»: сколько игр в слотах добавит её полевой
   игрок или вратарь. Нажмите на день (или несколько), чтобы оставить команды, которые в него играют; на заголовок колонки,
-  чтобы отсортировать; на команду, чтобы увидеть игроков и свободных агентов с кнопкой «+». Запросов к ESPN не добавляет.
+  чтобы отсортировать; на команду, чтобы увидеть игроков и свободных агентов с кнопкой «+». Переключатель «Несколько туров»
+  показывает, сколько игр у каждой команды в каждом из следующих туров (пока есть расписание, около 60 дней) и сколько из них
+  в лёгкие дни. Запросов к ESPN не добавляет.
 - **Раздел «Матчи НХЛ».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
   Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
   игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
@@ -401,6 +404,7 @@ nhl_fantasy_planner/
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
 │       │   ├── NhlCalendar      a matchup's NHL calendar: team games by day against the plan's free slots
+│       │   ├── NhlOutlook       NHL teams' games over several matchups ahead
 │       │   └── Favorites        favorite free agents (up to 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
@@ -469,7 +473,9 @@ nhl_fantasy_planner/
   in two days. On top: the number of NHL games a day (light days, at most half of the teams playing, are yellow) and your free
   slots. On the right: the team's games, how many of your and the opponent's players it has, and the gain, the games in slots
   a skater or a goalie of the team would add. Click a day (or several) to keep the teams playing then, a column header to sort,
-  a team to see its players and free agents with the "+" button. It makes no extra ESPN requests.
+  a team to see its players and free agents with the "+" button. The "Несколько туров" (several matchups) switch shows how many games
+  every team has in each of the next matchups (as far as the schedule goes, about 60 days) and how many of them are on light
+  days. It makes no extra ESPN requests.
 - **"NHL games" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
   The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
   shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the

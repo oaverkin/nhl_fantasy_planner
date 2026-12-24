@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,LineupRepository,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList,SectionNav,LineupRepository,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -897,6 +897,22 @@ test('NhlCalendar: отбор по дням и сортировка', () => {
   assert.deepStrictEqual(abbr(['2026-12-28', '2026-12-30']), ['BOS']);
   assert.deepStrictEqual(abbr([], 'mine'), ['CGY', 'BOS', 'BUF']);
   assert.deepStrictEqual(abbr([], 'name'), ['BOS', 'BUF', 'CGY']);
+});
+
+test('NhlOutlook: игры по турам с сегодняшнего дня, лёгкие дни, сортировка', () => {
+  const busy = '2027-01-05', teams = { 1: ['BOS', ['2026-12-28', '2026-12-30', busy, '2027-01-12']], 2: ['BUF', ['2026-12-30', busy, '2027-01-06']] };
+  for (let i = 100; i < 116; i++) teams[i] = ['T' + i, [busy]];   // 18 teams play that day: not a light one
+  const d = mkData(teams);
+  d.dataEnd = '2027-01-12';                     // matchup 16 is not covered to its end
+  d.roster = [{ name: 'A', pos: 1, team: 2 }, { name: 'B', pos: 1, team: 2, out: '2026-12-30' }];
+  const o = new NhlOutlook(d, cal, '2026-12-29'), row = id => o.rows.find(r => r.id === id);
+  assert.deepStrictEqual(o.weeks.map(w => [w.id, w.from]), [[14, '2026-12-29'], [15, '2027-01-04']]);
+  assert.deepStrictEqual(row(1).cells.map(c => [c.games, c.light, c.heat]), [[1, 1, 1], [1, 0, 0]]);   // the 28th is over
+  assert.deepStrictEqual(row(2).cells.map(c => [c.games, c.light, c.heat]), [[1, 1, 1], [2, 1, 1]]);
+  assert.deepStrictEqual([row(2).games, row(2).light, row(2).mine], [3, 2, 1]);
+  assert.deepStrictEqual(o.list().slice(0, 2).map(r => r.abbr), ['BUF', 'BOS']);
+  assert.strictEqual(o.list('2027-01-04')[0].abbr, 'BUF');
+  assert.strictEqual(o.list('name')[0].abbr, 'BOS');
 });
 
 console.log('\nПройдено тестов: ' + passed);

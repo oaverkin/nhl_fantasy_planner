@@ -130,11 +130,16 @@
   <section class="view" data-view="cal" hidden>
     <div id="calendar"></div>
     <details class="help"><summary>Как читать календарь</summary>
-      <ul class="cal-help">
+      <ul class="cal-help" data-cal-help="one">
         <li><span class="gm fit">DAL</span> в этот день у вас есть место полевому игроку, <span class="gm part">DAL</span> место только нападающему или только защитнику, <span class="gm none">DAL</span> места нет, сядет на скамейку, <span class="gm done">DAL</span> сыграно. «@» — матч в гостях.</li>
         <li><span class="gm fit b2b">DAL</span> второй матч за два дня: основной вратарь часто отдыхает.</li>
         <li>«Полевой» и «Вратарь» — на сколько игр в слотах вырастет тур, если добавить игрока этой команды в текущий план (никого не убирая), как «Прирост» в свободных агентах.</li>
         <li>Жёлтое число матчей — лёгкий день: играет не больше половины команд НХЛ. «Лёгк.» — сколько таких игр у команды осталось.</li>
+      </ul>
+      <ul class="cal-help" data-cal-help="many" hidden>
+        <li>Крупно — сколько игр у команды в туре, мелко после точки — сколько из них в лёгкие дни (играет не больше половины команд НХЛ). В текущем туре считаются игры с сегодняшнего дня.</li>
+        <li>Чем темнее клетка, тем больше игр относительно других команд в этом туре.</li>
+        <li>Свободные слоты здесь не учитываются: состав к тому времени поменяется. Для них выберите тур в меню слева.</li>
       </ul>
     </details>
   </section>
@@ -183,6 +188,7 @@
 <script src="js/domain/Favorites.js"></script>
 <script src="js/domain/NhlGames.js"></script>
 <script src="js/domain/NhlCalendar.js"></script>
+<script src="js/domain/NhlOutlook.js"></script>
 <script src="js/services/LocalStore.js"></script>
 <script src="js/services/Repositories.js"></script>
 <script src="js/services/LiveApi.js"></script>
