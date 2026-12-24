@@ -296,6 +296,26 @@ test('вкладки: прошлая неделя перед текущей, з�
   assert.ok(cal.isPast('2026-12-08', '2026-12-07'));   // no such week in the calendar
 });
 
+test('вкладки: текущий тур есть всегда, даже без расписания; остальные туры без расписания не предлагаются', () => {
+  const end = '2027-01-28';   // the end of the built-in snapshot
+  assert.deepStrictEqual(cal.weeksFrom('2027-01-24', 3, end, 1), ['2027-01-11', '2027-01-18']);
+  assert.deepStrictEqual(cal.weeksFrom('2027-01-29', 3, end, 1), ['2027-01-18', '2027-01-25']);   // covered only in part
+  ['2027-02-01', '2027-02-03', '2027-02-08', '2027-02-14'].forEach(d =>                           // the 14-day matchup
+    assert.deepStrictEqual(cal.weeksFrom(d, 3, end, 1), ['2027-02-01'], d));
+  assert.deepStrictEqual(cal.weeksFrom('2027-02-15', 3, end, 1), ['2027-02-15']);
+  for (let d = MATCHUPS[0][1]; d <= MATCHUPS[MATCHUPS.length - 1][2]; d = DateUtil.addDays(d, 1)) {
+    assert.ok(cal.weekContaining(d, cal.weeksFrom(d, 3, end, 1)), d);
+  }
+  assert.strictEqual(cal.weeksFrom('2027-06-01', 3, end, 1).length, 1);   // after the season the page opens too
+});
+
+test('история запрашивается с прошлого тура, даже если его вкладки ещё нет', () => {
+  assert.strictEqual(cal.historyStart('2026-12-07', 3, 1), '2026-11-30');
+  assert.strictEqual(cal.historyStart('2027-02-03', 3, 1), '2027-01-25');
+  assert.strictEqual(cal.historyStart('2027-02-16', 3, 1), '2027-02-01');
+  assert.strictEqual(cal.historyStart('2026-09-30', 3, 1), '2026-09-29');   // the season's first matchup
+});
+
 test('прошлая неделя по боксскорам: пришёл, ушёл, IR', () => {
   const w = new Week('2026-11-30', cal), lu = {};
   w.days.forEach(({ iso }, i) => {
