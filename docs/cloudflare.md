@@ -52,6 +52,7 @@ Checked in December 2026.
 - **The Access application** on `nhl.averinteractive.com`: 1-month session, an Allow rule with a list of e-mails,
   One-time PIN only, instant authentication on. Its AUD tag is `ACCESS_AUD` in `wrangler.jsonc` (not a secret).
 - **To add a member:** Zero Trust → Access controls → Policies → the Allow rule → Include → Emails → add the e-mail.
-- The production `workers.dev` address is turned off (Domains → Worker URL → Production) so that Access cannot be
-  bypassed. Preview addresses are open: they have no plans, and the league data is public on ESPN. "Enable Access"
-  in the same place closes them.
+- The production `workers.dev` address is turned off by `"workers_dev": false` in `wrangler.jsonc` so that
+  Access cannot be bypassed. Turning it off only in the dashboard does not last: the next deploy turns it on again.
+  Preview addresses are open: they have no plans, and the league data is public on ESPN. "Enable Access"
+  in Domains → Worker URL closes them.
