@@ -3,8 +3,8 @@ class Schedule {
   /** @param teams { team id: [abbreviation, [game dates]] } */
   constructor(teams) {
     this.teams = teams;
-    this.allDates = new Set();
-    for (const k in teams) teams[k][1].forEach(d => this.allDates.add(d));
+    this.playing = {};   // { date: number of teams playing }
+    for (const k in teams) teams[k][1].forEach(d => { this.playing[d] = (this.playing[d] || 0) + 1; });
   }
 
   abbr(teamId) { return (this.teams[teamId] || ['?'])[0]; }
@@ -24,5 +24,11 @@ class Schedule {
     return r;
   }
 
-  hasAnyGame(iso) { return this.allDates.has(iso); }
+  hasAnyGame(iso) { return !!this.playing[iso]; }
+
+  /** The number of NHL games on a day. */
+  gamesOn(iso) { return (this.playing[iso] || 0) / 2; }
+
+  /** A light day: there are games, but at most half of the teams play. */
+  isLight(iso) { return this.hasAnyGame(iso) && this.gamesOn(iso) <= LIGHT_DAY_GAMES; }
 }
