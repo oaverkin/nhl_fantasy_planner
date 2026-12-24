@@ -78,12 +78,19 @@ td.sl.irs::before{background:var(--past);color:var(--past-ink)}
 /* phones: the week's days instead of the season stats (those are in the player card, a tap on the name) */
 @media (max-width:700px){
   #grid .st,#grid .stgap{display:none}
-  #grid td.name{min-width:122px;max-width:122px;font-size:14px;padding-right:2px}
+  #grid td.name{min-width:114px;max-width:114px;font-size:14px;padding-left:8px;padding-right:2px}
+  #grid td.name .pn{white-space:normal}
+  #grid tbody td.name,#grid tfoot td.name,#grid th.name{position:sticky;left:0;z-index:1}   /* the name stays when the row is scrolled to its buttons */
+  #grid tbody td.name{background:var(--card)}
+  #grid tbody tr.z td.name{background:var(--zebra)}
+  #grid tfoot td:not(.name){padding-left:0;padding-right:0;font-size:11px;font-variant-numeric:normal}   /* «12/14» */
   #grid td.name .meta{display:block;margin:0}
-  #grid td.name .tag:first-of-type{margin-left:0}
+  #grid td.name .pn+.tag{margin-left:0}
   #grid .acts{position:static}   /* else the buttons cover the weekend */
   #grid th.off small+small{display:none}
   #grid .d0{border-left-width:1px;padding-left:4px}
-  #grid th.dh,#grid td.g,#grid td.gx{min-width:29px}
-  #grid td.g::before,#grid td.gx::before{padding:1px 3px;font-size:11px}
+  /* all seven days fit a 360 px screen: the widest mark, «Bench», must not stretch its column */
+  #grid th.dh,#grid td.g,#grid td.gx{min-width:29px;padding-left:1px;padding-right:1px}
+  #grid td.g::before,#grid td.gx::before{padding:1px 2px;font-size:11px}
+  #grid td.sl.bench::before,#grid td.sl.lost::before{padding:1px;font-size:10px}
 }

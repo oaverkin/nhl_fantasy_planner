@@ -110,7 +110,7 @@ button.plink:active{transform:none}
 .pc-name b{font-weight:700}
 .pc-name .num{color:var(--past-ink);margin-right:8px;font-weight:300}
 .pc-who dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}
-.pc-who dt{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.06em;align-self:center}
+.pc-who dt{color:var(--mut);align-self:center}
 .pc-who dd{margin:0}
 .pc .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .pc .dot.g{background:var(--good)} .pc .dot.a{background:var(--amb)} .pc .dot.r{background:var(--bad)}

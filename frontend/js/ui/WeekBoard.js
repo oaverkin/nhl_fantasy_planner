@@ -27,8 +27,8 @@ class WeekBoard {
       `<div class="wb-g ${label.toLowerCase()}"><small>${label}</small><span>${WeekBoard.pucks(filled(c), n)}</span></div>`).join('');
     const free = c.freeSk + c.freeG;
     return `<div class="wb-d ${cls}">${head}<div class="rink" aria-hidden="true">${groups}</div>` +
-      `<div class="wb-f"><b>${c.played}</b> из ${all}${free ? '' : ', полно'}` +
-      `${bench ? `<span class="wb-b"><i class="pk bn"></i>${bench} на скамейке</span>` : ''}</div></div>`;
+      `<div class="wb-f"><b>${c.played}</b> из ${all}${free ? '' : '<span>, полно</span>'}` +
+      `${bench ? `<span class="wb-b"><i class="pk bn"></i>${bench}<span> на скамейке</span></span>` : ''}</div></div>`;
   }
 
   static pucks(on, n) { return Array.from({ length: n }, (_, i) => `<i class="pk${i < on ? ' on' : ''}"></i>`).join(''); }

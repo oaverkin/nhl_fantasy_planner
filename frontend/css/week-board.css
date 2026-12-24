@@ -46,4 +46,5 @@
   .wb-d.off .rink{padding:4px 0;font-size:12px}
   .wb-d.off .rink span{writing-mode:vertical-rl;margin:auto}
   .wb-f{font-size:12px;padding:0}
+  .wb-f>span:not(.wb-b),.wb-b span{display:none}   /* the yellow puck and the number; the key below names it */
 }
