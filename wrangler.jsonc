@@ -5,6 +5,10 @@
   "name": "nhl-fantasy-planner",
   "main": "worker/src/index.js",
   "compatibility_date": "2025-12-01",
+  // No production workers.dev address: it would bypass Access. It must be off here, not only in the dashboard,
+  // or the next deploy turns it on again. preview_urls keeps the addresses of pull request previews
+  "workers_dev": false,
+  "preview_urls": true,
   "assets": {
     "directory": "./frontend",
     "binding": "ASSETS",
