@@ -146,7 +146,7 @@ class CalendarView {
     const [cls, hint] = !room ? ['done', 'Сыграно'] : room.F && room.D ? ['fit', 'Есть место полевому игроку']
       : sk ? ['part', room.F ? 'Есть место только нападающему' : 'Есть место только защитнику'] : ['none', 'Для полевых мест нет: сядет на скамейку'];
     const goalie = !room ? '' : room.G ? '; вратарю место есть' : '; вратарю места нет';
-    return `<span class="gm ${cls}${c.second ? ' b2b' : ''}" title="${hint}${goalie}${c.second ? '; второй матч за два дня' : ''}">${c.opp ? (c.home ? '' : '@') + Html.text(c.opp) : 'игра'}</span>`;
+    return `<span class="cg ${cls}${c.second ? ' b2b' : ''}" title="${hint}${goalie}${c.second ? '; второй матч за два дня' : ''}">${c.opp ? (c.home ? '' : '@') + Html.text(c.opp) : 'игра'}</span>`;
   }
 
   /** The opened team: my players, the opponent's, and its free agents with the gain and the add button. */
