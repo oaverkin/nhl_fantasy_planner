@@ -1,0 +1,56 @@
+/* "NHL calendar" section: NHL teams by the days of the matchup */
+table.cal{width:auto}
+.cal th,.cal td{padding:4px 7px}
+.cal th button,.cal .tm button{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:inherit}
+.cal th button:hover:not(:disabled){color:var(--acc)}
+.cal th button:disabled{opacity:1}
+.cal th.on button{color:var(--acc);font-weight:700}
+.cal th.cd{min-width:62px}
+.cal th.cd button{display:block;width:100%}
+.cal .tm{text-align:left;padding-left:14px;font-weight:550}
+.cal .tm button{display:flex;align-items:center;gap:8px;width:100%}
+.cal .tm button:hover span{color:var(--acc);text-decoration:underline}
+.cal .tm img{object-fit:contain}
+.cal td.today,.cal th.today{box-shadow:inset 2px 0 var(--acc),inset -2px 0 var(--acc)}
+.cal th.pick,.cal tr td.pick{background:var(--acc-s)}
+.cal th.pick button,.cal th.pick small{color:var(--acc)}
+.cal .cnt td{color:var(--mut);font-size:12.5px;background:#faf9f6}
+.cal .cnt .tm{font-weight:400}
+.cal .cnt .cap{font-size:11px}
+.cal .light{display:inline-block;min-width:22px;padding:1px 6px;border-radius:6px;background:var(--amb-s);color:var(--amb)}
+.cal .free{color:var(--good);font-weight:700}
+.cal .full{color:var(--past-ink)}
+.cal .free+span,.cal .full+span{margin-left:6px;font-size:11px}
+/* a game: teal, there is a slot; pale teal, for one position only; grey, the bench; no fill, played */
+.gm{display:inline-block;position:relative;min-width:46px;padding:2px 6px;border-radius:6px;font-size:11.5px;font-weight:600;text-align:center}
+.gm.fit{background:var(--acc);color:#fff}
+.gm.part{background:#bfe3dd;color:var(--acc-h)}
+.gm.none{background:#ebe8e0;color:#6f6a5f}
+.gm.done{color:var(--past-ink)}
+.gm.b2b::after{content:"";position:absolute;right:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--bad);border:1.5px solid #fff}
+.cal .sum{font-weight:700}
+.cal b.me,.cal b.op{display:inline-block;min-width:22px;border-radius:99px;font-size:12px;background:var(--acc-s);color:var(--acc)}
+.cal b.op{background:var(--amb-s);color:var(--amb)}
+.cal td.gain{text-align:center}
+.cal tr.open td{background:var(--acc-s)}
+.cal .det td{padding:12px 14px 16px;text-align:left;white-space:normal}
+.det-in{display:grid;grid-template-columns:1fr 1fr 2fr;gap:24px}
+.det-in ul{list-style:none;margin:0;padding:0}
+.det-in li{padding:3px 0;font-size:13px}
+.det-in li b{color:var(--mut);font-size:11.5px}
+.det-in li.none,.det-in small{color:var(--mut)}
+.det-in .fa li:not(.none){display:grid;grid-template-columns:minmax(0,1fr) 58px 46px 34px 34px;align-items:center;gap:6px}
+.det-in button.add{padding:1px 8px}
+.det-in button.link{margin-top:6px}
+.cal-flt{margin:0 0 10px}
+.cal-help{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+@media (max-width:900px){
+  .cal th,.cal td{padding:4px 3px}
+  .cal .tm{padding-left:8px;position:sticky;left:0;z-index:1;background:var(--card)}
+  .cal tr.z .tm{background:var(--zebra)}
+  .cal tr.open .tm{background:var(--acc-s)}
+  .cal .cnt .tm{white-space:normal;font-size:11px;width:72px;background:#faf9f6}
+  .cal th.cd{min-width:48px}
+  .gm{min-width:42px;padding:2px 3px}
+  .det-in{grid-template-columns:minmax(0,1fr);gap:14px;width:calc(100vw - 84px);max-width:560px;position:sticky;left:14px}
+}

@@ -1,8 +1,8 @@
-// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games).
+// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games, NHL calendar).
 // The section and the week are in the address (#vs, #vs/2026-12-28), so they survive a reload, can be bookmarked
 // and opened in a new browser tab. Without a section the last chosen one from localStorage opens;
 // without a week, the default (running) one, and its address has no week.
-const SECTIONS = ['plan', 'vs', 'agents', 'score', 'nhl'];
+const SECTIONS = ['plan', 'vs', 'agents', 'score', 'nhl', 'cal'];
 const SECTIONS_NO_WEEKS = ['nhl'];        // the week does not matter here, so the menu hides the week list
 const SECTIONS_NO_PAST = ['agents'];      // nobody can be added to a finished week, so the list has no past ones
 
@@ -52,6 +52,7 @@ class SectionNav {
     if (start !== this.app.week.start) this.app.switchWeek(start);   // a past week was open, this section has none
     this.app.weekTabs.render();   // week links lead to the section on screen
     this.render();
+    this.app.calendarView.render();
     this.app.nhl.tick();
     window.scrollTo(0, 0);
   }

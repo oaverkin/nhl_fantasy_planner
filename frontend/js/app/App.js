@@ -31,6 +31,7 @@ class App {
     this.todayCard = new TodayCard(this);
     this.stepsStrip = new StepsStrip(this);
     this.agents = new FreeAgentList(this);
+    this.calendarView = new CalendarView(this);
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
     this.nav = new SectionNav(this);
@@ -304,6 +305,7 @@ class App {
     this.rosterShown = this.roster.render(summary);
     this.agentsShown = this.agents.render();
     this.agents.renderCount();
+    this.calendarView.render();
     this.nav.render();
     this.save();
   }
@@ -330,6 +332,17 @@ class App {
       }
       this.renderAgents();
     }, SEARCH_DELAY_MS);
+  }
+
+  /** Opens the free agents of one NHL team, the other filters cleared. */
+  showTeamAgents(team) {
+    Html.byId('teamf').value = team;
+    Html.byId('q').value = '';
+    Html.byId('favOnly').checked = false;
+    this.agents.setPos('');
+    this.agents.days.clear();
+    this.renderAgents();
+    this.nav.show('agents');
   }
 
   /** Redraws only the agent list (filters). */

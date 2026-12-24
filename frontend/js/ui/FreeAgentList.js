@@ -232,21 +232,27 @@ class FreeAgentList {
     return `<p class="note">${s.error ? 'Поиск на ESPN не удался: ' + Html.text(s.error) : 'Ищу игроков других команд на ESPN…'}</p>`;
   }
 
+  /** The «+» button: adds the player to the plan of the week on screen. */
+  addButtonHtml(p, limitReached) {
+    const a = this.app;
+    const past = a.isPastWeek(a.week.start);
+    const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
+      : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
+    return `<button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>`;
+  }
+
   rowHtml({ p, delta, games }, limitReached, f, labels) {
     const a = this.app, g = a.calc.gameIndexes(p);
     const dots = `<span class="dots">` + a.week.days.map((x, d) =>
       `<i class="${g.includes(d) ? 'on' : ''}" title="${x.wd}, ${x.dom} ${MONTHS[x.month]}${g.includes(d) ? ' — игра' : ''}"></i>`).join('') + `</span>`;
     const tags = (p.ot ? `<span class="tag t">у «${Html.text(p.ot)}»</span>` : '') +
       (p.wv ? '<span class="tag w">вейверы</span>' : '') + RosterTable.injuryTag(p.inj);
-    const past = a.isPastWeek(a.week.start);
-    const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
-      : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
     const st = a.data.stats[p.name], idx = FreeAgentList.statIndex(f.sort);
     const cells = labels.map((l, i) => `<td class="st${i ? '' : ' s0'}${i === idx ? ' on' : ''}" data-c="${i}">${st ? PlayerStatsView.format(l, st[i]) : '-'}</td>`).join('');
     // one line, as in the roster: star, name, «NYR F», tags; then the week's game days in their own column
     return `<tr><td class="pl">${this.starHtml(p.name)}<span class="pn">${PlayerCard.link(a.data, p.name)}${RosterTable.metaHtml(p, a.data)}</span>${tags}</td><td class="dw">${dots}</td>` +
       cells + `<td class="gm${f.sort === 'games' ? ' on' : ''}">${games}</td><td class="ow${f.sort === 'own' ? ' on' : ''}">${p.own}</td>` +
       `<td class="dl"><span class="delta ${delta > 0 ? 'pos' : 'neg'}">${delta > 0 ? '+' : ''}${delta}</span></td>` +
-      `<td class="ad"><button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button></td></tr>`;
+      `<td class="ad">${this.addButtonHtml(p, limitReached)}</td></tr>`;
   }
 }
