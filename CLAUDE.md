@@ -10,9 +10,9 @@
 
 Поток данных: `PlannerDataBuilder.build()` → `/api/data` (компактный JSON) → `LeagueData.apply()` → доменные классы (`SlotCalculator`, `WeekPlan`, `PlanSummary`, …) → UI-классы рисуют в существующие id. Планы хранятся в `espn_plans.json` через `/api/plans` и переносятся на свежий состав через `PlanMerger`.
 
-## Журнал работы
+## Текущее состояние
 
-`PROGRESS.md` в корне: что сделано, что в работе и что дальше. После каждой задачи (PR) добавлять запись сверху раздела «Сделано» и обновлять «Дальше».
+`PROGRESS.md` в корне: только что в работе и что дальше. Историю там не вести: сделанное удалять (оно есть в git и описаниях PR), новые планы добавлять. Если PR ничего в планах не меняет, файл не трогать. Неочевидные выводы записывать сюда, в «Неочевидное», а решения и настройку облачной версии в `docs/cloudflare.md`.
 
 ## Рабочий процесс
 
@@ -39,4 +39,5 @@ PYTHONIOENCODING=utf-8 python -W ignore -m unittest discover tests < /dev/null  
 - **Секреты.** В `espn_config.json` лежат cookies `espn_s2`/`SWID`. Не коммитить, не выводить в логи и не отправлять во внешние сервисы. `espn_plans.json` содержит личные планы и тоже в `.gitignore`.
 - **Отладка на живых данных.** Можно запустить скрипт из scratchpad с `sys.path.insert(0, '.')`, `ConfigStore().load()` и `EspnClient(settings)`. Все запросы только на чтение.
 - **Облачная версия (Cloudflare Worker).** `wrangler.jsonc` в корне, код в `worker/src/`, тесты `node tests/test_worker.mjs`. Страница `frontend/` общая с Python-версией и отдаётся как статические файлы, в Worker попадает только `/api/*`. Контракт ответов API должен совпадать с `backend/http_server.py`; только у облака есть `/api/me` и `/api/teams` (пользователь из Cloudflare Access и выбор лиги и команды). Без переменных `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` Worker работает без входа для команды `LEAGUE_ID`/`TEAM_ID`, так тестируется локально. Проверка конфига без входа в Cloudflare: `npx wrangler deploy --dry-run`.
+- **Скриншоты справки** (`frontend/help/*.jpg`) сняты на живых данных. Если интерфейс заметно поменялся, их нужно переснять, а почту на них заменить на `user@example.com`.
 - **Две реализации `/api/data`.** Модули `worker/src/*.js` повторяют `backend/*.py` один к одному. Любую правку сборки данных вносите в обе, иначе упадёт `tests/test_worker_parity.py`: он записывает ответы поддельного ESPN из `tests/test_backend.py`, проигрывает их через JS (`tests/worker_replay.mjs`) и сравнивает JSON. Округление как в Python (`pyRound`, половина к чётному), даты по ET через `worker/src/dates.js`.

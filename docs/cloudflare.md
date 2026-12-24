@@ -1,0 +1,57 @@
+# Cloudflare version: facts and decisions
+
+Why the online version (`nhl.averinteractive.com`) is built the way it is, and how its account is set up.
+The code is in `worker/src/`, the settings are in `wrangler.jsonc` (explained in its comments).
+Checked in December 2026.
+
+## ESPN from Cloudflare
+
+- **ESPN answers a Worker.** All 10 kinds of requests the app makes return `200 json`.
+- **No ESPN keys are needed while the league is open for viewing.** This is a setting of the league's
+  commissioner. Without cookies only `mTransactions2` is about 1 KB smaller (probably pending trades are hidden;
+  the app uses only completed ones). If a league is closed, `ESPN_S2` and `SWID` can be set as Worker secrets.
+- **Answer sizes:** a day's box score ~666 KB, matchups ~811 KB, free agents ~473 KB, schedule ~462 KB
+  (measured before the port).
+
+## Why Workers Paid ($5 a month)
+
+- Building `/api/data` on live data took ~1.9 s and **102 ms of CPU**; the free plan allows 10 ms. Most of it is
+  parsing several MB of ESPN's JSON, so code changes will not get it under the limit.
+- A cold build with two weeks of history makes up to ~57 subrequests; the free plan allows 50. Over the limit the
+  daily stats, dropped players and opponents came back empty. Past days are cached in the memory of the Worker
+  instance, so later builds make far fewer requests.
+- The log shows the number of requests per build: `{"api":"data","espn":N,"board":M}`. CPU time is in Metrics.
+
+## Decisions
+
+- A separate Worker, `nhl-fantasy-planner`, deployed by Workers Builds after a merge into `main`.
+- The Python version stays in the same repository and keeps working; `frontend/` is shared by both.
+- Sign-in is Cloudflare Access with a one-time code by e-mail. Google sign-in, or our own sign-in with requests and
+  roles, can come later with almost no change to the app code.
+- Plans, favorites and the chosen team are stored in D1 per e-mail, league and team. The plans of the former
+  one-user version (`owner`) go to the first user who chooses the default team. The owner's e-mail is never
+  written in this public repository.
+- Pull request previews have no database, so plans are not saved there: `wrangler preview` does not create one and
+  wants a `database_id`.
+
+## Two leagues
+
+- The members play in two leagues of 10 teams: `1069086703` (Radio Tkachiki 66) and `1615029211`
+  (Radio Tkachiki 99). Both are listed in `LEAGUES`.
+- **Their settings are the same** (`mSettings` compared on 2026-12-21): lineup slots, acquisition limit
+  (5/7 per game day), 20 scoring categories, 27 matchups. So `constants.js` and `matchups.js` are shared, and slots
+  and the calendar are not read from `mSettings`. Come back to this if a league with other settings appears.
+- `mSettings` has no matchup dates: `scheduleSettings.matchupPeriods` maps a matchup to period numbers
+  (`{"1": [1], ...}`), so a calendar would have to be derived in another way.
+
+## The Cloudflare account
+
+- The Worker `averinteractive-site` on `averinteractive.com` is the main site, another project: do not touch it.
+- **Zero Trust Free**, team domain `nhl-fantasy.cloudflareaccess.com`. If the team domain changes, change
+  `ACCESS_TEAM_DOMAIN` in `wrangler.jsonc` too, otherwise the Worker answers 401 to everything.
+- **The Access application** on `nhl.averinteractive.com`: 1-month session, an Allow rule with a list of e-mails,
+  One-time PIN only, instant authentication on. Its AUD tag is `ACCESS_AUD` in `wrangler.jsonc` (not a secret).
+- **To add a member:** Zero Trust → Access controls → Policies → the Allow rule → Include → Emails → add the e-mail.
+- The production `workers.dev` address is turned off (Domains → Worker URL → Production) so that Access cannot be
+  bypassed. Preview addresses are open: they have no plans, and the league data is public on ESPN. "Enable Access"
+  in the same place closes them.
