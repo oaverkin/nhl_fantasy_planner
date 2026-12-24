@@ -23,6 +23,7 @@ class EventBinder {
       const b = e.target.closest('button[data-nday]');
       if (b) a.nhl.setDay(+b.dataset.nday);
     });
+    Html.byId('calendar').addEventListener('click', e => a.calendarView.onClick(e));
     Html.byId('nav').addEventListener('click', e => {
       const b = e.target.closest('a[data-sec]');
       if (!b || EventBinder.opensElsewhere(e)) return;

@@ -26,6 +26,12 @@ class SlotCalculator {
     };
   }
 
+  /** Whether one more player with a game that day would get a slot: { F, D, G } by the day's state. */
+  static roomFor(c) {
+    const util = c.util < SLOT_LIMITS.U;
+    return { F: c.fF < SLOT_LIMITS.F || util, D: c.fD < SLOT_LIMITS.D || util, G: c.freeG > 0 };
+  }
+
   days(players) { return this.week.days.map((_, d) => this.day(players, d)); }
 
   weekTotal(players) { return this.week.days.reduce((s, _, d) => s + this.day(players, d).played, 0); }

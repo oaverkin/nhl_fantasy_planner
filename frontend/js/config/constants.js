@@ -22,6 +22,7 @@ const SLOT_LIMITS = { F: 9, D: 6, U: 2, G: 2, IR: 2, ACTIVE: 24 };
 // in the league settings). This is the default: after a sync the value sent by ESPN is used.
 const ADDS_PER_GAME_DAY = 5 / 7;
 
+const LIGHT_DAY_GAMES = 8;        // a light day: at most half of the 32 NHL teams play
 const WEEKS_SHOWN = 3;            // how many weeks the tabs show: the current one and the next ones
 const WEEKS_PAST = 1;             // and how many past ones before them (view only: stats and history)
 const FORECAST_DAYS = 60;         // how many days ahead the data has a schedule for

@@ -116,12 +116,14 @@ nhl_fantasy_planner/
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
+│       │   ├── NhlCalendar      календарь НХЛ на тур: игры команд по дням и свободные слоты плана
 │       │   └── Favorites        избранные свободные агенты (до 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
-│       │                        NhlScores (раздел «Матчи НХЛ»), StepsStrip (полоса «Что сделать»),
+│       │                        NhlScores (раздел «Матчи НХЛ»), CalendarView (раздел «Календарь НХЛ»),
+│       │                        StepsStrip (полоса «Что сделать»),
 │       │                        TodayCard (карточка «Сегодня»), SectionNav (меню разделов)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
@@ -179,6 +181,12 @@ nhl_fantasy_planner/
   мыши, Ctrl+кликом или через контекстное меню браузера. Тур есть в адресе (`#vs/2026-12-28`; без даты — тур по умолчанию,
   обычно идущий). В «Свободных агентах» в списке нет прошедшего тура (добавить в него никого нельзя), а в «Матчах НХЛ»
   списка туров нет.
+- **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка бирюзовая, если
+  в этот день в плане есть место полевому игроку, серая, если он сядет на скамейку; точка — второй матч за два дня. Сверху —
+  сколько матчей НХЛ в день (жёлтым — лёгкие дни, играет не больше половины команд) и сколько у вас свободных слотов. Справа —
+  сколько игр у команды, сколько в ней ваших игроков и игроков соперника и «Прирост»: сколько игр в слотах добавит её полевой
+  игрок или вратарь. Нажмите на день (или несколько), чтобы оставить команды, которые в него играют; на заголовок колонки,
+  чтобы отсортировать; на команду, чтобы увидеть игроков и свободных агентов с кнопкой «+». Запросов к ESPN не добавляет.
 - **Раздел «Матчи НХЛ».** Пункт меню со списком игр НХЛ за вчера, сегодня или завтра (переключатель над списком).
   Игровой день — по времени США (ET), как у ESPN: матч после полуночи по вашему времени относится к нему. До начала
   игры видно время по часам вашего компьютера (и дату, если по вашему времени это уже следующий день), во время —
@@ -197,8 +205,8 @@ nhl_fantasy_planner/
   Если после замен дня в составе больше 24 игроков, под ним красная строка «В составе 25 из 24: уберите ещё 1», а в итогах
   под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
 - **Новый вид страницы.** Светлое оформление и меню слева: разделы «Состав и план», «Против соперника», «Свободные
-  агенты», «Счёт по категориям», «Матчи НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
-  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
+  агенты», «Счёт по категориям», «Матчи НХЛ», «Календарь НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Над составом — счёт матча, карточка «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под заголовком тура — его итоги одной строкой.
   Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
   Кнопка «Сбросить к текущему составу» стирает план выбранного тура. Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
@@ -392,12 +400,14 @@ nhl_fantasy_planner/
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
+│       │   ├── NhlCalendar      a matchup's NHL calendar: team games by day against the plan's free slots
 │       │   └── Favorites        favorite free agents (up to 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
-│       │                        NhlScores (the "NHL games" section), StepsStrip (the "What to do" strip),
+│       │                        NhlScores (the "NHL games" section), CalendarView (the "NHL calendar" section),
+│       │                        StepsStrip (the "What to do" strip),
 │       │                        TodayCard (the "Today" card), SectionNav (the section menu)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
@@ -454,6 +464,12 @@ nhl_fantasy_planner/
   button, Ctrl+click or the browser's context menu. The matchup is in the address (`#vs/2026-12-28`; without a date, the
   default one, usually the running one). In "Free agents" the list leaves out the finished matchup (nobody can be added to it),
   and "NHL games" has no matchup list.
+- **"NHL calendar" section.** All 32 teams by the days of the selected matchup with their opponents ("@" means away). A cell is
+  teal when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
+  in two days. On top: the number of NHL games a day (light days, at most half of the teams playing, are yellow) and your free
+  slots. On the right: the team's games, how many of your and the opponent's players it has, and the gain, the games in slots
+  a skater or a goalie of the team would add. Click a day (or several) to keep the teams playing then, a column header to sort,
+  a team to see its players and free agents with the "+" button. It makes no extra ESPN requests.
 - **"NHL games" section.** A menu item listing the NHL games of yesterday, today or tomorrow (switch above the list).
   The game day is ET, as on ESPN: a game after midnight your time still belongs to it. Before a game its start time is
   shown by your computer's clock (with the date when it is already the next day for you), during it `LIVE` with the
@@ -472,8 +488,8 @@ nhl_fantasy_planner/
   If a day's moves leave more than 24 players on the roster, a red line under it says how many more to drop, and the totals
   under the matchup's title show the fullest day: "в составе 25/24 (Пн 28)".
 - **New page look.** A light theme with a side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
-  "NHL games" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
-  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`). Above the roster: the matchup score, a "Today" card (today's games in slots,
+  "NHL games", "NHL calendar" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" card (today's games in slots,
   yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The matchup's totals fit in one line under its
   title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), ↺ brings a dropped one
   back, IR moves to IR. "Сбросить к текущему составу" (reset to the current roster) clears the selected matchup's plan. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.

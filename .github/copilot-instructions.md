@@ -46,7 +46,7 @@ The page gets all ESPN data from `/api/data` and plans from `/api/plans` of its 
 ## Data and calculation conventions
 
 - Dates used by schedule and action calculations are Eastern Time dates (`America/New_York`). Use `backend.settings.ET` or `frontend/js/utils/DateUtil.js`; do not substitute host-local dates.
-- The `LeagueCalendar`, `Week`, `AcquisitionLimit`, `SlotCalculator`, `PlayerRules`, `WeekPlan`, `PlanSummary`, and `DayTotals` classes are the core weekly-plan model. `EspnLineup` holds the real ESPN lineup of a day and must not feed the plan's numbers. Put calculation logic in `frontend/js/domain/`, not UI classes.
+- The `LeagueCalendar`, `Week`, `AcquisitionLimit`, `SlotCalculator`, `PlayerRules`, `WeekPlan`, `PlanSummary`, and `DayTotals` classes are the core weekly-plan model. `EspnLineup` holds the real ESPN lineup of a day and must not feed the plan's numbers. `NhlCalendar` derives its gains from the plan's slot state (`SlotCalculator.roomFor`), so they match the free agent list. Put calculation logic in `frontend/js/domain/`, not UI classes.
 - The current league setup is 9 F, 6 D, 2 UTIL, 2 G, 2 IR, and 24 active roster slots. Acquisition rules also depend on matchup game days, not calendar days.
 - ESPN data is often represented by numeric IDs and compact arrays. In the frontend, verify the existing row layouts and column contracts in `LeagueData`, `StatsPacker` output, `PlanMerger`, and `DayTotals` before changing payload fields.
 - `StatsPacker` preserves ESPN's skater/goalie stat-column order. Player-stat arrays are positional: update both the packer labels/constants and consumers together.
@@ -61,7 +61,7 @@ The page gets all ESPN data from `/api/data` and plans from `/api/plans` of its 
 - Plans are keyed by Monday ISO date and deserialize through `PlanRepository`/`WeekPlan.fromJSON`. Local storage keys are centralized in `STORAGE_KEYS`; live file sync is coordinated by `PlanSync`.
 - Plan synchronization must merge with fresh roster data rather than blindly replacing plans. Use `PlanMerger` and preserve its user-facing report set for removed, newly available, or dropped players.
 - `LeagueData.apply()` and `LeagueData.isValid()` define compatibility with snapshots and server payloads. Bump or validate these contracts together when payload shape changes.
-- Keep CSS changes in the existing CSS area: `css/base.css`, `layout.css`, `table.css`, `controls.css`, `panels.css`, `player-stats.css`, `day-panel.css`, or `sidebar.css` (page frame, side menu, sections).
+- Keep CSS changes in the existing CSS area: `css/base.css`, `layout.css`, `table.css`, `controls.css`, `panels.css`, `player-stats.css`, `day-panel.css`, `sidebar.css` (page frame, side menu, sections), or `calendar.css` (NHL calendar section).
 
 ## Tests
 
