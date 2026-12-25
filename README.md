@@ -125,7 +125,7 @@ nhl_fantasy_planner/
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
 │       │                        NhlScores (раздел «Матчи НХЛ»), CalendarView (раздел «Календарь НХЛ»),
-│       │                        StepsStrip (блок «Что сделать»), WeekBoard (неделя площадками),
+│       │                        StepsStrip (блок «Что сделать»), WeekBoard (неделя площадками), RinkTip (подсказка на ней),
 │       │                        TodayCard (блок «Сегодня»), SectionNav (меню разделов)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
@@ -211,6 +211,7 @@ nhl_fantasy_planner/
   под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
 - **Неделя площадками.** Над составом каждый день тура показан как площадка со слотами лиги: 9 F, 6 D, 2 UTIL, 2 G. Чёрная
   шайба — игра в слоте, пустой круг — место свободно, жёлтая — игра на скамейке, пунктир — пауза в НХЛ. Считается по плану.
+  При наведении на шайбу видно игрока, соперника и слот на ESPN, если он другой; нажатие на площадку открывает список игроков дня.
 - **Вид страницы.** Тёплый светлый фон, бирюзовый акцент, красный только для проблем и убранных игроков. Меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям», «Матчи НХЛ», «Календарь НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). На телефоне меню листается вбок, а в таблице состава вместо статистики сезона видны дни недели
@@ -417,7 +418,7 @@ nhl_fantasy_planner/
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
 │       │                        NhlScores (the "NHL games" section), CalendarView (the "NHL calendar" section),
-│       │                        StepsStrip (the "What to do" block), WeekBoard (the week as rinks),
+│       │                        StepsStrip (the "What to do" block), WeekBoard (the week as rinks), RinkTip (its tooltip),
 │       │                        TodayCard (the "Today" block), SectionNav (the section menu)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
@@ -501,6 +502,7 @@ nhl_fantasy_planner/
   under the matchup's title show the fullest day: "в составе 25/24 (Пн 28)".
 - **The week as rinks.** Above the roster every day of the matchup is a rink with the league's slots: 9 F, 6 D, 2 UTIL, 2 G. A black
   puck is a game in a slot, an empty circle a free slot, a yellow puck a benched game, a dashed rink an NHL pause. It follows the plan.
+  Hovering a puck shows the player, his opponent and his ESPN slot if it differs; a click or a tap on a rink lists the day's players.
 - **Page look.** A warm off-white background, a teal accent, red only for problems and dropped players. On phones the menu scrolls sideways, and the
   roster table shows the week's days instead of the season stats (those are in the player card). A side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
   "NHL games", "NHL calendar" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address

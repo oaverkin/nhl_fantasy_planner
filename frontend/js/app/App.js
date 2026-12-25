@@ -29,6 +29,7 @@ class App {
     this.scoreCard = new ScoreCard(this);
     this.nhl = new NhlScores(this);
     this.todayCard = new TodayCard(this);
+    this.rinkTip = new RinkTip();
     this.weekBoard = new WeekBoard(this);
     this.stepsStrip = new StepsStrip(this);
     this.agents = new FreeAgentList(this);

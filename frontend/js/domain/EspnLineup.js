@@ -38,6 +38,9 @@ class EspnLineup {
 
   static inSlot(p) { return p.slot !== BENCH_SLOT_ID && p.slot !== IR_SLOT_ID; }
 
+  /** The kind of a slot as in SlotCalculator.seats: C, LW, RW and F are all 'F'. */
+  static kind(slot) { return { 4: 'D', 5: 'G', 6: 'U', 7: 'bench', 8: 'ir' }[slot] || 'F'; }
+
   static slotName(slot) { return SLOT_NAMES[slot] || '?'; }
 
   /** Slots by kind without those held by players whose games have started. */

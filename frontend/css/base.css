@@ -12,7 +12,7 @@
   --drop:#d01f1f; --drop-s:#fde7e7;   /* a dropped player; purer than --bad, which looks orange next to green */
   --past:#efede7; --past-ink:#a8a294;
   --hover:#faf9f6; --kick:#f5b800; --crease:#cfe9e4;
-  --ring:#a39c8c; --faded:#cfc9bb; --opp:#b9b2a3; --track:#ddd7ca;   /* empty slots, past days, the opponent's bars, the meter */
+  --ring:#a39c8c; --faded:#cfc9bb; --opp:#b9b2a3; --track:#ddd7ca; --tip:#645f56;   /* empty slots, past days, the opponent's bars, the meter, the tooltip */
   --sans:"Sofia Semi","Segoe UI",system-ui,-apple-system,sans-serif; --disp:"Sofia Extra","Arial Narrow",var(--sans); --mono:var(--sans);
   color-scheme:light;
 }

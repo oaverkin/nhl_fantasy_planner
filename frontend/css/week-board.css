@@ -16,6 +16,10 @@
 .pk{display:inline-block;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ring);background:#fff}
 .pk.on{background:var(--ink);border-color:var(--ink)}
 .pk.bn{background:var(--kick);border-color:var(--kick)}
+.rink[data-day-tip]{cursor:pointer}
+.rink .pk[data-tip]:hover{box-shadow:0 0 0 2px var(--acc)}
+.wb-b[data-tip]{cursor:default}
+.rink-tip{position:fixed;z-index:40;width:max-content;max-width:calc(100vw - 12px);background:var(--tip);color:#fff;border-radius:6px;padding:5px 9px;font-size:13px;line-height:1.4;white-space:pre-line;pointer-events:none}
 .wb-f{margin-top:6px;padding-left:4px;font-size:14px;color:var(--mut)}
 .wb-f b{color:var(--ink);font-weight:750}
 .wb-b{display:block;color:var(--ink)}
