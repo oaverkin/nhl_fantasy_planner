@@ -355,6 +355,7 @@ class App {
     Html.byId('title').textContent = this.week.title;
     Html.byId('teamName').textContent = this.data.teamName;
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
+    Html.byId('reset').disabled = !this.plan.changed;
     this.weekTabs.render();
     this.scoreCard.render();
     this.nhl.render();

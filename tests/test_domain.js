@@ -981,6 +981,12 @@ test('перестановки: если слот на ESPN с тех пор п�
   assert.ok(LineupBar.staleHtml([{ iso: LD, name: '<A', slot: 7, espn: 4 }]).includes('&lt;A, Сб 26 декабря (в плане Bench, на ESPN D)'));
 });
 
+test('план: есть ли что отменять кнопкой «Отменить добавления и отчисления»', () => {
+  const changed = (...rows) => new WeekPlan(rows.map(r => ({ name: 'A', pos: 2, team: 1, ir: false, ir0: false, added: false, dropped: false, ...r }))).changed;
+  assert.deepStrictEqual([changed(), changed({}), changed({ carried: true }), changed({ dropped: true, locked: true })], [false, false, false, false]);
+  assert.deepStrictEqual([changed({}, { added: true }), changed({ dropped: true }), changed({ ir: true, irAt: LD })], [true, true, true]);
+});
+
 test('меню слота и строка над таблицей: тексты и экранирование', () => {
   const rows = [...fill(2, 5, 5, 2), ['G"3', 5, 1, 7, '', 0]], x = planDay(rows), html = SlotMenu.html(x.byName.get('G"3'), PlanLineup.options(x, 'G"3'), 'Сб');
   assert.ok(html.includes('вместо: p5s5t2n0 (нет игры)') && html.includes('data-swap="p5s5t2n1"'));

@@ -222,7 +222,7 @@ nhl_fantasy_planner/
   (статистика есть в карточке игрока). Над составом — счёт матча, блок «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под заголовком тура — его итоги одной строкой.
   Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
-  Кнопка «Сбросить к текущему составу» стирает план выбранного тура. Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
+  Кнопка «Отменить добавления и отчисления» возвращает состав выбранного тура, как он есть на ESPN (переводы в IR тоже отменяются, перестановки по слотам остаются). Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: блок над составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на него, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
   Счёт живой, как на сайте ESPN: с сегодняшними играми, в том числе идущими.
@@ -243,7 +243,8 @@ nhl_fantasy_planner/
   дни тура и почти не трогает остальных. Для одного дня есть кнопка в панели дня. Слот можно выбрать и вручную: нажмите
   на клетку игрока или на слот в панели дня. Слоты, которые отличаются от ESPN, обведены, строка «В слотах по
   расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами. Если
-  игрока потом переставили на самом ESPN, его старая перестановка в плане убирается, и над таблицей появляется сообщение. «Вернуть как на ESPN» убирает их.
+  игрока потом переставили на самом ESPN, его старая перестановка в плане убирается, и над таблицей появляется сообщение. «Отменить перестановки»
+  возвращает слоты тура, как они стоят на ESPN, а добавления и отчисления не трогает.
 - **«Обновить состав на ESPN»** (только локальная версия). Кнопка заново читает расстановку с сайта и показывает окно: что
   изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
   подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Меняются только слоты: игроки не
@@ -525,7 +526,7 @@ nhl_fantasy_planner/
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" block (today's games in slots,
   yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The matchup's totals fit in one line under its
   title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), ↺ brings a dropped one
-  back, IR moves to IR. "Сбросить к текущему составу" (reset to the current roster) clears the selected matchup's plan. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
+  back, IR moves to IR. "Отменить добавления и отчисления" (undo adds and drops) returns the selected matchup to the ESPN roster; planned IR moves are undone too, chosen slots stay. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
 - **Matchup score**: a block above the roster, the category score (W-L-T) against the opponent with their season
   record and standing, as on ESPN. Click it to open all 20 categories with each team's overall score; won categories are green.
   The score is live, as on the ESPN site: it includes today's games, finished and in progress. The previous week
@@ -548,8 +549,8 @@ nhl_fantasy_planner/
   for one day. A slot can also be chosen by hand: click a player's cell, or his slot in the day panel. Slots that differ
   from ESPN are outlined, and the "В слотах по расстановке" row shows the result. Players whose games have started and
   those on IR stay put. The moves are saved with the plans; if a player
-  is moved on ESPN after that, his old move is dropped from the plan and a message above the table says so. "Вернуть как на
-  ESPN" (back to ESPN's) removes them.
+  is moved on ESPN after that, his old move is dropped from the plan and a message above the table says so. "Отменить
+  перестановки" (undo the moves) puts the matchup's slots back as on ESPN and leaves adds and drops alone.
 - **"Обновить состав на ESPN" (update the lineup on ESPN), local version only.** The button reads the lineup from the site
   again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes
   out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Only slots
