@@ -50,6 +50,21 @@ Checked in December 2026.
 - An opening asks ESPN for today's and yesterday's transactions, the names of the players in them and the last two matchups.
 - Previews have no Access and no database, so the panel cannot be opened there.
 
+### Errors and users (`worker/src/site_log.js`)
+
+- **Errors.** `handleApi` saves every 5xx answer in the D1 table `site_errors` with the same text that goes to the log (`logText`: no
+  e-mails, no keys). The same address, status and text, numbers aside, are one row with a counter. "Исправлено" sets `fixed`; an error that
+  comes again clears it. Only the main site gets here: previews have no sign-in. What stops the Worker itself (CPU limit, a
+  request cut off) and errors in the browser are not recorded, so the logs are still checked before a new feature.
+- The link opens Workers Observability; the address of a single record is not documented. Searching there for the request number shown in
+  the panel (`cf-ray`) finds the record while Cloudflare keeps it (7 days).
+- **Visits.** The D1 table `visits` holds the first and the last request of each signed-in user, written at most once in 5 minutes.
+- Both are saved after the answer is sent (`ctx.waitUntil`), and a failure there never changes the answer.
+- **Who may sign in** comes from the Access application's policies and needs two more secrets of the Worker: `CF_ACCOUNT_ID` and
+  `CF_ACCESS_TOKEN`. Without them the block shows only those who have already signed in. To make the token: dash.cloudflare.com →
+  My Profile → API Tokens → Create Token → Create Custom Token, one permission: Account, "Access: Apps and Policies", **Read**;
+  Account Resources: this account only. The account ID is on the overview page of Workers & Pages.
+
 ## Checking the logs
 
 Done before work on a new feature starts (read only). Workers Logs keep 7 days. In the dashboard: the Worker -> Observability.

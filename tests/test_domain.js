@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {OwnerLog,SeasonResults,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
-const { OwnerLog, SeasonResults, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
+const { OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -1200,6 +1200,33 @@ test('результаты владельца: счёт сезона после 
   assert.ok(html.includes('&lt;Y') && !html.includes('<Y') && html.includes('class="now"') && html.includes('−6') && !html.includes('NaN'));
   assert.strictEqual(SeasonResults.build([]).record, '0–0');
   assert.ok(!SeasonResults.html(SeasonResults.build([])).includes('NaN'));
+});
+
+test('ошибки сайта: открытые сверху, исправленные в конце, старые без ссылки в Cloudflare', () => {
+  const now = Date.UTC(2026, 11, 25), e = (id, more) => ({ id, api: '/api/plans', status: 500, text: 'сбой <b>', n: 1, first: now, last: now, ray: 'r' + id, fixed: null, ...more });
+  const html = SiteErrors.html([e(1, { n: 2 }), e(2, { last: now - 8 * 86400000 }), e(3, { fixed: now })], now);
+  assert.ok(html.includes('сбой &lt;b&gt;') && html.includes('Планы · код 500 · 2 раза · впервые'));
+  assert.ok(html.indexOf('data-error="2"') < html.indexOf('Исправлены · 1') && html.indexOf('Исправлены · 1') < html.indexOf('data-error="3"'));
+  assert.strictEqual(html.split('dash.cloudflare.com').length - 1, 2);
+  assert.ok(html.includes('data-error="1" data-last="' + now + '" data-fixed="1">Исправлено') && html.includes('data-fixed="">Вернуть'));
+  assert.ok(SiteErrors.html([], now).includes('Неисправленных ошибок нет'));
+  assert.deepStrictEqual([1, 3, 5, 12, 22].map(SiteErrors.times), ['1 раз', '3 раза', '5 раз', '12 раз', '22 раза']);
+  assert.strictEqual(SiteErrors.where('/api/owner/log'), 'Панель владельца');
+});
+
+test('пользователи: визит словами, доступ, подсказка без ключа', () => {
+  const now = new Date(2026, 11, 25, 12).getTime(), u = more => ({ email: 'a@x.ru', access: true, league: 'L', team: '<T', first: 1, last: now, ...more });
+  assert.ok(SiteUsers.seen(u(), now).includes('сейчас на сайте'));
+  assert.ok(SiteUsers.seen(u({ last: now - 3600000 }), now).startsWith('сегодня'));
+  assert.ok(SiteUsers.seen(u({ last: now - 13 * 3600000 }), now).startsWith('вчера'));
+  assert.ok(SiteUsers.seen(u({ last: now - 3 * 86400000 }), now).startsWith('3 дн. назад'));
+  assert.ok(SiteUsers.seen(u({ last: null, team: null }), now).includes('ещё не входил'));
+  assert.ok(SiteUsers.seen(u({ last: null }), now).includes('визитов ещё не записано'));
+  const users = [u({ owner: true }), u({ access: false }), u({ team: null, last: null })];
+  const html = SiteUsers.html({ users, access: 'ok' }, now);
+  assert.ok(html.includes('&lt;T') && !html.includes('<T') && html.split('доступ закрыт').length === 2 && html.includes('команда не выбрана'));
+  assert.deepStrictEqual([SiteUsers.count({ users, access: 'ok' }), SiteUsers.count({ users, access: 'off' })], [2, 3]);
+  assert.ok(SiteUsers.note({ access: 'off' }).includes('CF_ACCESS_TOKEN') && SiteUsers.note({ access: 'код <403' }).includes('&lt;403'));
 });
 
 console.log('\nПройдено тестов: ' + passed);

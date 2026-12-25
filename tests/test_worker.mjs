@@ -7,6 +7,8 @@ import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
 import { LeagueDirectory } from '../worker/src/leagues.js';
 import { OwnerCache, OwnerLog, OwnerResults } from '../worker/src/owner.js';
+import { ErrorLog, VisitLog } from '../worker/src/site_log.js';
+import { UserStore } from '../worker/src/users.js';
 import { EspnWriteClient, LineupWriter } from '../worker/src/lineup_writer.js';
 import { EspnClient, EspnError } from '../worker/src/espn_client.js';
 import { addDays, etDate, parseIso, weekday } from '../worker/src/dates.js';
@@ -804,6 +806,100 @@ await test('owner panel: the page and its data are only for the site owner', asy
   eq((await page('/owner', '')).status, 404, 'page without sign-in');
   eq((await page('/owner', 'owner@x.ru', { ACCESS_AUD: '' })).status, 404, 'preview');
   for (const p of ['/owner', '/owner/', '/owner.html']) eq((await worker.fetch(req(p), { ...ENV, ASSETS: env.ASSETS })).status, 404, p);
+});
+
+const SITE = { ...CLOUD, OWNER_EMAIL: 'Owner@x.ru' };
+const asUser = (email, more = {}) => ({ directory: fakeDirectory().dir, auth: { email: async () => email }, ...more });
+const ask = async (env, deps, path, init) => { const r = await handleApi(req(path, init), env, deps); return { status: r.status, body: await r.json() }; };
+const broken = (text) => () => ({ live: async () => { throw new Error(text); } });
+
+await test('site errors: one row per kind with a counter, fixed ones last, a repeated one is open again', async () => {
+  const log = new ErrorLog(fakeD1());
+  await log.add({ api: '/api/data', status: 502, text: 'ESPN ответил ошибкой 503.', ray: 'r1' }, 100);
+  await log.add({ api: '/api/live', status: 502, text: 'ESPN ответил ошибкой 503.' }, 200);
+  await log.add({ api: '/api/data', status: 502, text: 'ESPN ответил ошибкой 500.', ray: 'r2' }, 300);
+  const [a, b] = await log.list();
+  eq(JSON.stringify([a.api, a.text, a.n, a.first, a.last, a.ray, a.fixed]), JSON.stringify(['/api/data', 'ESPN ответил ошибкой 500.', 2, 100, 300, 'r2', null]), 'counted');
+  await log.mark(a.id, 299, true, 400);
+  eq((await log.list())[0].fixed, null, 'it has come again after the page was loaded');
+  await log.mark(a.id, 300, true, 400);
+  eq((await log.list()).map((x) => [x.id === a.id, x.fixed].join()).join('|'), 'false,|true,400', 'fixed is last');
+  await log.mark(a.id, 300, false);
+  eq((await log.list())[0].fixed, null, 'mark taken off');
+  await log.mark(b.id, 200, true, 400);
+  await log.add({ api: '/api/live', status: 502, text: 'ESPN ответил ошибкой 503.' }, 500);
+  eq(JSON.stringify((await log.list()).map((x) => [x.id, x.fixed])[0]), JSON.stringify([b.id, null]), 'open again and on top');
+});
+
+await test('site errors: 5xx answers of the main site only, without e-mails and keys; only the owner sees them', async () => {
+  const env = { ...SITE, TEAM_ID: '61', DB: fakeD1(), CF_ACCESS_TOKEN: 'sekret' };
+  await new UserStore(env.DB).set('b@x.ru', 1, 61);
+  const later = [], deps = asUser('b@x.ru', { makeBuilder: broken('no b@x.ru sekret'), later: (p) => later.push(p) });
+  eq((await ask(env, deps, '/api/live', { headers: { 'cf-ray': 'abc-DME' } })).status, 500, 'answer');
+  eq(later.length, 2, 'the visit and the error wait until the answer is sent');
+  await Promise.all(later);
+  eq((await ask(env, asUser('b@x.ru'), '/api/player?id=x')).status, 400, 'not an error of the site');
+  const own = asUser('owner@x.ru'), list = (await ask(env, own, '/api/owner/errors')).body.errors;
+  eq(JSON.stringify(list.map((x) => [x.api, x.status, x.text, x.ray])), JSON.stringify([['/api/live', 500, 'Ошибка счёта игр: no *** ***', 'abc']]), 'saved');
+  const mark = (body, d = own, headers = { 'X-BSR': '1' }) => ask(env, d, '/api/owner/errors', { method: 'POST', headers, body: JSON.stringify(body) });
+  const good = { id: list[0].id, last: list[0].last, fixed: true };
+  eq((await mark(good, asUser('b@x.ru'))).status, 404, 'others cannot mark');
+  eq((await ask(env, asUser('b@x.ru'), '/api/owner/errors')).status, 404, 'or read');
+  eq((await mark(good, own, {})).status, 403, 'needs the header');
+  eq((await mark({ id: 'x' })).status, 400, 'bad body');
+  eq((await ask(env, own, '/api/owner/errors', { method: 'DELETE' })).status, 405, 'method');
+  eq((await mark(good)).body.errors[0].fixed > 0, true, 'marked');
+
+  const preview = { ...ENV, LEAGUE_ID: '1', TEAM_ID: '62', DB: fakeD1() };
+  await handleApi(req('/api/live'), preview, broken('x'));
+  eq((await new ErrorLog(preview.DB).list()).length, 0, 'nothing from previews');
+});
+
+await test('an unexpected failure is a JSON 500, and a database that is down does not spoil answers', async () => {
+  const down = { prepare: () => { throw new Error('D1 down'); } };
+  const r = await ask({ ...SITE, DB: down }, asUser('b@x.ru'), '/api/data');
+  eq(r.status, 500, 'status');
+  const db = fakeD1(), env = { ...SITE, TEAM_ID: '63', DB: { prepare: (sql) => { if (/visits|site_errors/.test(sql)) throw new Error('D1 down'); return db.prepare(sql); } } };
+  await new UserStore(env.DB).set('b@x.ru', 1, 63);
+  eq((await ask(env, asUser('b@x.ru', { makeBuilder: fakeBuilder(() => ({ ok: 1 })).make }), '/api/data')).status, 200, 'answer without the visit');
+});
+
+await test('visits: first and last, written at most once in five minutes', async () => {
+  const db = fakeD1(); let writes = 0;
+  const log = new VisitLog({ prepare: (sql) => { if (/INSERT/.test(sql)) writes++; return db.prepare(sql); } });
+  for (const t of [1e9, 1e9 + 60000, 1e9 + 300000]) await log.add('b@x.ru', t);
+  eq(JSON.stringify([...await log.all()]), '[["b@x.ru",{"first":1000000000,"last":1000300000}]]', 'visit');
+  eq(writes, 2, 'writes');
+});
+
+await test('site users: the access list from Cloudflare with teams and visits; without a key those who came', async () => {
+  const env = { ...SITE, TEAM_ID: '8', DB: fakeD1() };
+  const team = (await fakeDirectory().dir.info(1)).teams[0];
+  await new UserStore(env.DB).set('b@x.ru', 1, team.id);
+  await new UserStore(env.DB).set('gone@x.ru', 1, 999);
+  await ask(env, asUser('b@x.ru'), '/api/me');
+  const users = async (more, accessFetch) => (await ask({ ...env, ...more }, asUser('owner@x.ru', { accessFetch }), '/api/owner/users')).body;
+  const off = await users({}, () => { throw new Error('must not ask'); });
+  eq(off.access + '|' + off.users.map((u) => u.email).sort().join(), 'off|b@x.ru,gone@x.ru,owner@x.ru', 'no key');
+  const key = { CF_ACCOUNT_ID: 'acc', CF_ACCESS_TOKEN: 'tok' }, mail = (email) => ({ email: { email } });
+  let asked = '';
+  const apps = { result: [{ aud: 'other', policies: [{ decision: 'allow', include: [mail('no@x.ru')] }] },
+    { aud: AUD, policies: [{ decision: 'allow', include: [mail('Owner@x.ru'), mail('b@x.ru'), mail('new@x.ru'), mail('out@x.ru')], exclude: [mail('out@x.ru')] },
+      { decision: 'deny', include: [mail('bad@x.ru')] }] }] };
+  const d = await users(key, async (url, init) => { asked = url + ' ' + init.headers.Authorization; return new Response(JSON.stringify(apps)); });
+  eq(asked, 'https://api.cloudflare.com/client/v4/accounts/acc/access/apps?per_page=100 Bearer tok', 'request');
+  const by = Object.fromEntries(d.users.map((u) => [u.email, u]));
+  eq(d.access + '|' + Object.keys(by).sort().join(), 'ok|b@x.ru,gone@x.ru,new@x.ru,owner@x.ru', 'everyone');
+  eq(JSON.stringify([by['b@x.ru'].team, by['b@x.ru'].access, by['b@x.ru'].last > 0]), JSON.stringify([team.name, true, true]), 'member');
+  eq(JSON.stringify([by['gone@x.ru'].team, by['gone@x.ru'].access]), '["Команда 999",false]', 'no longer let in');
+  eq(JSON.stringify([by['new@x.ru'].team, by['new@x.ru'].last, by['new@x.ru'].access]), '[null,null,true]', 'has not come yet');
+  eq(by['owner@x.ru'].owner, true, 'owner');
+  eq('more' in d, false, 'only e-mails');
+  apps.result[1].policies.push({ decision: 'allow', include: [{ everyone: {} }] });
+  eq((await users(key, async () => new Response(JSON.stringify(apps)))).more, true, 'a rule without e-mails');
+  const bad = await users(key, async () => new Response('{}', { status: 403 }));
+  eq(bad.access.includes('403') && bad.users.length === 3, true, 'a refused key does not hide the users');
+  eq((await ask({ ...env, ...key }, asUser('b@x.ru'), '/api/owner/users')).status, 404, 'others');
 });
 
 console.log('Пройдено тестов: ' + passed);

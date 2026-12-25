@@ -12,6 +12,7 @@ import { AccessAuth, AuthError } from './access.js';
 import { LeagueDirectory } from './leagues.js';
 import { LineupWriter, writeSettings } from './lineup_writer.js';
 import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
+import { AccessList, ErrorLog, VisitLog, siteUsers } from './site_log.js';
 import { UserStore } from './users.js';
 import { dayNum, parseIso } from './dates.js';
 import { accessEnabled, leaguesFromEnv, settingsFor } from './settings.js';
@@ -71,7 +72,8 @@ function directoryFor(env) {
   return directory.dir;
 }
 
-/** The test hooks: {makeBuilder, auth, directory, makeWriter}; a bare function is makeBuilder (older tests). */
+/** The test hooks {makeBuilder, auth, directory, makeWriter, makeClient, accessFetch} and `later`, which runs a promise after
+ *  the answer is sent (ctx.waitUntil); a bare function is makeBuilder (older tests). */
 function depsOf(deps) {
   return typeof deps === 'function' ? { makeBuilder: deps } : deps || {};
 }
@@ -286,13 +288,20 @@ const MAX_LOG_DAYS = 40;
 const MAX_MATCHUP = 40;
 
 /** The owner's panel, always about the default team: GET /api/owner/log?from=&to= -> {log} (OwnerLog.build) and
- *  /api/owner/results?p=<running matchup> -> {team, r} (OwnerResults.build). For everyone else the addresses do not exist. */
-export async function apiOwner(request, env, who, { makeClient = (s) => new EspnClient(s) } = {}) {
+ *  /api/owner/results?p=<running matchup> -> {team, r} (OwnerResults.build); about the site: /api/owner/users (siteUsers) and
+ *  /api/owner/errors -> {errors} (ErrorLog.list), where POST {id, last, fixed} (X-BSR) marks one. For everyone else the
+ *  addresses do not exist. */
+export async function apiOwner(request, env, who, { makeClient = (s) => new EspnClient(s), directory: dir = directoryFor(env), accessFetch } = {}) {
   if (!isOwner(env, who)) return json(404, NOT_FOUND);
+  if (new URL(request.url).pathname === '/api/owner/errors') return apiOwnerErrors(request, env);
   if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
   const url = new URL(request.url);
   const q = url.searchParams;
   try {
+    if (url.pathname === '/api/owner/users') {
+      return json(200, await siteUsers({ list: new AccessList(env, accessFetch), visits: new VisitLog(env.DB), choices: new UserStore(env.DB),
+        directory: dir, owner: who.email }));
+    }
     const s = settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
     const parts = [s, makeClient(s), new OwnerCache(env.DB, s)];
     if (url.pathname === '/api/owner/results') {
@@ -309,13 +318,28 @@ export async function apiOwner(request, env, who, { makeClient = (s) => new Espn
   }
 }
 
+async function apiOwnerErrors(request, env) {
+  const errors = new ErrorLog(env.DB);
+  try {
+    if (request.method === 'POST') {
+      if (request.headers.get('X-BSR') !== '1') return json(403, { error: 'forbidden' });
+      const j = await request.json().catch(() => null);
+      if (!j || !Number.isInteger(j.id) || !Number.isInteger(j.last) || typeof j.fixed !== 'boolean') return json(400, { error: 'Нужны id, last и fixed' });
+      await errors.mark(j.id, j.last, j.fixed);
+    } else if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
+    return json(200, { errors: await errors.list() });
+  } catch (e) {
+    return json(500, { error: `Ошибка панели владельца: ${e.message}` });
+  }
+}
+
 /** The page /owner: a file of frontend/ for the owner, "not found" for everyone else. */
 export async function ownerPage(request, env, deps) {
   let who = null;
   try {
     who = await whoIs(request, env, depsOf(deps));
   } catch (e) {
-    if (!(e instanceof AuthError)) console.error(JSON.stringify({ api: '/owner', error: logText(e.message, env) }));
+    if (!(e instanceof AuthError)) await noteError(request, env, deps, 500, e.message);
   }
   if (isOwner(env, who)) return env.ASSETS.fetch(request);
   return new Response('Нет такой страницы', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -324,9 +348,10 @@ export async function ownerPage(request, env, deps) {
 const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
-const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/owner/log', '/api/owner/results']);
+const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/owner/log', '/api/owner/results',
+  '/api/owner/errors', '/api/owner/users']);
 
-const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID'];
+const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'CF_ACCOUNT_ID', 'CF_ACCESS_TOKEN'];
 
 /** An error text for the log: without e-mails and ESPN keys, which some runtime errors quote. */
 export function logText(text, env) {
@@ -335,13 +360,33 @@ export function logText(text, env) {
   return s.replace(/[^\s"'<>:=,;]+@[\w-]+(\.[\w-]+)+/g, '***').replace(/\{?[\dA-F]{8}(-[\dA-F]{4}){3}-[\dA-F]{12}\}?/gi, '***').slice(0, 500);
 }
 
-/** Answers a request; the reason of a 5xx answer goes to Cloudflare's log, which itself keeps only the status. */
+/** Saves something for the owner's panel in D1, on the main site only and after the answer: a failure must not spoil it. */
+async function keep(env, deps, save) {
+  if (!accessEnabled(env) || !env.DB) return;
+  const done = (async () => save())().catch((e) => console.warn(JSON.stringify({ keep: logText(e.message, env) })));
+  const { later } = depsOf(deps);
+  if (later) later(done);
+  else await done;
+}
+
+/** The reason of a 5xx answer goes to Cloudflare's log, which itself keeps only the status, and to the owner's panel. */
+async function noteError(request, env, deps, status, message) {
+  const api = new URL(request.url).pathname.replace(/^\/owner.*/, '/owner');
+  const text = logText(message, env);
+  console.error(JSON.stringify({ api, status, error: text }));
+  const ray = (request.headers.get('cf-ray') || '').split('-')[0];
+  await keep(env, deps, () => new ErrorLog(env.DB).add({ api, status, text, ray }));
+}
+
+/** Answers a request; an unexpected failure is a 500 with its reason, as the page expects JSON. */
 export async function handleApi(request, env = {}, deps) {
-  const r = await route(request, env, deps);
-  if (r.status >= 500) {
-    const { error } = await r.clone().json();
-    console.error(JSON.stringify({ api: new URL(request.url).pathname, status: r.status, error: logText(error, env) }));
+  let r;
+  try {
+    r = await route(request, env, deps);
+  } catch (e) {
+    r = json(500, { error: `Ошибка сервера: ${e.message}` });
   }
+  if (r.status >= 500) await noteError(request, env, deps, r.status, (await r.clone().json()).error);
   return r;
 }
 
@@ -362,6 +407,7 @@ async function route(request, env, deps) {
     if (e instanceof AuthError) return json(401, { error: e.message });
     return json(500, { error: `Не удалось узнать пользователя: ${e.message}` });
   }
+  if (who.email) await keep(env, deps, () => new VisitLog(env.DB).add(who.email));
   if (pathname === '/api/espn/lineup') return apiEspnLineup(request, env, who, deps);
   if (pathname.startsWith('/api/owner/')) return apiOwner(request, env, who, deps);
   if (pathname === '/api/me') return apiMe(request, env, who, dir);
@@ -375,10 +421,11 @@ async function route(request, env, deps) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname.startsWith('/api/')) return handleApi(request, env);
-    if (/^\/owner(\.html)?\/?$/.test(pathname)) return ownerPage(request, env);
+    const deps = ctx ? { later: (p) => ctx.waitUntil(p) } : {};
+    if (pathname.startsWith('/api/')) return handleApi(request, env, deps);
+    if (/^\/owner(\.html)?\/?$/.test(pathname)) return ownerPage(request, env, deps);
     // run_worker_first sends only these here; this is a fallback for local runs without it
     return env.ASSETS.fetch(request);
   },

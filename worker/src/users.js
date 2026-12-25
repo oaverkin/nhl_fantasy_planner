@@ -17,6 +17,13 @@ export class UserStore {
     return row ? { league: Number(row.league), team: Number(row.team) } : null;
   }
 
+  /** Map {email: {league, team}} of everyone who has chosen. */
+  async all() {
+    await ensureTable(this.db, SCHEMA);
+    const { results } = await this.db.prepare('SELECT email, league, team FROM users').all();
+    return new Map(results.map((r) => [r.email, { league: Number(r.league), team: Number(r.team) }]));
+  }
+
   async set(email, league, team, now = Date.now()) {
     await ensureTable(this.db, SCHEMA);
     await this.db.prepare('INSERT INTO users (email, league, team, mt) VALUES (?, ?, ?, ?) '
