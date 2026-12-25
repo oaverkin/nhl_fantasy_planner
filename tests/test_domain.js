@@ -1191,6 +1191,9 @@ test('журнал владельца: строки по турам, свежи�
   assert.strictEqual(OwnerLog.text(row([], ['C'], 'fa')), 'Убран <b>C</b>');
   const html = OwnerLog.html(g, cal);
   assert.ok(html.includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Изменений нет') && !html.includes('<A'));
+  const rows = only => OwnerLog.html(g, cal, only).split('class="ow-ev"').length - 1;
+  assert.deepStrictEqual(['', 'roster', 'move'].map(rows), [3, 1, 2]);
+  assert.ok(OwnerLog.html(g, cal, 'roster').includes('Тур 15 (4–10 Января)</div><p class="note ow-none">Добавлений и отчислений нет') && OwnerLog.html(g, cal, 'move').includes('Перестановок нет'));
 });
 
 test('результаты владельца: счёт сезона после каждого тура, график с идущим туром', () => {

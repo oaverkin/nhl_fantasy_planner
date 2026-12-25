@@ -9,6 +9,8 @@ class OwnerPage {
     this.shown = null;       // start of the finished matchup in the log, or null for the current ones
     this.tasks = null;       // { list, ctx, failed } as last loaded
     this.only = '';          // the part of the tasks to show: 'planned', 'todo', 'full' or '' for all
+    this.log = null;         // the log's groups as last loaded
+    this.logOnly = '';       // rows of the log to show: 'roster', 'move' or '' for all
     this.busy = 0;
   }
 
@@ -18,6 +20,8 @@ class OwnerPage {
       if (b) { this.shown = b.dataset.week || null; this.loadLog(); }
       const f = e.target.closest('[data-only]');
       if (f) this.filterTasks(f.dataset.only);
+      const g = e.target.closest('[data-log]');
+      if (g) this.filterLog(g.dataset.log);
       const x = e.target.closest('[data-error]');
       if (x) { x.disabled = true; this.loadErrors(() => this.api.markOwnerError(+x.dataset.error, +x.dataset.last, !!x.dataset.fixed)); }
     });
@@ -40,8 +44,32 @@ class OwnerPage {
     this.renderTabs();
     await this.block('log', async () => {
       const { log } = await this.api.fetchOwnerLog(weeks[0], this.calendar.end(weeks[weeks.length - 1]));
-      return OwnerLog.html(OwnerLog.groups(log, weeks, this.calendar), this.calendar);
+      const groups = OwnerLog.groups(log, weeks, this.calendar);
+      if (this.shown === shown) this.log = groups;
+      return OwnerLog.html(groups, this.calendar, this.logOnly);
     }, () => this.shown === shown);
+  }
+
+  /** One kind of the log's rows; the same button again shows all of them. */
+  filterLog(only) {
+    this.logOnly = this.pressed('log', this.logOnly === only ? '' : only);
+    if (this.log) this.refill('logBody', OwnerLog.html(this.log, this.calendar, this.logOnly));
+  }
+
+  /** Marks the filter button data-<name>="value" as pressed and the others as not. */
+  pressed(name, value) {
+    document.querySelectorAll(`[data-${name}]`).forEach(b => {
+      const on = b.dataset[name] === value;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    return value;
+  }
+
+  refill(id, html) {
+    const box = Html.byId(id);
+    box.innerHTML = html;
+    box.scrollTop = 0;
   }
 
   loadResults() {
@@ -76,16 +104,8 @@ class OwnerPage {
 
   /** One part of the tasks; the same button again shows all of them. */
   filterTasks(only) {
-    this.only = this.only === only ? '' : only;
-    document.querySelectorAll('[data-only]').forEach(b => {
-      const on = b.dataset.only === this.only;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on);
-    });
-    if (!this.tasks) return;
-    const box = Html.byId('tasksBody');
-    box.innerHTML = this.tasksHtml();
-    box.scrollTop = 0;
+    this.only = this.pressed('only', this.only === only ? '' : only);
+    if (this.tasks) this.refill('tasksBody', this.tasksHtml());
   }
 
   loadErrors(ask = () => this.api.fetchOwnerErrors()) {

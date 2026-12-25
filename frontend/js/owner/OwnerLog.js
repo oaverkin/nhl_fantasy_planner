@@ -36,9 +36,11 @@ class OwnerLog {
     return WEEKDAYS[DateUtil.weekdayIndex(row.day)] + ' ' + DateUtil.formatDay(row.day) + (how ? ' · ' + how : '');
   }
 
-  static html(groups, calendar) {
-    return groups.map(g => `<div class="ow-sub">${calendar.title(g.start)}${g.rows.length ? ' · ' + g.rows.length : ''}</div>` +
-      (g.rows.map(OwnerLog.rowHtml).join('') || '<p class="note ow-none">Изменений нет</p>')).join('');
+  /** @param only 'roster' (adds and drops) or 'move' (slots) shows these rows alone, '' all */
+  static html(groups, calendar, only = '') {
+    const none = { roster: 'Добавлений и отчислений нет', move: 'Перестановок нет' }[only] || 'Изменений нет';
+    return groups.map(g => ({ start: g.start, rows: g.rows.filter(r => !only || r.kind === only) })).map(g => `<div class="ow-sub">${calendar.title(g.start)}${g.rows.length ? ' · ' + g.rows.length : ''}</div>` +
+      (g.rows.map(OwnerLog.rowHtml).join('') || `<p class="note ow-none">${none}</p>`)).join('');
   }
 
   static rowHtml(row) {
