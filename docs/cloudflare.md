@@ -34,6 +34,27 @@ Checked in December 2026.
 - Pull request previews have no database, so plans are not saved there: `wrangler preview` does not create one and
   wants a `database_id`.
 
+## Checking the logs
+
+Done before work on a new feature starts (read only). Workers Logs keep 7 days. In the dashboard: the Worker -> Observability.
+By the API: `POST /accounts/{account_id}/workers/observability/telemetry/query` with
+
+```json
+{ "queryId": "errors-check", "view": "events", "limit": 100, "dry": true,
+  "timeframe": { "from": 0, "to": 0 },
+  "parameters": { "datasets": ["cloudflare-workers"], "filterCombination": "and", "filters": [
+    { "key": "$metadata.service", "operation": "eq", "type": "string", "value": "nhl-fantasy-planner" },
+    { "key": "$workers.event.response.status", "operation": "gte", "type": "number", "value": 500 } ] } }
+```
+
+`from` and `to` are milliseconds. For warnings, replace the last filter with `$metadata.level` equal to `warn` (or `error`).
+Group the events by status, address and message; request headers hold the user's e-mail, so do not print whole events.
+
+Expected, not a problem:
+- `/api/plans` 500 on `*.workers.dev`: previews have no database;
+- outcome `canceled`: the page was closed or reloaded before the answer;
+- `/favicon.ico` 404.
+
 ## Changing the lineup on ESPN
 
 - **Only the site owner can do it online**, on the default team (`LEAGUE_ID`/`TEAM_ID`): the ESPN keys give access to a whole
