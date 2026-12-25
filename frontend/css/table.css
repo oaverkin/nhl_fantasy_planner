@@ -74,7 +74,7 @@ td.sl.bench::before,td.sl.lost::before{padding:1px 6px;font-size:12px}
 td.sl.bench::before{background:var(--kick);color:var(--ink)}
 td.sl.lost::before{background:var(--bad);color:#fff}
 td.sl.irs::before{background:var(--past);color:var(--past-ink)}
-.lineup-note{margin:8px 14px;color:var(--bad)}
+.lineup-note{margin:0;padding:8px 14px;color:var(--bad)}
 /* phones: the week's days instead of the season stats (those are in the player card, a tap on the name) */
 @media (max-width:700px){
   #grid .st,#grid .stgap{display:none}
