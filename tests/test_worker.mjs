@@ -7,6 +7,7 @@ import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
 import { LeagueDirectory } from '../worker/src/leagues.js';
 import { OwnerCache, OwnerLog, OwnerResults } from '../worker/src/owner.js';
+import { TaskTimes } from '../worker/src/owner_tasks.js';
 import { ErrorLog, VisitLog } from '../worker/src/site_log.js';
 import { UserStore } from '../worker/src/users.js';
 import { EspnWriteClient, LineupWriter } from '../worker/src/lineup_writer.js';
@@ -900,6 +901,51 @@ await test('site users: the access list from Cloudflare with teams and visits; w
   const bad = await users(key, async () => new Response('{}', { status: 403 }));
   eq(bad.access.includes('403') && bad.users.length === 3, true, 'a refused key does not hide the users');
   eq((await ask({ ...env, ...key }, asUser('b@x.ru'), '/api/owner/users')).status, 404, 'others');
+});
+
+await test('task times: keys of the plan, kept while the task is there', async () => {
+  const plans = { '2026-12-21': { players: [{ name: 'A', added: true, id: 5 }, { name: 'B', added: true, dropped: true, id: 6 }, { name: 'C', irAt: 'x', ir: true },
+    { name: 'D', irAt: 'x' }, { name: 'E', dropped: true, locked: true }, { name: 'F' }] }, _fav: ['Z'], _lineup: { '2026-12-26': { G: [3, 7], H: 7 } } };
+  eq(TaskTimes.planKeys(plans).join(), 'add|2026-12-21|A,drop|2026-12-21|B,ir|2026-12-21|C,unir|2026-12-21|D,mv|2026-12-26|G|3,mv|2026-12-26|H|7', 'keys');
+  eq(TaskTimes.wantIds(plans).join(), '5', 'ids to look up');
+  const times = new TaskTimes(new OwnerCache(fakeD1(), PANEL_TEAM));
+  await times.found(['a', 'b'], 1);
+  eq(JSON.stringify(await times.found(['b', 'constructor'], 2)), '{"b":1,"constructor":2}', 'new ones get the time');
+  eq(JSON.stringify(await times.found(['a', 'b'], 3)), '{"a":3,"b":1}', 'a task that came back is new');
+});
+
+await test('task times: a changed injury status with the time and the previous one', async () => {
+  const times = new TaskTimes(new OwnerCache(fakeD1(), PANEL_TEAM));
+  const at = (h, inj) => ({ ts: `2026-12-25T${h}:00:00.000Z`, roster: [['A', 2, 1, 0, '', '', inj, 11]] });
+  eq(JSON.stringify(await times.statuses(at('10', ''))), '{}', 'the first look is not news');
+  const want = JSON.stringify({ A: { was: '', t: Date.UTC(2026, 11, 25, 12) } });
+  eq(JSON.stringify(await times.statuses(at('12', 'DTD'))), want, 'changed');
+  eq(JSON.stringify(await times.statuses(at('11', ''))), want, 'an older answer changes nothing');
+  eq(JSON.stringify(await times.statuses(at('13', 'DTD'))), want, 'the time stays');
+});
+
+await test('owner tasks: the plan of the default team with times; only the owner, and other teams\' plans leave no trace', async () => {
+  const env = { ...SITE, TEAM_ID: '64', DB: fakeD1(), LEAGUES: '1' }, asked = [];
+  const makeBuilder = () => ({ build: async (a) => { asked.push(a); return { ts: '2026-12-25T10:00:00.000Z', roster: [] }; }, lineups: async (...a) => ({ lu: { a } }) });
+  const own = asUser('owner@x.ru', { makeBuilder }), store = new UserStore(env.DB);
+  const save = (body) => ask(env, own, '/api/plans', { method: 'POST', headers: { 'X-BSR': '1' }, body: JSON.stringify(body) });
+  const plan = (name) => ({ '2026-12-21': { players: [{ name, added: true, id: 77 }] } });
+  await store.set('owner@x.ru', 1, 64);
+  eq((await save(plan('A'))).status, 200, 'saved');
+  await store.set('owner@x.ru', 1, 3);        // he looks at another team now
+  await save(plan('Other'));
+  const { status, body } = await ask(env, own, '/api/owner/plan?from=2026-12-14&auto=1');
+  eq(status, 200, 'plan');
+  eq(Object.keys(body.times).join(), 'add|2026-12-21|A', 'times of the default team');
+  eq(JSON.stringify([body.plans, body.league, body.status]), JSON.stringify([plan('A'), 1, {}]), 'answer');
+  eq(JSON.stringify(asked), '[{"wantIds":[77],"histStart":"2026-12-14","auto":true}]', 'one build');
+  eq(JSON.stringify((await ask(env, own, '/api/owner/lineups?from=2026-12-28&to=2027-01-03')).body.lu.a), '["2026-12-28","2027-01-03",false]', 'lineups');
+  const post = (keys, d = own, headers = { 'X-BSR': '1' }) => ask(env, d, '/api/owner/tasks', { method: 'POST', headers, body: JSON.stringify({ keys }) });
+  eq((await post(['bench|x'])).body.times['bench|x'] > 0, true, 'found by the page');
+  eq((await post('x')).status, 400, 'bad keys');
+  eq((await post([], own, {})).status, 403, 'header');
+  eq((await ask(env, own, '/api/owner/tasks')).status, 405, 'method');
+  for (const p of ['/api/owner/plan', '/api/owner/lineups?from=2026-12-28&to=2027-01-03', '/api/owner/tasks']) eq((await ask(env, asUser('b@x.ru', { makeBuilder }), p)).status, 404, p);
 });
 
 console.log('Пройдено тестов: ' + passed);

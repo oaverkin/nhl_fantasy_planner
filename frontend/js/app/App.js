@@ -44,6 +44,7 @@ class App {
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
     this.nav = new SectionNav(this);
+    this.askedDay = this.nav.startDay;   // the day from the address: its panel is opened and brought into view
     this.account = new Account(this);
     this.teamPicker = new TeamPicker(this);
 
@@ -76,16 +77,9 @@ class App {
   /** The week is over: shown as it was, without changes. */
   isPastWeek(start) { return this.calendar.isPast(start, this.today); }
 
-  /** The week's plan: the saved one (or a fresh one if fresh) from the current roster, with players dropped
-   *  during the week and with adds and drops planned on earlier (not finished) weeks.
-   *  A past week is built from the lineups in ESPN box scores. */
+  /** The week's plan (WeekPlan.forWeek); a past week is built from the lineups in ESPN box scores. */
   planFor(start, fresh = false) {
-    if (this.isPastWeek(start)) return this.pastPlan(start);
-    const drops = this.dropsFor(start);
-    const earlier = this.weeks.filter(w => w < start && !this.isPastWeek(w)).map(w => this.plans[w]);
-    const end = this.calendar.end(start);
-    const base = (!fresh && this.plans[start]) || WeekPlan.fresh(this.data.roster, start, drops, end);
-    return base.withDrops(drops, this.data.roster, start, end).carryFrom(earlier, this.data.roster, start, end);
+    return this.isPastWeek(start) ? this.pastPlan(start) : WeekPlan.forWeek(start, this, fresh);
   }
 
   /** A past week: roster by day from ESPN; without box scores, the saved plan (view only). */
@@ -94,6 +88,17 @@ class App {
     const plan = WeekPlan.fromLineups(week, this.data.myLineups())
       || this.plans[start] || WeekPlan.fresh(this.data.roster, start, this.dropsFor(start), this.calendar.end(start));
     return plan.locked();
+  }
+
+  /** Opens the panel of the day from the address (#plan/week/day) and scrolls to the roster. Done again when the fresh lineup
+   *  has come (last), as the blocks above change their height, unless the reader has already done something. */
+  _openAskedDay(last = false) {
+    const iso = this.askedDay;
+    if (last) this.askedDay = '';
+    if (!iso || this.nav.current !== 'plan' || !this.week.contains(iso)) return;
+    if (!this.dayPanel.has(iso)) { this.dayPanel.toggle(iso); this.render(); }
+    Html.byId('grid').closest('.card').scrollIntoView();
+    if (!last) ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(e => window.addEventListener(e, () => { this.askedDay = ''; }, { once: true, passive: true }));
   }
 
   /** Replaces all plans (for example read from the file) and recalculates the current one. */
@@ -301,6 +306,7 @@ class App {
     this._takeLineups(isos, lu);
     if (!state.error) this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
     this.render();
+    this._openAskedDay(true);
   }
 
   _takeLineups(isos, lu) {
@@ -429,6 +435,7 @@ class App {
   start() {
     if (this.data.timestamp) this.syncPanel.showStoredTime(this.data.timestamp);
     this.render();
+    this._openAskedDay();
     this.detectLive();
   }
 }

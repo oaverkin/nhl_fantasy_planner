@@ -17,12 +17,13 @@ class OwnerPage {
       const x = e.target.closest('[data-error]');
       if (x) { x.disabled = true; this.loadErrors(() => this.api.markOwnerError(+x.dataset.error, +x.dataset.last, !!x.dataset.fixed)); }
     });
-    Html.byId('refresh').addEventListener('click', () => this.load());
+    Html.byId('refresh').addEventListener('click', () => this.load(false));
     Html.byId('lead').innerHTML = `<span>${this.calendar.title(this.weeks[0])}</span><span>только просмотр: на ESPN ничего не меняет</span>`;
     this.load();
   }
 
-  load() { return Promise.all([this.loadLog(), this.loadResults(), this.loadErrors(), this.loadUsers()]); }
+  /** auto: ESPN answers up to 5 minutes old will do. */
+  load(auto = true) { return Promise.all([this.loadTasks(auto), this.loadLog(), this.loadResults(), this.loadErrors(), this.loadUsers()]); }
 
   /** The finished matchup before the ones in the log now, or null at the start of the season. */
   previous() {
@@ -45,6 +46,23 @@ class OwnerPage {
       if (d.team) Html.byId('teamName').textContent = d.team;
       Html.byId('recCount').textContent = s.record;
       return SeasonResults.html(s);
+    });
+  }
+
+  loadTasks(auto) {
+    return this.block('tasks', async () => {
+      const failed = [], { calendar, today, weeks } = this;
+      const lineups = w => this.api.fetchOwnerLineups(w, calendar.end(w), auto).catch(e => { failed.push([w, e.message]); return { lu: {} }; });
+      const [d, ...days] = await Promise.all([this.api.fetchOwnerPlan(calendar.historyStart(today, WEEKS_SHOWN, WEEKS_PAST), auto), ...weeks.map(lineups)]);
+      const data = new LeagueData();
+      data.apply(d.data);
+      data.lineups = Object.assign({}, ...days.map(x => x.lu));
+      const found = OwnerTasks.build({ data, plans: PlanRepository.fromRaw(d.plans), moves: new LineupMoves(d.plans[MOVES_FILE_KEY]), status: d.status }, weeks, calendar, today);
+      const { times } = await this.api.stampOwnerTasks(found.todo.map(x => x.key));
+      const tasks = OwnerTasks.order(found, { ...d.times, ...times });
+      Html.byId('taskCount').textContent = tasks.planned.length + tasks.todo.length || '';
+      return failed.map(([w, why]) => `<p class="ow-err" role="alert">Расстановка тура ${calendar.matchupId(w)} не загружена: ${Html.text(why)}</p>`).join('') +
+        OwnerTasks.html(tasks, { calendar, today, league: d.league, team: data.teamId });
     });
   }
 

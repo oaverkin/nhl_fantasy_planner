@@ -12,13 +12,15 @@ class SectionNav {
     const address = SectionNav.parse(location.hash), saved = LocalStore.read(STORAGE_KEYS.section, 'plan');
     this.current = address.section || (SECTIONS.includes(saved) ? saved : 'plan');
     this.startWeek = address.week;
+    this.startDay = address.day;
     window.addEventListener('hashchange', () => this.onAddress());
   }
 
-  /** '#vs/2026-12-28' -> { section: 'vs', week: '2026-12-28' }; an unknown section or a missing week is ''. */
+  /** '#plan/2026-12-28/2026-12-30' -> { section: 'plan', week: '2026-12-28', day: '2026-12-30' }; an unknown section or a missing
+   *  part is ''. The day is only for opening the page at it (links of the owner's panel), the address does not keep it. */
   static parse(hash) {
-    const [section, week] = hash.replace(/^#/, '').split('/');
-    return SECTIONS.includes(section) ? { section, week: week || '' } : { section: '', week: '' };
+    const [section, week, day] = hash.replace(/^#/, '').split('/');
+    return SECTIONS.includes(section) ? { section, week: week || '', day: day || '' } : { section: '', week: '', day: '' };
   }
 
   static format(section, week) { return '#' + section + (week ? '/' + week : ''); }

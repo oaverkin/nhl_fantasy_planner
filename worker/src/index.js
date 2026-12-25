@@ -12,6 +12,7 @@ import { AccessAuth, AuthError } from './access.js';
 import { LeagueDirectory } from './leagues.js';
 import { LineupWriter, writeSettings } from './lineup_writer.js';
 import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
+import { TaskTimes } from './owner_tasks.js';
 import { AccessList, ErrorLog, VisitLog, siteUsers } from './site_log.js';
 import { UserStore } from './users.js';
 import { dayNum, parseIso } from './dates.js';
@@ -289,11 +290,14 @@ const MAX_MATCHUP = 40;
 
 /** The owner's panel, always about the default team: GET /api/owner/log?from=&to= -> {log} (OwnerLog.build) and
  *  /api/owner/results?p=<running matchup> -> {team, r} (OwnerResults.build); about the site: /api/owner/users (siteUsers) and
- *  /api/owner/errors -> {errors} (ErrorLog.list), where POST {id, last, fixed} (X-BSR) marks one. For everyone else the
- *  addresses do not exist. */
-export async function apiOwner(request, env, who, { makeClient = (s) => new EspnClient(s), directory: dir = directoryFor(env), accessFetch } = {}) {
+ *  /api/owner/errors -> {errors} (ErrorLog.list), where POST {id, last, fixed} (X-BSR) marks one. For the tasks:
+ *  /api/owner/plan?from=&auto= -> {data (as /api/data), plans, times, status, league}, /api/owner/lineups (as /api/lineups) and
+ *  POST /api/owner/tasks {keys} -> {times}. For everyone else the addresses do not exist. */
+export async function apiOwner(request, env, who, { makeBuilder, makeClient = (s) => new EspnClient(s), directory: dir = directoryFor(env), accessFetch } = {}) {
   if (!isOwner(env, who)) return json(404, NOT_FOUND);
-  if (new URL(request.url).pathname === '/api/owner/errors') return apiOwnerErrors(request, env);
+  const { pathname } = new URL(request.url);
+  if (pathname === '/api/owner/errors') return apiOwnerErrors(request, env);
+  if (pathname === '/api/owner/tasks') return apiOwnerTasks(request, env);
   if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
   const url = new URL(request.url);
   const q = url.searchParams;
@@ -302,7 +306,9 @@ export async function apiOwner(request, env, who, { makeClient = (s) => new Espn
       return json(200, await siteUsers({ list: new AccessList(env, accessFetch), visits: new VisitLog(env.DB), choices: new UserStore(env.DB),
         directory: dir, owner: who.email }));
     }
+    if (pathname === '/api/owner/lineups') return await apiLineups(url, env, makeBuilder);
     const s = settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
+    if (pathname === '/api/owner/plan') return json(200, await ownerPlan(q, env, who, builderFor(s, makeBuilder)));
     const parts = [s, makeClient(s), new OwnerCache(env.DB, s)];
     if (url.pathname === '/api/owner/results') {
       const p = Number(q.get('p'));
@@ -314,6 +320,37 @@ export async function apiOwner(request, env, who, { makeClient = (s) => new Espn
     return json(200, { log: await new OwnerLog(...parts).build(from, to) });
   } catch (e) {
     if (e instanceof EspnError) return json(502, { error: e.message });
+    return json(500, { error: `Ошибка панели владельца: ${e.message}` });
+  }
+}
+
+const MAX_TASKS = 200;
+const taskTimes = (env) => new TaskTimes(new OwnerCache(env.DB, settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID))));
+
+/** The plans of the default team, saved by the owner; only read. */
+const ownerPlans = (env, who) => new PlanStore(env.DB, planKey(who.email, Number(env.LEAGUE_ID), Number(env.TEAM_ID))).read();
+
+async function ownerPlan(q, env, who, builder) {
+  const { plans, mt } = await ownerPlans(env, who), tasks = taskTimes(env);
+  const times = await tasks.planned(plans, Math.round(mt * 1000));
+  const data = await builder.build({ wantIds: TaskTimes.wantIds(plans).slice(0, MAX_WANT), histStart: parseIso(q.get('from')), auto: q.get('auto') === '1' });
+  return { data, plans, times, status: await tasks.statuses(data), league: Number(env.LEAGUE_ID) };
+}
+
+/** Whether the plans just saved are the ones the owner's panel is about. */
+const savedOwnPlans = (request, env, who, r) => request.method === 'POST' && r.status === 200 && isOwner(env, who)
+  && who.choice.league === Number(env.LEAGUE_ID) && who.choice.team === Number(env.TEAM_ID);
+
+async function apiOwnerTasks(request, env) {
+  if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
+  if (request.headers.get('X-BSR') !== '1') return json(403, { error: 'forbidden' });
+  const { keys } = await request.json().catch(() => null) || {};
+  if (!Array.isArray(keys) || keys.length > MAX_TASKS || !keys.every((k) => typeof k === 'string' && k.length <= 500)) {
+    return json(400, { error: 'Нужен список keys' });
+  }
+  try {
+    return json(200, { times: await taskTimes(env).found(keys) });
+  } catch (e) {
     return json(500, { error: `Ошибка панели владельца: ${e.message}` });
   }
 }
@@ -349,7 +386,7 @@ const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/owner/log', '/api/owner/results',
-  '/api/owner/errors', '/api/owner/users']);
+  '/api/owner/errors', '/api/owner/users', '/api/owner/plan', '/api/owner/lineups', '/api/owner/tasks']);
 
 const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'CF_ACCOUNT_ID', 'CF_ACCESS_TOKEN'];
 
@@ -413,7 +450,14 @@ async function route(request, env, deps) {
   if (pathname === '/api/me') return apiMe(request, env, who, dir);
   if (pathname === '/api/teams') return apiTeams(env, dir);
   if (NEED_TEAM.has(pathname) && !who.choice) return json(409, CHOOSE);
-  if (pathname === '/api/plans') return apiPlans(request, env, who);
+  if (pathname === '/api/plans') {
+    const r = await apiPlans(request, env, who);
+    // the owner's panel shows when each move was planned
+    if (savedOwnPlans(request, env, who, r)) {
+      await keep(env, deps, async () => { const { plans, mt } = await ownerPlans(env, who); await taskTimes(env).planned(plans, Math.round(mt * 1000)); });
+    }
+    return r;
+  }
   if (pathname === '/api/data') return apiData(url, env, makeBuilder, who.choice);
   if (pathname === '/api/live') return apiLive(env, makeBuilder, who.choice);
   if (pathname === '/api/lineups') return apiLineups(url, env, makeBuilder, who.choice);
