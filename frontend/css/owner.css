@@ -28,7 +28,11 @@
 .ow-ev code{font-size:12px;user-select:all}
 .ow-fixed p{color:var(--mut)}
 /* tasks: planned ones stand out */
-.ow-plan{background:var(--acc-s);margin:0 -8px 4px;padding:8px;border-radius:8px;border:0}
+.ow-plan{background:var(--acc-s);margin:0 -8px 3px;border-radius:8px;border:0}
+#tasksBody .ow-ev{padding:4px 0}
+#tasksBody .ow-plan{padding:4px 8px}
+#tasksBody .ow-t{gap:1px}
+.ow-go{display:flex;gap:10px}
 .ow-plan .step-ic,.ow-plan .ow-tag.a{background:#fff}
 /* users */
 .ow-us{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:8px 0;border-top:1px solid var(--line2);font-size:14px}
