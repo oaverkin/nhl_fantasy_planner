@@ -18,11 +18,12 @@ from backend.data_builder import PlannerDataBuilder  # noqa: E402
 from backend.espn_client import EspnError  # noqa: E402
 from backend.game_results import GameResults  # noqa: E402
 from backend.http_server import make_server  # noqa: E402
-from backend.lineup_writer import EspnWriteClient, LineupWriter  # noqa: E402
+from backend.lineup_writer import EspnRefused, EspnWriteClient, LineupWriter  # noqa: E402
 from backend.matchup_score import MatchupScore  # noqa: E402
 from backend.opponents import Opponents  # noqa: E402
 from backend.player_card import PlayerCard  # noqa: E402
 from backend.plan_store import PlanStore  # noqa: E402
+from backend.roster_writer import RosterWriter  # noqa: E402
 from backend.scoring_periods import ScoringPeriods  # noqa: E402
 from backend.settings import ET  # noqa: E402
 from backend.settings import Settings  # noqa: E402
@@ -1024,12 +1025,126 @@ class LineupWriterTest(unittest.TestCase):
         self.assertEqual((seen[0].get_method(), seen[0].host), ('POST', 'lm-api-writes.fantasy.espn.com'))
 
 
+class SwapClient(FakeClient):
+    """Both sides of ESPN for RosterWriter. The day's games have begun: changes show on the roster of the next period only."""
+    def __init__(self):
+        self.posts = []
+        self.fail = None        # raised by post()
+        self.ignore = False     # accept the request but change nothing
+        self.slow = 0           # how many roster reads after the request still show the old roster
+        self.unread = False     # the roster cannot be read after the request
+        self.undroppable = ()
+        self.mine = {1: 3, 2: 7, 3: 8}
+        self.next = dict(self.mine)
+        self.pool = {11: ('FREEAGENT', 0), 12: ('FREEAGENT', 0), 13: ('WAIVERS', 0), 14: ('ONTEAM', 3)}
+
+    def team_roster(self, scoring_period=None):
+        if self.posts and self.unread:
+            raise EspnError('Нет связи с ESPN.')
+        slots = self.next if scoring_period == 65 else self.mine
+        if self.posts and scoring_period == 65 and self.slow:
+            self.slow, slots = self.slow - 1, self.mine
+        return {'status': {'transactionScoringPeriod': 64, 'finalScoringPeriod': 194, 'currentMatchupPeriod': 10}, 'teams': [{
+            'id': 8, 'transactionCounter': {'matchupAcquisitionTotals': {'10': 2}}, 'roster': {'entries': [
+                {'playerId': i, 'lineupSlotId': slot, 'playerPoolEntry': {'player': {'fullName': 'P%d' % i, 'droppable': i not in self.undroppable}}}
+                for i, slot in slots.items()]}}]}
+
+    def players_by_ids(self, ids):
+        return {'players': [{'id': i, 'status': self.pool[i][0], 'onTeamId': self.pool[i][1], 'player': {'fullName': 'P%d' % i}}
+                            for i in ids if i in self.pool]}
+
+    def teams(self):
+        return [{'id': 3, 'name': 'Rivals'}, {'id': 8, 'name': 'Mine'}]
+
+    def post(self, body):
+        self.posts.append(body)
+        if not self.ignore:
+            for x in body['items']:
+                if x['type'] == 'ADD':
+                    self.next[x['playerId']] = 7
+                else:
+                    del self.next[x['playerId']]
+        if self.fail:
+            raise self.fail
+
+
+class RosterWriterTest(unittest.TestCase):
+    def setUp(self):
+        self.client = SwapClient()
+        self.slept = []
+        self.writer = RosterWriter(Settings(swid='{ME}'), self.client, self.client, self.slept.append)
+
+    def test_swap_is_one_request(self):
+        self.assertEqual(self.writer.apply([(11, 1)]), [{'ok': 1}])
+        self.assertEqual(self.client.posts, [{
+            'isLeagueManager': False, 'teamId': 8, 'memberId': '{ME}', 'type': 'FREEAGENT', 'scoringPeriodId': 64,
+            'executionType': 'EXECUTE', 'items': [
+                {'playerId': 11, 'type': 'ADD', 'toTeamId': 8}, {'playerId': 1, 'type': 'DROP', 'fromTeamId': 8}]}])
+        self.assertEqual(self.writer.apply([(12, None), (None, 2)]), [{'ok': 1}, {'ok': 1}])
+        self.assertEqual([[x['type'] for x in p['items']] for p in self.client.posts[1:]], [['ADD'], ['DROP']])
+
+    def test_nobody_is_dropped_for_a_player_who_is_not_free(self):
+        out = self.writer.apply([(14, 1), (13, 2), (99, 3), (11, 1)])
+        self.assertEqual(out, [{'error': 'P14 уже в команде «Rivals».'},
+                               {'error': 'P13 сейчас на вейверах: нужна заявка на сайте ESPN.'},
+                               {'error': 'Игрок 99 сейчас недоступен на ESPN.'}, {'ok': 1}])
+        self.assertEqual(len(self.client.posts), 1)
+        self.assertEqual(sorted(self.client.next), [2, 3, 11])
+
+    def test_refused_without_a_request(self):
+        self.client.undroppable = (2,)
+        out = self.writer.apply([(11, 77), (11, 2), (1, 3)])
+        for x, text in zip(out, ('уже нет в вашем составе', 'P2: ESPN не разрешает', 'уже в вашем составе')):
+            self.assertIn(text, x['error'])
+        self.assertEqual(self.client.posts, [])
+
+    def test_result_is_read_back(self):
+        self.client.slow = 1                                     # the roster shows the change a little later
+        self.assertEqual(self.writer.apply([(11, 1)]), [{'ok': 1}])
+        self.assertEqual(self.slept, [1.5])
+        self.client.fail = EspnError('Нет ответа ESPN: timed out')
+        self.assertEqual(self.writer.apply([(12, 2)]), [{'ok': 1}])      # the answer was lost, the swap was made
+
+    def test_refusal_does_not_stop_the_others(self):
+        self.client.ignore, self.client.fail = True, EspnRefused('ESPN не принял изменения (409): Roster is full')
+        out = self.writer.apply([(11, 1), (12, 2)])
+        self.assertEqual([x['error'][-14:] for x in out], ['Roster is full'] * 2)
+        self.assertEqual((len(self.client.posts), self.slept), (2, []))
+
+    def test_nothing_is_sent_after_an_unknown_result(self):
+        for setup, text in (({'ignore': True}, 'состав не поменялся'), ({'unread': True}, 'проверить результат не удалось'),
+                            ({'ignore': True, 'fail': EspnError('Нет ответа ESPN: timed out')}, 'могла примениться позже')):
+            self.setUp()
+            self.client.__dict__.update(setup)
+            out = self.writer.apply([(11, 1), (12, 2)])
+            self.assertIn(text, out[0]['error'])
+            self.assertIn('Не отправлено', out[1]['error'])
+            self.assertEqual(len(self.client.posts), 1)          # never sent twice
+
+    def test_check(self):
+        self.client.undroppable = (2,)
+        self.client.pool[1] = ('ONTEAM', 8)
+        self.assertEqual(self.writer.check([11, 13, 14, 1, 99]), {
+            'roster': [[1, 'P1', 3, 1], [2, 'P2', 7, 0], [3, 'P3', 8, 1]], 'used': 2,
+            'players': {11: {'st': 'free'}, 13: {'st': 'waivers'}, 14: {'st': 'taken', 'team': 'Rivals'}, 1: {'st': 'mine'}, 99: {'st': 'none'}}})
+        self.assertEqual((self.writer.check([])['players'], self.client.posts), ({}, []))
+
+    def test_parse(self):
+        self.assertEqual(RosterWriter.parse({'swaps': [{'add': 11, 'drop': 1}, {'add': 12, 'drop': None}, {'drop': 2}]}),
+                         [(11, 1), (12, None), (None, 2)])
+        for bad in ([], {}, {'swaps': []}, {'swaps': {}}, {'swaps': ['x']}, {'swaps': [{}]}, {'swaps': [{'add': '11', 'drop': 1}]},
+                    {'swaps': [{'add': True, 'drop': 2}]}, {'swaps': [{'add': 0, 'drop': 2}]}, {'swaps': [{'add': 11, 'drop': 11}]},
+                    {'swaps': [{'add': 11, 'drop': 1}, {'add': 12, 'drop': 1}]}, {'swaps': [{'add': i} for i in range(1, 9)]}):
+            with self.assertRaises(ValueError):
+                RosterWriter.parse(bad)
+
+
 class ServerTest(unittest.TestCase):
-    def _run(self, client, writer=None):
+    def _run(self, client, writer=None, roster_writer=None):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         srv = make_server(PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())), 0,
-                          plans=PlanStore(os.path.join(self._tmp.name, 'plans.json')), lineup_writer=writer)
+                          plans=PlanStore(os.path.join(self._tmp.name, 'plans.json')), lineup_writer=writer, roster_writer=roster_writer)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.shutdown)
         port = srv.server_address[1]
@@ -1089,6 +1204,26 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as c:
             post(body, {'X-BSR': '1'}, other)
         self.assertEqual(c.exception.code, 404)
+
+    def test_espn_swaps_route(self):
+        client = SwapClient()
+        url = self._run(client, None, RosterWriter(Settings(swid='{ME}'), client, client))('/api/ping').url.rsplit('/api', 1)[0]
+        check = json.load(urllib.request.urlopen(url + '/api/espn/swaps?add=11,x,14,11'))
+        self.assertEqual(check['players'], {'11': {'st': 'free'}, '14': {'st': 'taken', 'team': 'Rivals'}})
+        body = b'{"swaps": [{"add": 11, "drop": 1}]}'
+        post = lambda b, hdr, base=url: urllib.request.urlopen(urllib.request.Request(
+            base + '/api/espn/swaps', data=b, headers=hdr, method='POST'))
+        for b, hdr, code in ((body, {}, 403), (b'{}', {'X-BSR': '1'}, 400), (b'x', {'X-BSR': '1'}, 400)):
+            with self.assertRaises(urllib.error.HTTPError) as c:
+                post(b, hdr)
+            self.assertEqual(c.exception.code, code)
+        self.assertEqual(client.posts, [])
+        self.assertEqual(json.load(post(body, {'X-BSR': '1'})), {'swaps': [{'ok': 1}]})
+        other = self._run(SwapClient())('/api/ping').url.rsplit('/api', 1)[0]       # a server without the writer
+        for call in (lambda: post(body, {'X-BSR': '1'}, other), lambda: urllib.request.urlopen(other + '/api/espn/swaps')):
+            with self.assertRaises(urllib.error.HTTPError) as c:
+                call()
+            self.assertEqual(c.exception.code, 404)
 
     def test_player_card_route(self):
         get = self._run(CardClient())

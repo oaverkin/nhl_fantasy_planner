@@ -3,7 +3,8 @@
 // /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
 // /owner is the site owner's panel with its data in /api/owner/* (owner.js).
-// /api/espn/lineup changes the lineup on ESPN; it exists for the site owner only (lineup_writer.js).
+// /api/espn/lineup and /api/espn/swaps change the lineup and the roster on ESPN; they exist for the site owner only
+// (lineup_writer.js, roster_writer.js).
 import { EspnClient, EspnError } from './espn_client.js';
 import { PlannerDataBuilder } from './data_builder.js';
 import { GameResults, Scoreboard } from './game_results.js';
@@ -11,11 +12,12 @@ import { MAX_BYTES, OWNER, PlanStore, planKey } from './plan_store.js';
 import { AccessAuth, AuthError } from './access.js';
 import { LeagueDirectory } from './leagues.js';
 import { LineupWriter, writeSettings } from './lineup_writer.js';
+import { RosterWriter } from './roster_writer.js';
 import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
 import { TaskTimes, checkStatuses } from './owner_tasks.js';
 import { AccessList, ErrorLog, VisitLog, siteUsers } from './site_log.js';
 import { UserStore } from './users.js';
-import { dayNum, parseIso } from './dates.js';
+import { dayNum, etDate, parseIso } from './dates.js';
 import { accessEnabled, leaguesFromEnv, settingsFor } from './settings.js';
 
 const JSON_TYPE = 'application/json; charset=utf-8';
@@ -285,6 +287,44 @@ export async function apiEspnLineup(request, env, who, { makeBuilder, makeWriter
   }
 }
 
+const newRosterWriter = (s, reads) => new RosterWriter(s, new EspnClient(reads));
+
+/** GET ?add=1,2 -> my roster and where the players to add are now (RosterWriter.check); changes nothing.
+ *  POST {swaps: [{add, drop}]} -> {swaps: [{ok: 1} or {error}]}: adds free agents and drops the owner's players on ESPN.
+ *  For anyone but the owner the address does not exist, as /api/espn/lineup. */
+export async function apiEspnSwaps(request, env, who, { makeBuilder, makeRosterWriter = newRosterWriter } = {}) {
+  const s = writeSettings(env, who);
+  if (!s) return json(404, NOT_FOUND);
+  const reads = settingsFor(env, s.leagueId, s.teamId);   // the owner's keys are for writing only
+  const failed = (e, what) => (e instanceof EspnError ? json(502, { error: e.message }) : json(500, { error: `${what}: ${e.message}` }));
+  if (request.method === 'GET') {
+    const add = new URL(request.url).searchParams.get('add') || '';
+    const ids = [...new Set(add.split(',').filter((x) => /^\d+$/.test(x)).map(Number))].slice(0, MAX_WANT);
+    try {
+      return json(200, await makeRosterWriter(s, reads).check(ids));
+    } catch (e) {
+      return failed(e, 'Ошибка проверки замен');
+    }
+  }
+  if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
+  if (request.headers.get('X-BSR') !== '1') return json(403, { error: 'forbidden' });
+  let swaps;
+  try {
+    const body = new Uint8Array(await request.arrayBuffer());
+    if (!(body.length > 0 && body.length <= MAX_LINEUP_BYTES)) throw new Error('размер');
+    swaps = RosterWriter.parse(JSON.parse(new TextDecoder().decode(body)));
+  } catch (e) {
+    return json(400, { error: `Не удалось прочитать замены: ${e.message}` });
+  }
+  try {
+    return json(200, { swaps: await makeRosterWriter(s, reads).apply(swaps) });
+  } catch (e) {
+    return failed(e, 'Ошибка замен');
+  } finally {
+    builderFor(reads, makeBuilder).forgetLineups([etDate(Date.now())]);
+  }
+}
+
 const MAX_LOG_DAYS = 40;
 const MAX_MATCHUP = 40;
 
@@ -385,7 +425,7 @@ export async function ownerPage(request, env, deps) {
 const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
-const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/owner/log', '/api/owner/results',
+const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/espn/swaps', '/api/owner/log', '/api/owner/results',
   '/api/owner/errors', '/api/owner/users', '/api/owner/plan', '/api/owner/lineups', '/api/owner/tasks']);
 
 const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'CF_ACCOUNT_ID', 'CF_ACCESS_TOKEN'];
@@ -449,6 +489,7 @@ async function route(request, env, deps) {
   }
   if (who.email) await keep(env, deps, () => new VisitLog(env.DB).add(who.email));
   if (pathname === '/api/espn/lineup') return apiEspnLineup(request, env, who, deps);
+  if (pathname === '/api/espn/swaps') return apiEspnSwaps(request, env, who, deps);
   if (pathname.startsWith('/api/owner/')) return apiOwner(request, env, who, deps);
   if (pathname === '/api/me') return apiMe(request, env, who, dir);
   if (pathname === '/api/teams') return apiTeams(env, dir);

@@ -1,15 +1,16 @@
 """Local HTTP server: serves frontend/, ESPN data at /api/data, today's score at /api/live,
-my lineups by day at /api/lineups, changing them on ESPN at /api/espn/lineup, player search at /api/search, the player card at /api/player and plans at /api/plans."""
+my lineups by day at /api/lineups, changing them on ESPN at /api/espn/lineup, adds and drops there at
+/api/espn/swaps, player search at /api/search, the player card at /api/player and plans at /api/plans."""
 import json
 import mimetypes
 import os
-from datetime import date
+from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 from .espn_client import EspnError
 from .plan_store import MAX_BYTES, PlanStore
-from .settings import FRONTEND_DIR
+from .settings import ET, FRONTEND_DIR
 
 ALLOWED_HOSTS = ('127.0.0.1', 'localhost')
 MAX_WANT = 50                # how many planned players to check in one request
@@ -20,6 +21,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
     builder = None          # PlannerDataBuilder, set when the server is created
     plans = None            # PlanStore
     lineup_writer = None    # LineupWriter, or None: lineups cannot be changed on ESPN
+    roster_writer = None    # RosterWriter, the same for adds and drops
     static_dir = FRONTEND_DIR
 
     def log_message(self, *a):
@@ -61,6 +63,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
             return self._api_search()
         if path == '/api/player':
             return self._api_player()
+        if path == '/api/espn/swaps' and self.roster_writer:
+            return self._api_espn_swaps_check()
         if path == '/api/plans':
             plans, mtime = self.plans.read()
             return self._json(200, {'plans': plans, 'mt': mtime, 'file': self.plans.path})
@@ -74,6 +78,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path == '/api/espn/lineup' and self.lineup_writer:
             return self._api_espn_lineup()
+        if path == '/api/espn/swaps' and self.roster_writer:
+            return self._api_espn_swaps()
         if path != '/api/plans':
             return self._send(404, 'not found', 'text/plain')
         try:
@@ -103,6 +109,32 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._json(500, {'error': 'Ошибка обновления состава: %s' % e})
         finally:
             self.builder.forget_lineups(days)
+
+    def _api_espn_swaps_check(self):
+        """/api/espn/swaps?add=1,2: my roster and where the players to add are now (RosterWriter.check); changes nothing."""
+        add = parse_qs(self.path.partition('?')[2]).get('add', [''])[0]
+        ids = list(dict.fromkeys(int(x) for x in add.split(',') if x.isdigit()))[:MAX_WANT]
+        try:
+            self._json(200, self.roster_writer.check(ids))
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка проверки замен: %s' % e})
+
+    def _api_espn_swaps(self):
+        """Adds free agents and drops my players on ESPN: {'swaps': [{add, drop}]} -> {'swaps': [{'ok': 1} or {'error': text}]}."""
+        try:
+            swaps = self.roster_writer.parse(self._body())
+        except ValueError as e:
+            return self._json(400, {'error': 'Не удалось прочитать замены: %s' % e})
+        try:
+            self._json(200, {'swaps': self.roster_writer.apply(swaps)})
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка замен: %s' % e})
+        finally:
+            self.builder.forget_lineups([datetime.now(tz=ET).date()])
 
     def _api_data(self):
         query = self.path.partition('?')[2]
@@ -176,6 +208,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._send(200, f.read(), ctype)
 
 
-def make_server(builder, port, host='127.0.0.1', plans=None, lineup_writer=None):
-    handler = type('BoundHandler', (PlannerHandler,), {'builder': builder, 'plans': plans or PlanStore(), 'lineup_writer': lineup_writer})
+def make_server(builder, port, host='127.0.0.1', plans=None, lineup_writer=None, roster_writer=None):
+    handler = type('BoundHandler', (PlannerHandler,), {'builder': builder, 'plans': plans or PlanStore(),
+                                                       'lineup_writer': lineup_writer, 'roster_writer': roster_writer})
     return ThreadingHTTPServer((host, int(port)), handler)

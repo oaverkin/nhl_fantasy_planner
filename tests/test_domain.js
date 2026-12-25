@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/OwnerTasks.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/EspnSwaps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnDialog.js', 'ui/EspnUpdateDialog.js', 'ui/EspnSwapsDialog.js', 'ui/StepsStrip.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/OwnerTasks.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {OwnerTasks,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
-const { OwnerTasks, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {OwnerTasks,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,EspnSwaps,EspnSwapsDialog,StepsStrip,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
+const { OwnerTasks, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, EspnSwaps, EspnSwapsDialog, StepsStrip, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -769,6 +769,67 @@ test('перебор состава: все дни, худший день в ш�
   assert.deepStrictEqual(PlanSummary.overRanges([{ iso: '2026-12-28', n: 25 }, { iso: '2026-12-29', n: 26 }, { iso: '2026-12-31', n: 26 }, { iso: '2027-01-01', n: 26 }]),
     [{ from: '2026-12-28', to: '2026-12-28', n: 25 }, { from: '2026-12-29', to: '2026-12-29', n: 26 }, { from: '2026-12-31', to: '2027-01-01', n: 26 }]);
   assert.strictEqual(PlanSummary.rangeLabel('2026-12-31', '2027-01-01'), 'Чт 31 декабря – Пт 1 января');
+});
+
+// adds and drops due on 2026-12-28 (and one later) against a roster of 24, one of them in IR
+const swapsOf = (steps, players, over = {}) => {
+  const days = [{ iso: '2026-12-28', steps }, { iso: '2026-12-30', steps: [{ kind: 'add', player: { name: 'Next', id: 90 } }] }];
+  const roster = Array.from({ length: over.n || 23 }, (_, i) => [i + 1, 'M' + (i + 1), 7, 1]).concat([[50, 'Hurt', IR, 1], [51, 'Star', 7, 0]]);
+  return { days, s: new EspnSwaps(days, '2026-12-29', { roster, used: 1, players }, p => p.id) };
+};
+const stepAdd = (name, id, pos, x = {}) => ({ kind: 'add', player: { name, id, pos, ...x } });
+const stepDrop = (name, id, pos) => ({ kind: 'drop', player: { name, id, pos } });
+const swapRows = s => s.rows.map(r => [r.add && r.add.name, r.drop, r.on && !s.blocked(r)]);
+
+test('замены на ESPN: пары, занятый игрок не забирает сброс у свободного', () => {
+  const free = { st: 'free' }, taken = { st: 'taken', team: 'Rivals' };
+  const two = [stepDrop('M1', 1, 2), stepDrop('M2', 2, 4), stepAdd('X', 60, 2), stepAdd('Y', 61, 4)];
+  assert.deepStrictEqual(swapRows(swapsOf(two, { 60: free, 61: free }).s), [['X', 1, true], ['Y', 2, true]]);
+  const { s, days } = swapsOf(two, { 60: taken, 61: free });
+  assert.deepStrictEqual(swapRows(s), [['Y', 2, true], ['X', 1, false]]);
+  assert.ok(s.blocked(s.rows[1]).includes('забрала команда «Rivals»'));
+  s.setDrop(0, 1);                                      // the other of the two is dropped for the one who is free
+  assert.deepStrictEqual(swapRows(s), [['Y', 1, true], ['X', 2, false]]);
+  assert.deepStrictEqual(EspnSwaps.body(s.chosen), { swaps: [{ add: 61, drop: 1 }] });
+  assert.deepStrictEqual(EspnSwaps.later(days, '2026-12-29'), [{ iso: '2026-12-30', adds: ['Next'], drops: [] }]);
+  const html = EspnSwapsDialog.rowHtml(s, s.rows[1], 1);
+  assert.ok(html.includes('M2 остаётся в составе') && !html.includes('checkbox') && !html.includes('select'));
+  assert.ok(EspnSwapsDialog.rowHtml(s, s.rows[0], 0).includes('<option value="1" selected>M1</option><option value="2">M2</option>'));
+  assert.ok(EspnSwapsDialog.resultHtml(s, s.rows[0], { error: '<b>x' }).includes('&lt;b&gt;x'));
+});
+
+test('замены на ESPN: сброс без пары не отмечен, место в составе', () => {
+  const free = { st: 'free' };
+  const lone = swapsOf([stepDrop('M1', 1, 2), stepDrop('Gone', 77, 2)], {}).s;
+  assert.deepStrictEqual([swapRows(lone), lone.gone, lone.chosen.length], [[[null, 1, false]], ['Gone'], 0]);
+  const { s } = swapsOf([stepDrop('M1', 1, 2), stepAdd('X', 60, 2)], { 60: free });
+  assert.strictEqual(s.noRoom, '');
+  s.setDrop(0, null);                                   // 24 on the roster already: X does not fit
+  assert.deepStrictEqual([swapRows(s), s.noRoom], [[['X', null, true], [null, 1, false]], 'X']);
+  s.rows[1].on = true;                                  // the lone drop goes after the add, so it makes no room for it
+  assert.deepStrictEqual([s.chosen.map(r => r.drop), s.noRoom], [[null, 1], 'X']);
+  s.setDrop(0, 1);
+  assert.deepStrictEqual([swapRows(s), s.noRoom], [[['X', 1, true]], '']);
+  assert.strictEqual(swapsOf([stepDrop('Hurt', 50, 2), stepAdd('X', 60, 2)], { 60: free }).s.noRoom, 'X');   // from IR: no place either
+  assert.strictEqual(swapsOf([stepAdd('X', 60, 2)], { 60: free }, { n: 22 }).s.noRoom, '');
+});
+
+test('замены на ESPN: кого нельзя взять или сбросить', () => {
+  const why = (now, x) => EspnSwaps.why({ name: 'X', ...x }, 60, now);
+  assert.strictEqual(why({ st: 'free' }, { wv: true }), '');
+  assert.ok(why({ st: 'waivers' }).includes('заявку') && why({ st: 'mine' }).includes('уже в вашем'));
+  assert.ok(why({ st: 'taken', team: 'R' }, { ot: 'R' }).includes('обмен'));
+  assert.ok(why({ st: 'none' }) && why(undefined) && EspnSwaps.why({ name: 'X' }, undefined, undefined));
+  const { s } = swapsOf([stepDrop('Star', 51, 2), stepAdd('X', 60, 2)], { 60: { st: 'free' } });
+  assert.ok(s.blocked(s.rows[0]).includes('Star') && !s.chosen.length);
+});
+
+test('кнопка замен: только в день замены', () => {
+  const { days } = swapsOf([stepAdd('X', 60, 2)], {});
+  assert.ok(!StepsStrip.swapsHtml(days, '2026-12-28').includes('disabled'));
+  const early = StepsStrip.swapsHtml(days, '2026-12-27');
+  assert.ok(early.includes('disabled') && early.includes('28 декабря'));
+  assert.strictEqual(StepsStrip.swapsHtml([{ iso: '2026-12-28', steps: [{ kind: 'ir', player: { name: 'X' } }] }], '2026-12-28'), '');
 });
 
 test('адрес страницы: раздел и тур', () => {

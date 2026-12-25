@@ -1,5 +1,5 @@
-"""The only module that changes anything on ESPN: moves my players between lineup slots (bench included).
-It never adds, drops or trades players and never touches IR. Used by the local server only, after the user
+"""Moves my players between lineup slots on ESPN (bench included). It never adds, drops or trades players
+(adds and drops: roster_writer.py, the only other module that changes anything there) and never touches IR. Used by the local server only, after the user
 has confirmed the list of changes on the page (/api/espn/lineup)."""
 import json
 import threading
@@ -10,6 +10,10 @@ from datetime import date, datetime
 from .espn_client import EspnError
 from .scoring_periods import ScoringPeriods
 from .settings import BENCH_SLOT_ID, ESPN_WRITE_API, ET, IR_SLOT_ID, LINEUP_SLOTS
+
+
+class EspnRefused(EspnError):
+    """ESPN has answered that it will not make the change: it was not made for sure."""
 
 
 class EspnWriteClient:
@@ -34,9 +38,9 @@ class EspnWriteClient:
                 r.read()   # what was really applied is read back from the roster
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
-                raise EspnError('ESPN отклонил ключи (%d). Обновите espn_s2 и SWID: удалите espn_config.json '
+                raise EspnRefused('ESPN отклонил ключи (%d). Обновите espn_s2 и SWID: удалите espn_config.json '
                                 'и запустите программу заново.' % e.code)
-            raise EspnError('ESPN не принял изменения (%d)%s' % (e.code, self._reason(e)))
+            raise (EspnRefused if e.code < 500 else EspnError)('ESPN не принял изменения (%d)%s' % (e.code, self._reason(e)))
         except (urllib.error.URLError, OSError) as e:
             raise EspnError('Нет ответа ESPN: %s' % getattr(e, 'reason', e))
 

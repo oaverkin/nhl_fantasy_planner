@@ -10,16 +10,17 @@ import { OwnerCache, OwnerLog, OwnerResults } from '../worker/src/owner.js';
 import { TaskTimes } from '../worker/src/owner_tasks.js';
 import { ErrorLog, VisitLog } from '../worker/src/site_log.js';
 import { UserStore } from '../worker/src/users.js';
-import { EspnWriteClient, LineupWriter } from '../worker/src/lineup_writer.js';
+import { EspnRefused, EspnWriteClient, LineupWriter } from '../worker/src/lineup_writer.js';
+import { RosterWriter } from '../worker/src/roster_writer.js';
 import { EspnClient, EspnError } from '../worker/src/espn_client.js';
 import { addDays, etDate, parseIso, weekday } from '../worker/src/dates.js';
 import { pyRound } from '../worker/src/util.js';
 import { currentSeason, leaguesFromEnv } from '../worker/src/settings.js';
 
-let passed = 0;
+let passed = 0, failed = 0;
 async function test(name, fn) {
   try { await fn(); passed++; console.log('  ✓ ' + name); }
-  catch (e) { console.error('  ✗ ' + name + '\n    ' + e.message); process.exitCode = 1; }
+  catch (e) { console.error('  ✗ ' + name + '\n    ' + e.message); failed++; process.exitCode = 1; }
 }
 function eq(a, b, what) { if (a !== b) throw new Error(what + ': ' + a + ' !== ' + b); }
 const has = (text, part) => { if (!String(text).includes(part)) throw new Error(`no "${part}" in "${text}"`); };
@@ -353,14 +354,14 @@ await test('Access token: forged, foreign, expired and missing tokens are refuse
 });
 
 /** A league directory without ESPN: league 1 has teams 8 and 3, league 2 is not answering. */
-function fakeDirectory() {
+function fakeDirectory(more = []) {
   let asked = 0;
   const dir = new LeagueDirectory((id) => ({
     leagueTeams: async () => {
       asked++;
       if (id === 2) throw new EspnError('ESPN ответил ошибкой 503.');
       return { settings: { name: 'Radio Tkachiki 66' },
-        teams: [{ id: 8, name: 'Ястребы', abbrev: 'YAS' }, { id: 3, location: 'Big', nickname: 'Bears', abbrev: 'BB' }] };
+        teams: [{ id: 8, name: 'Ястребы', abbrev: 'YAS' }, { id: 3, location: 'Big', nickname: 'Bears', abbrev: 'BB' }, ...more] };
     },
   }));
   return { dir, asked: () => asked };
@@ -730,6 +731,121 @@ await test('writing: only the owner on the default team, for the others there is
   eq(forgot.join(), TODAY, 'the day is read again');
 });
 
+// --- adding and dropping the owner's players on ESPN (mirrors RosterWriterTest in test_backend.py) ---
+
+/** Both sides of ESPN for RosterWriter. The day's games have begun: changes show on the roster of the next period only. */
+function swapEspn(over = {}) {
+  const e = {
+    posts: [], slept: [], fail: null, ignore: false, slow: 0, unread: false, undroppable: [],
+    mine: { 1: 3, 2: 7, 3: 8 }, next: { 1: 3, 2: 7, 3: 8 },
+    pool: { 11: ['FREEAGENT', 0], 12: ['FREEAGENT', 0], 13: ['WAIVERS', 0], 14: ['ONTEAM', 3] },
+    teamRoster: async (p) => {
+      if (e.posts.length && e.unread) throw new EspnError('Нет связи с ESPN.');
+      let slots = p === 65 ? e.next : e.mine;
+      if (e.posts.length && p === 65 && e.slow) { e.slow--; slots = e.mine; }
+      return { status: { transactionScoringPeriod: 64, finalScoringPeriod: 194, currentMatchupPeriod: 10 }, teams: [{
+        id: 8, transactionCounter: { matchupAcquisitionTotals: { 10: 2 } }, roster: { entries: Object.entries(slots).map(([i, s]) => ({
+          playerId: +i, lineupSlotId: s, playerPoolEntry: { player: { fullName: 'P' + i, droppable: !e.undroppable.includes(+i) } } })) } }] };
+    },
+    playersByIds: async (ids) => ({ players: ids.filter((i) => e.pool[i])
+      .map((i) => ({ id: i, status: e.pool[i][0], onTeamId: e.pool[i][1], player: { fullName: 'P' + i } })) }),
+    teams: async () => [{ id: 3, name: 'Rivals' }, { id: 8, name: 'Mine' }],
+    post: async (body) => {
+      e.posts.push(body);
+      if (!e.ignore) for (const x of body.items) if (x.type === 'ADD') e.next[x.playerId] = 7; else delete e.next[x.playerId];
+      if (e.fail) throw e.fail;
+    },
+  };
+  return Object.assign(e, over);
+}
+const rosterWriter = (e) => new RosterWriter(WS, e, e, async (ms) => { e.slept.push(ms); });
+const swap = async (e, rows) => (await rosterWriter(e).apply(rows)).map((x) => x.error || 'ok ' + x.ok);
+
+await test('roster writer: a swap is one request, nobody is dropped for a player who is not free', async () => {
+  const e = swapEspn();
+  eq((await swap(e, [[11, 1]])).join(), 'ok 1', 'swap');
+  eq(JSON.stringify(e.posts), JSON.stringify([{ isLeagueManager: false, teamId: 8, memberId: '{ME}', type: 'FREEAGENT', scoringPeriodId: 64,
+    executionType: 'EXECUTE', items: [{ playerId: 11, type: 'ADD', toTeamId: 8 }, { playerId: 1, type: 'DROP', fromTeamId: 8 }] }]), 'body');
+  eq((await swap(e, [[12, null], [null, 2]])).join(), 'ok 1,ok 1', 'add alone, drop alone');
+  eq(e.posts.slice(1).map((p) => p.items.map((x) => x.type).join('+')).join(), 'ADD,DROP', 'items');
+
+  const t = swapEspn();
+  eq((await swap(t, [[14, 1], [13, 2], [99, 3], [11, 1]])).join('|'),
+    'P14 уже в команде «Rivals».|P13 сейчас на вейверах: нужна заявка на сайте ESPN.|Игрок 99 сейчас недоступен на ESPN.|ok 1', 'taken');
+  eq(t.posts.length + Object.keys(t.next).join(), '12,3,11', 'only the free one');
+
+  const n = swapEspn({ undroppable: [2] });
+  const out = await swap(n, [[11, 77], [11, 2], [1, 3]]);
+  ['уже нет в вашем составе', 'P2: ESPN не разрешает', 'уже в вашем составе'].forEach((text, i) => has(out[i], text));
+  eq(n.posts.length, 0, 'no request');
+});
+
+await test('roster writer: the result is read back, nothing is sent after an unknown one', async () => {
+  const e = swapEspn({ slow: 1 });
+  eq((await swap(e, [[11, 1]])).join(), 'ok 1', 'shown a little later');
+  eq(e.slept.join(), '1500', 'one pause');
+  e.fail = new EspnError('Нет ответа ESPN: timed out');
+  eq((await swap(e, [[12, 2]])).join(), 'ok 1', 'the answer was lost, the swap was made');
+  const no = swapEspn({ ignore: true, fail: new EspnRefused('ESPN не принял изменения (409): Roster is full') });
+  const refused = await swap(no, [[11, 1], [12, 2]]);
+  eq(refused.filter((x) => x.endsWith('Roster is full')).length + no.posts.length + no.slept.length, 4, 'a refusal does not stop the others');
+  for (const [over, text] of [[{ ignore: true }, 'состав не поменялся'], [{ unread: true }, 'проверить результат не удалось'],
+    [{ ignore: true, fail: new EspnError('Нет ответа ESPN: timed out') }, 'могла примениться позже']]) {
+    const u = swapEspn(over), out = await swap(u, [[11, 1], [12, 2]]);
+    has(out[0], text);
+    has(out[1], 'Не отправлено');
+    eq(u.posts.length, 1, 'never sent twice');
+  }
+});
+
+await test('roster writer: check and malformed bodies', async () => {
+  const e = swapEspn({ undroppable: [2] });
+  e.pool[1] = ['ONTEAM', 8];
+  const c = await rosterWriter(e).check([11, 13, 14, 1, 99]);
+  eq(JSON.stringify(c.roster) + c.used, '[[1,"P1",3,1],[2,"P2",7,0],[3,"P3",8,1]]2', 'roster');
+  eq([11, 13, 14, 1, 99].map((i) => c.players[i].st + (c.players[i].team || '')).join(), 'free,waivers,takenRivals,mine,none', 'players');
+  eq(JSON.stringify((await rosterWriter(e).check([])).players) + e.posts.length, '{}0', 'nobody to add');
+  eq(JSON.stringify(RosterWriter.parse({ swaps: [{ add: 11, drop: 1 }, { add: 12, drop: null }, { drop: 2 }] })), '[[11,1],[12,null],[null,2]]', 'parsed');
+  for (const bad of [[], {}, null, { swaps: [] }, { swaps: {} }, { swaps: ['x'] }, { swaps: [{}] }, { swaps: [{ add: '11', drop: 1 }] },
+    { swaps: [{ add: true, drop: 2 }] }, { swaps: [{ add: 0, drop: 2 }] }, { swaps: [{ add: 11, drop: 11 }] },
+    { swaps: [{ add: 11, drop: 1 }, { add: 12, drop: 1 }] }, { swaps: [1, 2, 3, 4, 5, 6, 7, 8].map((add) => ({ add })) }]) {
+    let threw = false;
+    try { RosterWriter.parse(bad); } catch (x) { threw = true; }
+    if (!threw) throw new Error('accepted: ' + JSON.stringify(bad));
+  }
+});
+
+await test('swaps route: only the owner on the default team', async () => {
+  const env = { ...OWNER_ENV, TEAM_ID: '66', LEAGUES: '1', DB: fakeD1() };   // a team of its own: builders are kept between tests
+  const e = swapEspn(), forgot = [];
+  let got = null;
+  const deps = { makeBuilder: () => ({ forgetLineups: (d) => forgot.push(...d) }), directory: fakeDirectory([{ id: 66, name: 'Swaps' }]).dir,
+    auth: new AccessAuth(TEAM_DOMAIN, AUD, certs), makeRosterWriter: (s, reads) => { got = { s, reads }; return rosterWriter(e); } };
+  const xbsr = { 'X-BSR': '1' };
+  const pick = (email, team) => cloudCall(env, deps, email, '/api/me', { method: 'POST', headers: xbsr, body: JSON.stringify({ league: 1, team }) });
+  const check = (email) => cloudCall(env, deps, email, '/api/espn/swaps?add=11,x,14,11');
+  const send = (email, body = { swaps: [{ add: 11, drop: 1 }] }, headers = xbsr) =>
+    cloudCall(env, deps, email, '/api/espn/swaps', { method: 'POST', headers, body: JSON.stringify(body) });
+  const nope = JSON.stringify((await cloudCall(env, deps, 'a@x.ru', '/api/nope')).body);
+  await pick('a@x.ru', 66);
+  for (const call of [check, send]) {
+    const other = await call('a@x.ru');
+    eq(other.status + JSON.stringify(other.body), 404 + nope, 'looks like any unknown address');
+  }
+  await pick('boss@x.ru', 8);
+  eq((await check('boss@x.ru')).status + (await send('boss@x.ru')).status, 808, 'the owner on another team');
+  await pick('boss@x.ru', 66);
+  eq((await send('boss@x.ru', undefined, {})).status, 403, 'no X-BSR');
+  eq((await send('boss@x.ru', { swaps: [] })).status, 400, 'malformed');
+  eq(got, null, 'ESPN not touched so far');
+  eq(JSON.stringify((await check('boss@x.ru')).body.players), '{"11":{"st":"free"},"14":{"st":"taken","team":"Rivals"}}', 'check');
+  eq(e.posts.length, 0, 'the check changes nothing');
+  const ok = await send('boss@x.ru');
+  eq(ok.status + JSON.stringify(ok.body), '200{"swaps":[{"ok":1}]}', 'sent');
+  eq(`${got.s.espnS2} ${got.s.swid}` + got.reads.espnS2 + got.reads.swid, 'KEY%2B1 ME', 'the owner keys are for writing only');
+  eq(forgot.join(), TODAY, 'the lineups are read again');
+});
+
 /** ESPN for the owner's panel. made: {period the change was made in: [transactions]}. Period 1 is 2026-12-20. */
 function panelEspn(made, schedule = []) {
   const asked = { tr: [], players: 0, pro: 0, matchups: [] };
@@ -970,4 +1086,4 @@ await test('hourly check: one roster request, changed statuses with their hour, 
   eq(asked.length, 0, 'nothing on previews');
 });
 
-console.log('Пройдено тестов: ' + passed);
+console.log('Пройдено тестов: ' + passed + (failed ? ', упало: ' + failed : ''));

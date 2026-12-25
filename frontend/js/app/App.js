@@ -19,7 +19,7 @@ class App {
     this.dayPanel = new DayPanel(this);
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
     this.live = false;
-    this.canWrite = false;  // the server can change the lineup on ESPN (the local version; online only the site owner's team)
+    this.canWrite = false;  // the server can change the lineup and the roster on ESPN (the local version; online only the site owner's team)
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
     this.connecting = true;   // until the server has answered on page load (or has not)
@@ -32,6 +32,7 @@ class App {
     this.lineupBar = new LineupBar(this);
     this.slotMenu = new SlotMenu(this);
     this.espnUpdate = new EspnUpdateDialog(this);
+    this.espnSwaps = new EspnSwapsDialog(this);
     this.matchupPanel = new MatchupPanel(this);
     this.scoreCard = new ScoreCard(this);
     this.nhl = new NhlScores(this);

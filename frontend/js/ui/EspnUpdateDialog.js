@@ -1,37 +1,29 @@
 // The window of "Обновить состав на ESPN": warns that the site will change, lists the changes by day, sends them only
 // after a confirmation and shows what was applied. Only where the server allows it (App.canWrite).
-class EspnUpdateDialog {
+class EspnUpdateDialog extends EspnDialog {
   constructor(app) {
-    this.app = app;
+    super(app, 'espnUpdate');
     this.days = [];       // EspnUpdate.day of the week on screen, only days with something to show
     this.off = new Set(); // days the user has unticked
-    this.busy = false;
-    this.opener = null;
   }
 
-  get isOpen() { return !Html.byId('espnUpdate').hidden; }
+  get title() { return 'Обновить состав на ESPN · ' + this.app.week.title; }
 
   /** Reads the lineup from ESPN again, so that the list is the difference with the site as it is now. */
   async open() {
     const a = this.app;
     if (this.busy) return;
-    if (!this.isOpen) this.opener = document.activeElement;
     this.off.clear();
-    Html.byId('espnUpdate').hidden = false;
-    this.busy = true;
-    this._draw('<p class="note">Читаю текущую расстановку с ESPN…</p>', '');
-    Html.byId('euClose').focus();
+    this._show('Читаю текущую расстановку с ESPN…');
     let error = '';
     try { await a.refreshLineups(); } catch (e) { error = e.message; }
     this.busy = false;
-    if (error) return this._draw(`<p class="eu-bad">Не удалось прочитать расстановку: ${Html.text(error)}</p>`, EspnUpdateDialog.CLOSE);
+    if (error) return this._draw(`<p class="eu-bad">Не удалось прочитать расстановку: ${Html.text(error)}</p>`, EspnDialog.CLOSE);
     this.days = a.week.days.map(d => a.lineupDay(d.iso)).filter(Boolean).map(d => EspnUpdate.day(d, a.moves.day(d.iso)))
       .filter(d => d.changes.length || d.skipped.length);
     this._review();
     this._focusCancel();
   }
-
-  static CLOSE = '<button type="button" data-eu="close">Закрыть</button>';
 
   get chosen() { return this.days.filter(d => d.changes.length && !d.blocked && !this.off.has(d.iso)); }
 
@@ -40,7 +32,7 @@ class EspnUpdateDialog {
     const a = this.app, unread = a.week.days.filter(d => d.iso >= a.today && !a.data.lineups[d.iso]).map(d => DayPanel.dayLong(d.iso));
     const list = this.days.map(d => EspnUpdateDialog.dayHtml(d, !this.off.has(d.iso))).join('') +
       (unread.length ? `<p class="eu-bad">ESPN не отдал расстановку: ${unread.join(', ')}. Эти дни не отправятся.</p>` : '');
-    if (!any) return this._draw((list || '<p>На ESPN уже такая расстановка, менять нечего.</p>'), EspnUpdateDialog.CLOSE);
+    if (!any) return this._draw((list || '<p>На ESPN уже такая расстановка, менять нечего.</p>'), EspnDialog.CLOSE);
     this._draw(`<p class="eu-warn"><b>Эти изменения будут сделаны на сайте ESPN в вашей команде ${Html.text(a.data.teamName)}.</b> Меняются только слоты игроков: никто не добавляется и не убирается.</p>${list}`,
       `<button type="button" data-eu="close">Отмена</button><button type="button" class="pri" data-eu="send"${n ? '' : ' disabled'}>Обновить на ESPN: ${n} ${EspnUpdateDialog.plural(n)}</button>`);
   }
@@ -76,40 +68,15 @@ class EspnUpdateDialog {
     this.busy = false;
     const done = d => (out && out[d.iso]) || { error: 'нет ответа' }, failed = error || days.some(d => !done(d).ok || done(d).warn);
     this._draw((error ? `<p class="eu-bad">Ошибка: ${Html.text(error)}. Часть изменений могла примениться: нажмите «Проверить снова».</p>` : days.map(d => EspnUpdateDialog.dayHtml(d, true, done(d))).join('')),
-      (failed ? '<button type="button" data-eu="again">Проверить снова</button>' : '') + EspnUpdateDialog.CLOSE);
+      (failed ? '<button type="button" data-eu="again">Проверить снова</button>' : '') + EspnDialog.CLOSE);
     this._focusCancel();
   }
 
-  onClick(e) {
-    if (e.target === e.currentTarget) return this.close();
-    const b = e.target.closest('[data-eu]');
-    if (!b) return;
-    if (b.dataset.eu === 'send') this.send();
-    else if (b.dataset.eu === 'again') this.open();
-    else this.close();
-  }
-
-  onDay(e) {
+  onChange(e) {
     const iso = e.target.dataset.euday;
     if (!iso) return;
     if (e.target.checked) this.off.delete(iso); else this.off.add(iso);
     this._review();
-    Html.byId('euBody').querySelector(`[data-euday="${iso}"]`).focus();
-  }
-
-  /** Not while ESPN is being asked: the result must be seen. */
-  close() {
-    if (this.busy) return;
-    Html.byId('espnUpdate').hidden = true;
-    if (this.opener && this.opener.isConnected) this.opener.focus();
-  }
-
-  _focusCancel() { const b = Html.byId('euBtns').querySelector('[data-eu="close"]'); if (b) b.focus(); }
-
-  _draw(body, buttons) {
-    Html.byId('euTitle').textContent = 'Обновить состав на ESPN · ' + this.app.week.title;
-    Html.byId('euBody').innerHTML = body;
-    Html.byId('euBtns').innerHTML = buttons;
-    Html.byId('euClose').disabled = this.busy;
+    this.part('eu-body').querySelector(`[data-euday="${iso}"]`).focus();
   }
 }

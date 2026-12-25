@@ -1,5 +1,5 @@
-// The only module of the Worker that changes anything on ESPN (backend/lineup_writer.py): moves the owner's players
-// between lineup slots, bench included. It never adds, drops or trades players and never touches IR.
+// Moves the owner's players between lineup slots on ESPN, bench included (backend/lineup_writer.py). It never adds, drops
+// or trades players (adds and drops: roster_writer.js, the only other module that changes anything there) and never touches IR.
 // Only the site owner may use it, for one team: see writeSettings. Every rule and message must match the Python version.
 import { EspnError } from './espn_client.js';
 import { isOwner } from './owner.js';
@@ -22,6 +22,9 @@ export function writeSettings(env, who) {
 
 const KEYS_HINT = 'Обновите секреты OWNER_ESPN_S2 и OWNER_SWID в настройках Worker.';
 
+/** ESPN has answered that it will not make the change: it was not made for sure. */
+export class EspnRefused extends EspnError {}
+
 /** POST of a transaction to ESPN's write host, as the ESPN site does it. */
 export class EspnWriteClient {
   static TIMEOUT_MS = 30000;
@@ -35,7 +38,7 @@ export class EspnWriteClient {
   async post(body) {
     // checked here because the error of a header that cannot be sent may quote it
     if (![this.s.espnS2, this.s.swid].every((k) => /^[\x21-\x3a\x3c-\x7e]+$/.test(k))) {
-      throw new EspnError(`Ключи ESPN записаны с ошибкой. ${KEYS_HINT}`);
+      throw new EspnRefused(`Ключи ESPN записаны с ошибкой. ${KEYS_HINT}`);
     }
     let r;
     try {
@@ -56,8 +59,8 @@ export class EspnWriteClient {
     } catch (e) {
       throw new EspnError(`Нет ответа ESPN: ${e.message}`);
     }
-    if (r.status === 401 || r.status === 403) throw new EspnError(`ESPN отклонил ключи (${r.status}). ${KEYS_HINT}`);
-    if (!r.ok) throw new EspnError(`ESPN не принял изменения (${r.status})${await EspnWriteClient.reason(r)}`);
+    if (r.status === 401 || r.status === 403) throw new EspnRefused(`ESPN отклонил ключи (${r.status}). ${KEYS_HINT}`);
+    if (!r.ok) throw new (r.status < 500 ? EspnRefused : EspnError)(`ESPN не принял изменения (${r.status})${await EspnWriteClient.reason(r)}`);
     try { await r.text(); } catch (e) { /* what was really applied is read back from the roster */ }
   }
 

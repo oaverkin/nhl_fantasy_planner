@@ -88,6 +88,14 @@ class LiveApi {
     return LiveApi.json('/api/espn/lineup', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   }
 
+  /** Only with App.canWrite: my roster and where the players to add (ids) are on ESPN now, see RosterWriter.check. */
+  checkSwaps(ids) { return LiveApi.json('/api/espn/swaps?add=' + ids.join(',')); }
+
+  /** Only with App.canWrite: adds free agents and drops my players on ESPN (body: EspnSwaps.body). { swaps: [{ ok } or { error }] }. */
+  sendSwaps(body) {
+    return LiveApi.json('/api/espn/swaps', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+
   /** Player name search across all league teams: { p: rows like sk/g + owner, st: stats }. */
   async searchPlayers(query) {
     const r = await fetch('/api/search?q=' + encodeURIComponent(query));
