@@ -14,13 +14,15 @@ class OwnerPage {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-week]');
       if (b) { this.shown = b.dataset.week || null; this.loadLog(); }
+      const x = e.target.closest('[data-error]');
+      if (x) { x.disabled = true; this.loadErrors(() => this.api.markOwnerError(+x.dataset.error, +x.dataset.last, !!x.dataset.fixed)); }
     });
     Html.byId('refresh').addEventListener('click', () => this.load());
     Html.byId('lead').innerHTML = `<span>${this.calendar.title(this.weeks[0])}</span><span>только просмотр: на ESPN ничего не меняет</span>`;
     this.load();
   }
 
-  load() { return Promise.all([this.loadLog(), this.loadResults()]); }
+  load() { return Promise.all([this.loadLog(), this.loadResults(), this.loadErrors(), this.loadUsers()]); }
 
   /** The finished matchup before the ones in the log now, or null at the start of the season. */
   previous() {
@@ -43,6 +45,22 @@ class OwnerPage {
       if (d.team) Html.byId('teamName').textContent = d.team;
       Html.byId('recCount').textContent = s.record;
       return SeasonResults.html(s);
+    });
+  }
+
+  loadErrors(ask = () => this.api.fetchOwnerErrors()) {
+    return this.block('errors', async () => {
+      const { errors } = await ask();
+      Html.byId('errCount').textContent = errors.filter(x => !x.fixed).length || '';
+      return SiteErrors.html(errors);
+    });
+  }
+
+  loadUsers() {
+    return this.block('users', async () => {
+      const d = await this.api.fetchOwnerUsers();
+      Html.byId('userCount').textContent = SiteUsers.count(d);
+      return SiteUsers.html(d);
     });
   }
 

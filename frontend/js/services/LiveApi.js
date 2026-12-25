@@ -61,6 +61,17 @@ class LiveApi {
   /** The owner's panel: { team, r: [[matchup, opponent, won, lost, tied, result]] } up to the running matchup. */
   fetchOwnerResults(matchup) { return LiveApi.json('/api/owner/results?p=' + matchup); }
 
+  /** The owner's panel: { errors: [rows of SiteErrors.rowHtml] }. */
+  fetchOwnerErrors() { return LiveApi.json('/api/owner/errors'); }
+
+  /** Marks an error as fixed or takes the mark off; the new { errors }. last: when it last happened as shown on the page. */
+  markOwnerError(id, last, fixed) {
+    return LiveApi.json('/api/owner/errors', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ id, last, fixed }) });
+  }
+
+  /** The owner's panel: { users, access, more? }, see SiteUsers. */
+  fetchOwnerUsers() { return LiveApi.json('/api/owner/users'); }
+
   /** Only with App.canWrite: changes my lineup on ESPN (body: EspnUpdate.body). { days: { date: { ok } or { error } } }. */
   updateLineup(body) {
     return LiveApi.json('/api/espn/lineup', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
