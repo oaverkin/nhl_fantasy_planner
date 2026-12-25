@@ -1,5 +1,5 @@
 // The window of "Обновить состав на ESPN": warns that the site will change, lists the changes by day, sends them only
-// after a confirmation and shows what was applied. Local version only (the server says so in /api/ping).
+// after a confirmation and shows what was applied. Only where the server allows it (App.canWrite).
 class EspnUpdateDialog {
   constructor(app) {
     this.app = app;
@@ -41,7 +41,7 @@ class EspnUpdateDialog {
     const list = this.days.map(d => EspnUpdateDialog.dayHtml(d, !this.off.has(d.iso))).join('') +
       (unread.length ? `<p class="eu-bad">ESPN не отдал расстановку: ${unread.join(', ')}. Эти дни не отправятся.</p>` : '');
     if (!any) return this._draw((list || '<p>На ESPN уже такая расстановка, менять нечего.</p>'), EspnUpdateDialog.CLOSE);
-    this._draw(`<p class="eu-warn"><b>Эти изменения будут сделаны в вашей команде на сайте ESPN.</b> Меняются только слоты игроков: никто не добавляется и не убирается.</p>${list}`,
+    this._draw(`<p class="eu-warn"><b>Эти изменения будут сделаны на сайте ESPN в вашей команде ${Html.text(a.data.teamName)}.</b> Меняются только слоты игроков: никто не добавляется и не убирается.</p>${list}`,
       `<button type="button" data-eu="close">Отмена</button><button type="button" class="pri" data-eu="send"${n ? '' : ' disabled'}>Обновить на ESPN: ${n} ${EspnUpdateDialog.plural(n)}</button>`);
   }
 

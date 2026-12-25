@@ -4,7 +4,7 @@
 Есть онлайн-версия для участников лиги и локальный запуск на своём компьютере; для другой лиги при первом локальном запуске указывается ссылка на команду.
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа читает данные ESPN; единственное, что она может изменить
-на сайте, — слоты ваших игроков, только в локальной версии, по кнопке и после подтверждения.
+на сайте, — слоты ваших игроков, по кнопке и после подтверждения (в локальной версии; онлайн это доступно только владельцу сайта).
 
 ![Планировщик: слева меню разделов и туров, сверху счёт матча, «Сегодня», «Замечания» и неделя площадками по слотам, ниже состав со статистикой по дням](docs/screenshot.png)
 
@@ -245,10 +245,10 @@ nhl_fantasy_planner/
   расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами. Если
   игрока потом переставили на самом ESPN, его старая перестановка в плане убирается, и над таблицей появляется сообщение. «Отменить перестановки»
   возвращает слоты тура, как они стоят на ESPN, а добавления и отчисления не трогает.
-- **«Обновить состав на ESPN»** (только локальная версия). Кнопка заново читает расстановку с сайта и показывает окно: что
+- **«Обновить состав на ESPN»** (локальная версия; онлайн кнопку видит только владелец сайта в своей команде). Кнопка заново читает расстановку с сайта и показывает окно: что
   изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
   подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Меняются только слоты: игроки не
-  добавляются, не убираются и не переводятся в IR. Онлайн-версия ESPN не меняет.
+  добавляются, не убираются и не переводятся в IR.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
   скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
   (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «на ESPN нет». Показываются три недели и прошлая.
@@ -310,7 +310,8 @@ services, ui и в конце app и main.js.
 A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Configured for the league Radio Tkachiki 66.
 There is an online version for league members, and it can also run locally on your computer; for another league give your team link on the first local run.
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
-and player stats. The program **only reads** ESPN data and never changes anything on the site.
+and player stats. The program reads ESPN data; the only thing it can change on the
+site is the slots of your own players, with a button and after a confirmation (in the local version; online only the site owner can).
 
 ![The planner: the menu of sections and matchups on the left; the matchup score, Today, Notes and the week as rinks with slots on top; the roster with stats by day below](docs/screenshot.png)
 
@@ -551,10 +552,10 @@ nhl_fantasy_planner/
   those on IR stay put. The moves are saved with the plans; if a player
   is moved on ESPN after that, his old move is dropped from the plan and a message above the table says so. "Отменить
   перестановки" (undo the moves) puts the matchup's slots back as on ESPN and leaves adds and drops alone.
-- **"Обновить состав на ESPN" (update the lineup on ESPN), local version only.** The button reads the lineup from the site
+- **"Обновить состав на ESPN" (update the lineup on ESPN)**: the local version; online only the site owner sees it, on his own team. The button reads the lineup from the site
   again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes
   out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Only slots
-  change: no player is added, dropped or put on IR. The online version never changes anything on ESPN.
+  change: no player is added, dropped or put on IR.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
   the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row
   without the bench and IR, with goalies separate. Players only in the plan are marked "на ESPN нет" (not on ESPN). Three weeks are shown, plus the previous one.

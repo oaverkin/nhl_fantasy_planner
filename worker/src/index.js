@@ -2,12 +2,14 @@
 // plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
 // /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
+// /api/espn/lineup changes the lineup on ESPN; it exists for the site owner only (lineup_writer.js).
 import { EspnClient, EspnError } from './espn_client.js';
 import { PlannerDataBuilder } from './data_builder.js';
 import { GameResults, Scoreboard } from './game_results.js';
 import { MAX_BYTES, OWNER, PlanStore, planKey } from './plan_store.js';
 import { AccessAuth, AuthError } from './access.js';
 import { LeagueDirectory } from './leagues.js';
+import { LineupWriter, writeSettings } from './lineup_writer.js';
 import { UserStore } from './users.js';
 import { parseIso } from './dates.js';
 import { accessEnabled, leaguesFromEnv, settingsFor } from './settings.js';
@@ -67,7 +69,7 @@ function directoryFor(env) {
   return directory.dir;
 }
 
-/** The test hooks: {makeBuilder, auth, directory}; a bare function is makeBuilder (older tests). */
+/** The test hooks: {makeBuilder, auth, directory, makeWriter}; a bare function is makeBuilder (older tests). */
 function depsOf(deps) {
   return typeof deps === 'function' ? { makeBuilder: deps } : deps || {};
 }
@@ -193,13 +195,15 @@ export async function apiPlans(request, env, who = { planUser: OWNER, legacy: nu
 }
 
 /** The user and the chosen team for the page: {email, league, team, leagueName, teamName, fixed, leagues}.
- *  league and team are null until chosen; the names are null if ESPN did not answer. */
+ *  league and team are null until chosen; the names are null if ESPN did not answer.
+ *  write: true is there only for the one who may change the lineup on ESPN: nobody else gets a hint of it. */
 async function meBody(env, who, dir) {
   const c = who.choice;
   const body = { email: who.email, league: null, team: null, leagueName: null, teamName: null,
     fixed: who.fixed, leagues: leaguesFromEnv(env) };
   if (!c || !c.league || !c.team) return body;
   Object.assign(body, { league: c.league, team: c.team });
+  if (writeSettings(env, who)) body.write = true;
   try {
     const info = await dir.info(c.league);
     const t = info.teams.find((x) => x.id === c.team);
@@ -245,9 +249,39 @@ export async function apiTeams(env, dir) {
   return json(200, { leagues });
 }
 
+const MAX_LINEUP_BYTES = 100000;
+const newWriter = (s, reads) => new LineupWriter(s, new EspnClient(reads));
+
+/** POST {days: {date: [{id, from, to}]}} -> {days: {date: {ok: 1} or {error}}}: changes the owner's lineup on ESPN.
+ *  For everyone else the address does not exist. */
+export async function apiEspnLineup(request, env, who, { makeBuilder, makeWriter = newWriter } = {}) {
+  const s = writeSettings(env, who);
+  if (!s) return json(404, NOT_FOUND);
+  const reads = settingsFor(env, s.leagueId, s.teamId);   // the owner's keys are for writing only
+  if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
+  if (request.headers.get('X-BSR') !== '1') return json(403, { error: 'forbidden' });
+  let days;
+  try {
+    const body = new Uint8Array(await request.arrayBuffer());
+    if (!(body.length > 0 && body.length <= MAX_LINEUP_BYTES)) throw new Error('размер');
+    days = LineupWriter.parse(JSON.parse(new TextDecoder().decode(body)));
+  } catch (e) {
+    return json(400, { error: `Не удалось прочитать изменения: ${e.message}` });
+  }
+  try {
+    return json(200, { days: await makeWriter(s, reads).apply(days) });
+  } catch (e) {
+    if (e instanceof EspnError) return json(502, { error: e.message });
+    return json(500, { error: `Ошибка обновления состава: ${e.message}` });
+  } finally {
+    builderFor(reads, makeBuilder).forgetLineups(Object.keys(days));
+  }
+}
+
+const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
-const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me']);
+const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup']);
 
 export async function handleApi(request, env = {}, deps) {
   const { makeBuilder, directory: dir = directoryFor(env) } = deps = depsOf(deps);
@@ -257,7 +291,7 @@ export async function handleApi(request, env = {}, deps) {
     if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
     return json(200, { live: true, cloud: true });
   }
-  if (!ROUTES.has(pathname)) return json(404, { error: 'Нет такого адреса' });
+  if (!ROUTES.has(pathname)) return json(404, NOT_FOUND);
   if (GET_ONLY.has(pathname) && request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
   let who;
   try {
@@ -266,6 +300,7 @@ export async function handleApi(request, env = {}, deps) {
     if (e instanceof AuthError) return json(401, { error: e.message });
     return json(500, { error: `Не удалось узнать пользователя: ${e.message}` });
   }
+  if (pathname === '/api/espn/lineup') return apiEspnLineup(request, env, who, deps);
   if (pathname === '/api/me') return apiMe(request, env, who, dir);
   if (pathname === '/api/teams') return apiTeams(env, dir);
   if (NEED_TEAM.has(pathname) && !who.choice) return json(409, CHOOSE);

@@ -10,7 +10,8 @@ class LiveApi {
   }
 
   /** Cloud version only: the signed-in user and the chosen team
-   *  { email, league, team, leagueName, teamName, fixed, leagues }; league and team are null until chosen. */
+   *  { email, league, team, leagueName, teamName, fixed, leagues }; league and team are null until chosen.
+   *  write: true comes only to the site owner on his own team: the page may change the lineup on ESPN. */
   fetchMe() { return LiveApi.json('/api/me'); }
 
   /** Cloud version only: { leagues: [{ id, name, teams: [{ id, name, abbrev }], error? }] } to choose from. */
@@ -53,7 +54,7 @@ class LiveApi {
    *  auto: as in fetchData, days read less than 5 minutes ago may come from the server's memory. */
   fetchLineups(from, to, auto) { return LiveApi.json(`/api/lineups?from=${from}&to=${to}${auto ? '&auto=1' : ''}`); }
 
-  /** Local version only: changes my lineup on ESPN (body: EspnUpdate.body). { days: { date: { ok } or { error } } }. */
+  /** Only with App.canWrite: changes my lineup on ESPN (body: EspnUpdate.body). { days: { date: { ok } or { error } } }. */
   updateLineup(body) {
     return LiveApi.json('/api/espn/lineup', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   }

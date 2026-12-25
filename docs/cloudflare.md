@@ -34,6 +34,18 @@ Checked in December 2026.
 - Pull request previews have no database, so plans are not saved there: `wrangler preview` does not create one and
   wants a `database_id`.
 
+## Changing the lineup on ESPN
+
+- **Only the site owner can do it online**, on the default team (`LEAGUE_ID`/`TEAM_ID`): the ESPN keys give access to a whole
+  ESPN account, so the members' keys are not stored. `writeSettings` in `worker/src/lineup_writer.js` checks each request;
+  for everyone else `/api/espn/lineup` answers 404 and the page and the guide do not mention it.
+- **Secrets of the Worker** (Settings → Variables and Secrets, type Secret): `OWNER_EMAIL` (the e-mail he signs in with),
+  `OWNER_ESPN_S2`, `OWNER_SWID`. If one is missing, writing is off for him too. The public repository must not name the e-mail.
+- Do not put the owner's keys into `ESPN_S2`/`SWID`: those are used to read for everyone.
+- When ESPN answers 401 or 403, the keys have expired: copy fresh ones from espn.com and replace the secrets.
+- Previews never write: they have no `ACCESS_*` vars, and without sign-in writing is off.
+- Three ESPN requests per changed day plus the schedule.
+
 ## Two leagues
 
 - The members play in two leagues of 10 teams: `1069086703` (Radio Tkachiki 66) and `1615029211`

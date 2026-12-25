@@ -5,6 +5,9 @@ import { etDate } from './dates.js';
 export const ESPN_API = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/fhl/seasons/';
 export const GOALIE_POSITION_ID = 5;
 export const IR_SLOT_ID = 8;
+export const ESPN_WRITE_API = 'https://lm-api-writes.fantasy.espn.com/apis/v3/games/fhl/seasons/';   // lineup_writer.js only
+export const BENCH_SLOT_ID = 7;
+export const LINEUP_SLOTS = { 3: 9, 4: 6, 5: 2, 6: 2 };   // slot id: places (F, D, G, UTIL)
 export const FORECAST_DAYS = 60;
 export const WAIVER_STATUS = 'WAIVERS';
 export const BOARD_URL = 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=';
