@@ -771,38 +771,52 @@ test('перебор состава: все дни, худший день в ш�
   assert.strictEqual(PlanSummary.rangeLabel('2026-12-31', '2027-01-01'), 'Чт 31 декабря – Пт 1 января');
 });
 
-// adds and drops due on 2026-12-28 (and one later) against a roster of 24, one of them in IR
+// planned swaps against a roster of 24 (one more in IR); matchup 13 ends on Sunday 2026-12-27, its limit is 5
+const swapLimits = new AcquisitionLimit(cal, Object.assign(new LeagueData(), { hasSchedule: () => false, acq: { cur: 13, used: {} } }));
+const swapDays = (steps, iso = '2026-12-25') => ({ iso, steps });
 const swapsOf = (steps, players, over = {}) => {
-  const days = [{ iso: '2026-12-28', steps }, { iso: '2026-12-30', steps: [{ kind: 'add', player: { name: 'Next', id: 90 } }] }];
   const roster = Array.from({ length: over.n || 23 }, (_, i) => [i + 1, 'M' + (i + 1), 7, 1]).concat([[50, 'Hurt', IR, 1], [51, 'Star', 7, 0]]);
-  return { days, s: new EspnSwaps(days, '2026-12-29', { roster, used: 1, players }, p => p.id) };
+  const check = { roster, players, used: over.used || {}, day: over.day || '2026-12-25', next: over.next || null };
+  return new EspnSwaps(over.days || [swapDays(steps)], check, p => p.id, swapLimits);
 };
 const stepAdd = (name, id, pos, x = {}) => ({ kind: 'add', player: { name, id, pos, ...x } });
 const stepDrop = (name, id, pos) => ({ kind: 'drop', player: { name, id, pos } });
 const swapRows = s => s.rows.map(r => [r.add && r.add.name, r.drop, r.on && !s.blocked(r)]);
+const isFree = { st: 'free' };
 
 test('замены на ESPN: пары, занятый игрок не забирает сброс у свободного', () => {
-  const free = { st: 'free' }, taken = { st: 'taken', team: 'Rivals' };
+  const taken = { st: 'taken', team: 'Rivals' };
   const two = [stepDrop('M1', 1, 2), stepDrop('M2', 2, 4), stepAdd('X', 60, 2), stepAdd('Y', 61, 4)];
-  assert.deepStrictEqual(swapRows(swapsOf(two, { 60: free, 61: free }).s), [['X', 1, true], ['Y', 2, true]]);
-  const { s, days } = swapsOf(two, { 60: taken, 61: free });
+  assert.deepStrictEqual(swapRows(swapsOf(two, { 60: isFree, 61: isFree })), [['X', 1, true], ['Y', 2, true]]);
+  const s = swapsOf(two, { 60: taken, 61: isFree });
   assert.deepStrictEqual(swapRows(s), [['Y', 2, true], ['X', 1, false]]);
   assert.ok(s.blocked(s.rows[1]).includes('забрала команда «Rivals»'));
   s.setDrop(0, 1);                                      // the other of the two is dropped for the one who is free
   assert.deepStrictEqual(swapRows(s), [['Y', 1, true], ['X', 2, false]]);
   assert.deepStrictEqual(EspnSwaps.body(s.chosen), { swaps: [{ add: 61, drop: 1 }] });
-  assert.deepStrictEqual(EspnSwaps.later(days, '2026-12-29'), [{ iso: '2026-12-30', adds: ['Next'], drops: [] }]);
   const html = EspnSwapsDialog.rowHtml(s, s.rows[1], 1);
   assert.ok(html.includes('M2 остаётся в составе') && !html.includes('checkbox') && !html.includes('select'));
   assert.ok(EspnSwapsDialog.rowHtml(s, s.rows[0], 0).includes('<option value="1" selected>M1</option><option value="2">M2</option>'));
   assert.ok(EspnSwapsDialog.resultHtml(s, s.rows[0], { error: '<b>x' }).includes('&lt;b&gt;x'));
 });
 
+test('замены на ESPN: сбросить можно любого, порядок меняется', () => {
+  const s = swapsOf([stepDrop('M1', 1, 2), stepAdd('X', 60, 2), stepAdd('Y', 61, 2)], { 60: isFree, 61: isFree });
+  assert.deepStrictEqual([s.drops.planned, s.drops.others.length, s.drops.others.includes(1)], [[1], 24, false]);
+  s.setDrop(0, 7);                                      // not in the plan; the planned one stays as a drop alone, unticked
+  assert.deepStrictEqual(swapRows(s), [['X', 7, true], ['Y', null, true], [null, 1, false]]);
+  s.setDrop(0, 8);                                      // 7 was never planned: he just stays
+  assert.deepStrictEqual(swapRows(s), [['X', 8, true], ['Y', null, true], [null, 1, false]]);
+  s.setDrop(1, 1);
+  s.moveUp(1);
+  s.moveUp(0);
+  assert.deepStrictEqual(EspnSwaps.body(s.chosen), { swaps: [{ add: 61, drop: 1 }, { add: 60, drop: 8 }] });
+});
+
 test('замены на ESPN: сброс без пары не отмечен, место в составе', () => {
-  const free = { st: 'free' };
-  const lone = swapsOf([stepDrop('M1', 1, 2), stepDrop('Gone', 77, 2)], {}).s;
+  const lone = swapsOf([stepDrop('M1', 1, 2), stepDrop('Gone', 77, 2)], {});
   assert.deepStrictEqual([swapRows(lone), lone.gone, lone.chosen.length], [[[null, 1, false]], ['Gone'], 0]);
-  const { s } = swapsOf([stepDrop('M1', 1, 2), stepAdd('X', 60, 2)], { 60: free });
+  const s = swapsOf([stepDrop('M1', 1, 2), stepAdd('X', 60, 2)], { 60: isFree });
   assert.strictEqual(s.noRoom, '');
   s.setDrop(0, null);                                   // 24 on the roster already: X does not fit
   assert.deepStrictEqual([swapRows(s), s.noRoom], [[['X', null, true], [null, 1, false]], 'X']);
@@ -810,8 +824,8 @@ test('замены на ESPN: сброс без пары не отмечен, м
   assert.deepStrictEqual([s.chosen.map(r => r.drop), s.noRoom], [[null, 1], 'X']);
   s.setDrop(0, 1);
   assert.deepStrictEqual([swapRows(s), s.noRoom], [[['X', 1, true]], '']);
-  assert.strictEqual(swapsOf([stepDrop('Hurt', 50, 2), stepAdd('X', 60, 2)], { 60: free }).s.noRoom, 'X');   // from IR: no place either
-  assert.strictEqual(swapsOf([stepAdd('X', 60, 2)], { 60: free }, { n: 22 }).s.noRoom, '');
+  assert.strictEqual(swapsOf([stepDrop('Hurt', 50, 2), stepAdd('X', 60, 2)], { 60: isFree }).noRoom, 'X');   // from IR: no place either
+  assert.strictEqual(swapsOf([stepAdd('X', 60, 2)], { 60: isFree }, { n: 22 }).noRoom, '');
 });
 
 test('замены на ESPN: кого нельзя взять или сбросить', () => {
@@ -820,16 +834,39 @@ test('замены на ESPN: кого нельзя взять или сброс
   assert.ok(why({ st: 'waivers' }).includes('заявку') && why({ st: 'mine' }).includes('уже в вашем'));
   assert.ok(why({ st: 'taken', team: 'R' }, { ot: 'R' }).includes('обмен'));
   assert.ok(why({ st: 'none' }) && why(undefined) && EspnSwaps.why({ name: 'X' }, undefined, undefined));
-  const { s } = swapsOf([stepDrop('Star', 51, 2), stepAdd('X', 60, 2)], { 60: { st: 'free' } });
+  const s = swapsOf([stepDrop('Star', 51, 2), stepAdd('X', 60, 2)], { 60: isFree });
   assert.ok(s.blocked(s.rows[0]).includes('Star') && !s.chosen.length);
+  assert.ok(EspnSwapsDialog.rowHtml(s, s.rows[0], 0).includes('select'));   // another one can be dropped
 });
 
-test('кнопка замен: только в день замены', () => {
-  const { days } = swapsOf([stepAdd('X', 60, 2)], {});
-  assert.ok(!StepsStrip.swapsHtml(days, '2026-12-28').includes('disabled'));
-  const early = StepsStrip.swapsHtml(days, '2026-12-27');
-  assert.ok(early.includes('disabled') && early.includes('28 декабря'));
-  assert.strictEqual(StepsStrip.swapsHtml([{ iso: '2026-12-28', steps: [{ kind: 'ir', player: { name: 'X' } }] }], '2026-12-28'), '');
+test('замены на ESPN: любая дата плана, отмечены только наступившие', () => {
+  const days = [swapDays([stepAdd('X', 60, 2)], '2026-12-25'), swapDays([stepAdd('Y', 61, 2)], '2026-12-26'), swapDays([{ kind: 'ir', player: { name: 'I' } }], '2026-12-26')];
+  const s = swapsOf(null, { 60: isFree, 61: isFree }, { days, n: 20 });
+  assert.deepStrictEqual(swapRows(s), [['X', null, true], ['Y', null, false]]);
+  assert.ok(EspnSwapsDialog.rowHtml(s, s.rows[1], 1).includes('В плане с 26 декабря'));
+  s.rows[1].on = true;
+  assert.deepStrictEqual([s.adds, s.mustWait()], [2, false]);
+  // after the day's first game a swap counts from tomorrow
+  assert.deepStrictEqual(swapRows(swapsOf(null, { 60: isFree, 61: isFree }, { days, n: 20, day: '2026-12-26' })).map(r => r[2]), [true, true]);
+  assert.ok(StepsStrip.swapsHtml(days).includes('espnswaps'));
+  assert.strictEqual(StepsStrip.swapsHtml([days[2]]), '');
+});
+
+test('замены на ESPN: лимит нового тура с первого матча последнего дня', () => {
+  const days = [swapDays([stepAdd('X', 60, 2)], '2026-12-28')], opts = { days, n: 20, day: '2026-12-27', next: 1000 };
+  const s = swapsOf(null, { 60: isFree }, { ...opts, used: { 13: 5 } });
+  assert.deepStrictEqual([s.lastDay, s.left, s.limit, swapRows(s), s.mustWait()], [true, 0, 5, [['X', null, true]], true]);
+  assert.ok(EspnSwapsDialog.limitHtml(s).includes('последний день тура'));
+  s.turn();                                             // the next matchup: a fresh limit
+  assert.deepStrictEqual([s.day, s.lastDay, s.week, s.left, s.mustWait()], ['2026-12-28', false, '2026-12-28', 5, false]);
+  // with adds left nothing has to wait, and a swap for the next matchup is not ticked by itself
+  const has = swapsOf(null, { 60: isFree }, { ...opts, used: { 13: 4 } });
+  assert.deepStrictEqual([swapRows(has), has.mustWait(1), has.mustWait(2)], [[['X', null, false]], false, true]);
+  // on other days a used-up limit is a warning, there is nothing to wait for
+  const mid = swapsOf([stepAdd('X', 60, 2)], { 60: isFree }, { n: 20, next: 1000, used: { 13: 5 } });
+  assert.deepStrictEqual([mid.lastDay, mid.mustWait()], [false, false]);
+  assert.ok(EspnSwapsDialog.limitHtml(mid).includes('лишние ESPN не примет'));
+  assert.deepStrictEqual([1, 61000, 3600000, 3661001].map(EspnSwapsDialog.clock), ['00:01', '01:01', '1:00:00', '1:01:02']);
 });
 
 test('адрес страницы: раздел и тур', () => {

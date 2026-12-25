@@ -1036,6 +1036,7 @@ class SwapClient(FakeClient):
         self.undroppable = ()
         self.mine = {1: 3, 2: 7, 3: 8}
         self.next = dict(self.mine)
+        self.first = NOW_MS - 1000      # start of the day's first game
         self.pool = {11: ('FREEAGENT', 0), 12: ('FREEAGENT', 0), 13: ('WAIVERS', 0), 14: ('ONTEAM', 3)}
 
     def team_roster(self, scoring_period=None):
@@ -1052,6 +1053,10 @@ class SwapClient(FakeClient):
     def players_by_ids(self, ids):
         return {'players': [{'id': i, 'status': self.pool[i][0], 'onTeamId': self.pool[i][1], 'player': {'fullName': 'P%d' % i}}
                             for i in ids if i in self.pool]}
+
+    def pro_schedule(self):
+        return {'settings': {'proTeams': [{'id': 9, 'abbrev': 'DAL', 'proGamesByScoringPeriod': {
+            '64': [{'date': self.first + 1000}, {'date': self.first}] if self.first else [], '63': [{'date': NOW_MS - 86400000}]}}]}}
 
     def teams(self):
         return [{'id': 3, 'name': 'Rivals'}, {'id': 8, 'name': 'Mine'}]
@@ -1124,10 +1129,20 @@ class RosterWriterTest(unittest.TestCase):
     def test_check(self):
         self.client.undroppable = (2,)
         self.client.pool[1] = ('ONTEAM', 8)
-        self.assertEqual(self.writer.check([11, 13, 14, 1, 99]), {
-            'roster': [[1, 'P1', 3, 1], [2, 'P2', 7, 0], [3, 'P3', 8, 1]], 'used': 2,
+        out = self.writer.check([11, 13, 14, 1, 99])
+        self.assertEqual({k: out[k] for k in ('roster', 'used', 'players')}, {
+            'roster': [[1, 'P1', 3, 1], [2, 'P2', 7, 0], [3, 'P3', 8, 1]], 'used': {'10': 2},
             'players': {11: {'st': 'free'}, 13: {'st': 'waivers'}, 14: {'st': 'taken', 'team': 'Rivals'}, 1: {'st': 'mine'}, 99: {'st': 'none'}}})
         self.assertEqual((self.writer.check([])['players'], self.client.posts), ({}, []))
+
+    def test_day_a_swap_counts_from(self):
+        today = datetime.now(tz=ET).date()
+        moves = lambda: [self.writer.check([])[k] for k in ('day', 'next')]
+        self.assertEqual(moves(), [(today + timedelta(days=1)).isoformat(), None])   # the first game has started
+        self.client.first = int(time.time() * 1000) + 5000
+        self.assertEqual(moves(), [today.isoformat(), self.client.first])
+        self.client.first = None                                                     # no games that day
+        self.assertEqual(moves(), [today.isoformat(), None])
 
     def test_parse(self):
         self.assertEqual(RosterWriter.parse({'swaps': [{'add': 11, 'drop': 1}, {'add': 12, 'drop': None}, {'drop': 2}]}),

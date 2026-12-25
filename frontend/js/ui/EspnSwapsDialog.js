@@ -1,10 +1,15 @@
-// The window of "Сделать замены на ESPN": reads from ESPN where the players are now, shows the planned swaps whose day
-// has come, lets the user choose whom to drop and sends the ticked ones only after a confirmation. Only with App.canWrite.
+// The window of "Сделать замены на ESPN": reads from ESPN where the players are now, shows the planned swaps, lets the user
+// choose which to make, whom to drop and in what order, and sends them only after a confirmation. On the last day of a
+// matchup with no adds left it counts down to the first NHL game, when the next matchup's limit opens. Only with App.canWrite.
 class EspnSwapsDialog extends EspnDialog {
   constructor(app) {
     super(app, 'espnSwaps');
     this.swaps = null;   // EspnSwaps
+    this.ahead = 0;      // the server's clock minus this computer's, ms
+    this.timer = null;
   }
+
+  static START_MS = 1000;   // the button opens this long after the game's scheduled start
 
   get title() { return 'Сделать замены на ESPN'; }
 
@@ -13,30 +18,63 @@ class EspnSwapsDialog extends EspnDialog {
     if (this.busy) return;
     this._show('Проверяю на ESPN, свободны ли игроки…');
     const days = a.planSteps(), idOf = p => p.id || a.data.idOf(p.name);
-    const ids = EspnSwaps.due(days, a.today).filter(s => s.kind === 'add').map(s => idOf(s.player)).filter(Boolean);
+    const ids = EspnSwaps.moves(days).flatMap(d => d.adds).map(idOf).filter(Boolean);
     let check = null, error = '';
     try { check = await a.liveApi.checkSwaps(ids); } catch (e) { error = e.message; }
     this.busy = false;
     if (error) {
       this._draw(`<p class="eu-bad">Не удалось проверить игроков: ${Html.text(error)}</p>`, EspnDialog.CLOSE);
     } else {
-      this.swaps = new EspnSwaps(days, a.today, check, idOf);
-      this.later = EspnSwaps.later(days, a.today);
+      this.ahead = check.now - Date.now();
+      this.swaps = new EspnSwaps(days, check, idOf, a.limits);
       this._review();
     }
     this._focusCancel();
   }
 
   _review() {
-    const s = this.swaps, a = this.app, n = s.chosen.length, any = s.rows.some(r => !s.blocked(r));
+    const s = this.swaps, n = s.chosen.length, any = s.rows.some(r => !s.blocked(r));
     const list = s.rows.map((r, i) => EspnSwapsDialog.rowHtml(s, r, i)).join('') +
-      (s.gone.length ? `<p class="note">Уже не в вашем составе: ${s.gone.map(x => Html.text(x)).join(', ')}.</p>` : ''), later = EspnSwapsDialog.laterHtml(this.later);
-    if (!any) return this._draw((s.rows.length ? '' : '<p>Замен, которые можно сделать сегодня, нет.</p>') + list + later, EspnDialog.CLOSE);
-    const limit = a.limits.limit(a.defaultWeekStart()), full = s.noRoom;
-    const notes = (full ? `<p class="eu-bad">Для ${Html.text(full)} нет места в составе: выберите, кого сбросить вместо него.</p>` : '') +
-      (s.adds && s.used + s.adds > limit ? `<p class="eu-bad">Лимит добавлений в этом туре: ${s.used} из ${limit} уже использовано. ESPN может отказать.</p>` : '');
-    this._draw(`<p class="eu-warn"><b>Замены будут сделаны на сайте ESPN сразу, в вашей команде ${Html.text(a.data.teamName)}.</b> Отменить их нельзя: сброшенный игрок уходит на вейверы, и его может забрать другая команда. После начала первого матча дня замена считается со следующего дня.</p>${list}${notes}${later}`,
-      `<button type="button" data-eu="close">Отмена</button><button type="button" class="pri" data-eu="send"${n && !full ? '' : ' disabled'}>Отправить на ESPN: ${n}</button>`);
+      (s.gone.length ? `<p class="note">Уже не в вашем составе: ${s.gone.map(x => Html.text(x)).join(', ')}.</p>` : '');
+    if (!any) return this._draw((s.rows.length ? '' : '<p>В плане нет замен.</p>') + list, EspnDialog.CLOSE);
+    const full = s.noRoom, wait = s.mustWait(), clock = wait ? ' через <span class="eu-clock"></span>' : `: ${n}`;
+    const notes = full ? `<p class="eu-bad">Для ${Html.text(full)} нет места в составе: выберите, кого сбросить вместо него.</p>` : '';
+    this._draw(`<p class="eu-warn"><b>Замены будут сделаны на сайте ESPN сразу, в вашей команде ${Html.text(this.app.data.teamName)}.</b> Отменить их нельзя: сброшенный игрок уходит на вейверы, и его может забрать другая команда.</p>${EspnSwapsDialog.limitHtml(s)}${list}${notes}`,
+      `<button type="button" data-eu="close">Отмена</button><button type="button" class="pri" data-eu="send"${n && !full && !wait ? '' : ' disabled'}>Отправить на ESPN${clock}</button>`);
+    if (s.next) this._watch();
+  }
+
+  /** Waits for the day's first game: from then on swaps count from the next day. */
+  _watch() {
+    const tick = () => {
+      const left = this.swaps.next + EspnSwapsDialog.START_MS - (Date.now() + this.ahead);
+      if (left > 0) { this.root.querySelectorAll('.eu-clock').forEach(e => { e.textContent = EspnSwapsDialog.clock(left); }); return; }
+      const at = document.activeElement, key = at && ['eson', 'esdrop', 'esup', 'eu'].find(k => k in at.dataset);
+      this.swaps.turn();
+      this._review();
+      if (key) this._focus(key, at.dataset[key]);
+    };
+    tick();
+    if (this.swaps.next) this.timer = setInterval(tick, 250);
+  }
+
+  _draw(body, buttons) { clearInterval(this.timer); super._draw(body, buttons); }
+
+  close() { if (!this.busy) clearInterval(this.timer); super.close(); }
+
+  static clock(ms) {
+    const t = Math.ceil(ms / 1000), two = n => String(n).padStart(2, '0');
+    return `${t >= 3600 ? Math.floor(t / 3600) + ':' : ''}${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`;
+  }
+
+  /** From what day the swaps count, how many adds are left and when the next matchup's limit opens. */
+  static limitHtml(s) {
+    const from = `Замены начнут действовать с ${DateUtil.formatDay(s.day)}.`;
+    if (!s.week) return `<p class="note eu-limit">${from}</p>`;
+    const over = s.adds > s.left && !s.lastDay, at = s.next && new Date(s.next).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return `<p class="note eu-limit">${from} Добавлений в туре ${s.limits.calendar.rangeLabel(s.week)} осталось <b>${s.left} из ${s.limit}</b>.` +
+      (s.lastDay ? ` Сегодня последний день тура: в ${at}, с началом первого матча НХЛ, откроется лимит следующего.` : '') + '</p>' +
+      (over ? '<p class="eu-bad">Отмечено больше добавлений, чем осталось: лишние ESPN не примет.</p>' : '');
   }
 
   /** One swap: a tick, who is added and whom to drop for him. */
@@ -47,20 +85,20 @@ class EspnSwapsDialog extends EspnDialog {
       return `<div class="eu-day${r.on ? '' : ' off'}"><div class="eu-pair">${tick}Сбросить <b>${name(r.drop)}</b>${end}</div>` +
         `<p class="${why ? 'eu-bad' : 'note'}">${why ? EspnSwapsDialog.sentence(why) : 'Никого не берём взамен. Отметьте, если это нужно.'}</p></div>`;
     }
-    const options = s.drops.map(id => `<option value="${id}"${id === r.drop ? ' selected' : ''}>${name(id)}</option>`).join('');
-    const drop = why ? '' : `<label>сбросить <select data-esdrop="${i}">${options}<option value=""${r.drop === null ? ' selected' : ''}>никого</option></select></label>`;
-    return `<div class="eu-day${r.on && !why ? '' : ' off'}"><div class="eu-pair">${tick}Взять <b>${Html.text(r.add.name)}</b>${end}${drop}</div>` +
-      (why ? `<p class="eu-bad">${EspnSwapsDialog.sentence(why)}${r.drop !== null ? ` ${name(r.drop)} остаётся в составе.` : ''}</p>` : '') + '</div>';
+    const taken = !!r.add.why, up = i && !taken ? `<button type="button" class="eu-up" data-eu="up" data-esup="${i}" title="Отправить раньше" aria-label="Отправить ${Html.text(r.add.name)} раньше">↑</button>` : '';
+    return `<div class="eu-day${r.on && !why ? '' : ' off'}"><div class="eu-pair">${tick}Взять <b>${Html.text(r.add.name)}</b>${end}${taken ? '' : EspnSwapsDialog.dropHtml(s, r, i)}${up}</div>` +
+      (why ? `<p class="eu-bad">${EspnSwapsDialog.sentence(why)}${taken && r.drop !== null ? ` ${name(r.drop)} остаётся в составе.` : ''}</p>` : '') +
+      (!taken && r.add.iso > s.day ? `<p class="note">В плане с ${DateUtil.formatDay(r.add.iso)}, а сделано будет сразу.</p>` : '') + '</div>';
+  }
+
+  /** The choice of whom to drop: the planned ones first, then the rest of the roster. */
+  static dropHtml(s, r, i) {
+    const options = ids => ids.map(id => `<option value="${id}"${id === r.drop ? ' selected' : ''}>${Html.text(s.roster.get(id).name)}</option>`).join('');
+    const { planned, others } = s.drops, group = (label, ids) => ids.length ? `<optgroup label="${label}">${options(ids)}</optgroup>` : '';
+    return `<label>сбросить <select data-esdrop="${i}">${group('По плану', planned)}<option value=""${r.drop === null ? ' selected' : ''}>никого</option>${group('Остальные', others)}</select></label>`;
   }
 
   static sentence(why) { return Html.text(why[0].toUpperCase() + why.slice(1)) + '.'; }
-
-  static laterHtml(later) {
-    if (!later.length) return '';
-    const part = (word, names) => names.length ? [`${word} ${names.map(x => Html.text(x)).join(', ')}`] : [];
-    return '<h3 class="eu-sub">Позже</h3><p class="note">ESPN делает замену сразу, поэтому отправить её можно только в её день.</p>' +
-      later.map(d => `<p class="note"><b>${DayPanel.dayLong(d.iso)}:</b> ${[...part('взять', d.adds), ...part('сбросить', d.drops)].join('; ')}</p>`).join('');
-  }
 
   /** The sent swap in words, with ESPN's answer if there is one. */
   static resultHtml(s, r, result) {
@@ -71,7 +109,7 @@ class EspnSwapsDialog extends EspnDialog {
 
   async send() {
     const s = this.swaps, rows = s && s.chosen, a = this.app;
-    if (this.busy || !rows || !rows.length || s.noRoom) return;
+    if (this.busy || !rows || !rows.length || s.noRoom || s.mustWait()) return;
     this.busy = true;
     this._draw(rows.map(r => EspnSwapsDialog.resultHtml(s, r)).join(''), '<span class="note">Отправляю на ESPN, не закрывайте страницу…</span>');
     let out = null, error = '';
@@ -85,12 +123,23 @@ class EspnSwapsDialog extends EspnDialog {
     a.liveSync(false);   // the roster, the plan and the lineup as they are now
   }
 
+  onClick(e) {
+    const up = e.target.closest('[data-esup]');
+    if (!up) return super.onClick(e);
+    const i = +up.dataset.esup;
+    this.swaps.moveUp(i);
+    this._review();
+    this._focus(i > 1 ? 'esup' : 'eson', i - 1);
+  }
+
   onChange(e) {
     const { eson, esdrop } = e.target.dataset, s = this.swaps;
     if (eson) s.rows[+eson].on = e.target.checked;
     else if (esdrop) s.setDrop(+esdrop, e.target.value ? +e.target.value : null);
     else return;
     this._review();
-    this.root.querySelector(eson ? `[data-eson="${eson}"]` : `[data-esdrop="${esdrop}"]`).focus();
+    this._focus(eson ? 'eson' : 'esdrop', eson || esdrop);
   }
+
+  _focus(key, value) { const b = this.root.querySelector(`[data-${key}="${value}"]`); if (b) b.focus(); }
 }
