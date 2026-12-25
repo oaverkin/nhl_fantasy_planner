@@ -38,5 +38,7 @@
   // and a preview must not touch the real plans; there /api/plans answers an error and the page saves nothing.
   // Previews are not behind Access, so they get no ACCESS_* vars and show the default team without sign-in
   "previews": { "vars": { "LEAGUE_ID": "1069086703", "TEAM_ID": "8" } },
+  // once an hour the Worker notes the injury statuses of the default team for the owner's panel (`hourly` in index.js)
+  "triggers": { "crons": ["17 * * * *"] },
   "observability": { "enabled": true }
 }

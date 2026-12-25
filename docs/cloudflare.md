@@ -57,7 +57,9 @@ Checked in December 2026.
   written back to the plans.
 - The Worker keeps only the times, in `owner_cache` (kind `tasks`): `planned` is stamped when the owner saves the plans, `found` when the
   panel first sees a task, `status` holds the last injury status of each player, the one before it and when the change was noticed.
-- Until the hourly check exists, a status change is noticed only when the panel is opened.
+- Once an hour (Cron Trigger `17 * * * *` in `wrangler.jsonc`, `hourly` in `index.js`) the Worker reads the roster, one ESPN request, and
+  notes the changed statuses, so their time is right to an hour. A failure goes to "Ошибки сайта"; a run that worked leaves
+  `{"cron":"statuses",...}` in the log. Previews do not run it.
 - Links open the plan at the matchup and the day: `/#plan/<Monday>/<day>`. The day is used once and leaves the address.
 - An opening costs the same ESPN requests as opening the planner on each of the three matchups; answers up to 5 minutes old are
   reused, except after "Обновить".

@@ -5,7 +5,7 @@ class SiteErrors {
   static WHERE = {
     '/api/data': 'Обновление данных', '/api/live': 'Матчи НХЛ', '/api/lineups': 'Расстановка с ESPN', '/api/search': 'Поиск игрока',
     '/api/player': 'Карточка игрока', '/api/plans': 'Планы', '/api/me': 'Вход и выбор команды', '/api/teams': 'Список команд',
-    '/api/espn/lineup': 'Отправка состава на ESPN', '/owner': 'Панель владельца',
+    '/api/espn/lineup': 'Отправка состава на ESPN', '/owner': 'Панель владельца', '/cron': 'Проверка статусов раз в час',
   };
 
   static where(api) { return SiteErrors.WHERE[api] || (api.startsWith('/api/owner/') ? 'Панель владельца' : api); }
