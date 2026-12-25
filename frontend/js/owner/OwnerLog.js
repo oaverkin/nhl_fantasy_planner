@@ -1,0 +1,55 @@
+// "Журнал ESPN" of the owner's panel: what ESPN has recorded, a row per change, grouped by matchup.
+class OwnerLog {
+  /**
+   * @param log entries of /api/owner/log: { t, day, mv?: [[name, from, to]], add?, drop?, how? }, the newest first
+   * @param weeks starts of the matchups to show
+   * @returns [{ start, rows: [{ t, day, kind: 'move'|'roster', ... }] }], the latest matchup first
+   */
+  static groups(log, weeks, calendar) {
+    return [...weeks].sort().reverse().map(start => ({
+      start,
+      rows: log.filter(x => x.day >= start && x.day <= calendar.end(start)).flatMap(OwnerLog.rows),
+    }));
+  }
+
+  static rows(x) {
+    const rows = (x.mv || []).map(([name, from, to]) => ({ kind: 'move', t: x.t, day: x.day, name, from, to }));
+    if (x.add || x.drop) rows.push({ kind: 'roster', t: x.t, day: x.day, add: x.add || [], drop: x.drop || [], how: x.how });
+    return rows;
+  }
+
+  static text(row) {
+    const names = list => list.map(n => `<b>${Html.text(n)}</b>`).join(', ');
+    if (row.kind === 'move') return `<b>${Html.text(row.name)}</b> ${OwnerLog.slot(row.from)} → ${OwnerLog.slot(row.to)}`;
+    const add = row.how === 'tr' ? 'Получен' : 'Добавлен', drop = row.how === 'tr' ? 'отдан' : 'убран';
+    const s = [row.add.length ? add + OwnerLog._many(row.add) + ' ' + names(row.add) : '', row.drop.length ? drop + OwnerLog._many(row.drop) + ' ' + names(row.drop) : ''].filter(Boolean).join(', ');
+    return s[0].toUpperCase() + s.slice(1);
+  }
+
+  static _many(list) { return list.length > 1 ? 'ы' : ''; }
+
+  static slot(id) { return SLOT_NAMES[id] || 'вне состава'; }
+
+  /** The game day of the change and how the player came. */
+  static note(row) {
+    const how = { fa: 'свободный агент', wv: 'вейверы', tr: 'обмен' }[row.kind === 'roster' && row.add.length ? row.how : ''];
+    return WEEKDAYS[DateUtil.weekdayIndex(row.day)] + ' ' + DateUtil.formatDay(row.day) + (how ? ' · ' + how : '');
+  }
+
+  static html(groups, calendar) {
+    return groups.map(g => `<div class="ow-sub">${calendar.title(g.start)}${g.rows.length ? ' · ' + g.rows.length : ''}</div>` +
+      (g.rows.map(OwnerLog.rowHtml).join('') || '<p class="note ow-none">Изменений нет</p>')).join('');
+  }
+
+  static rowHtml(row) {
+    const [icon, cls] = row.kind === 'move' ? ['⇄', 'a'] : row.add.length ? ['+', 'a'] : ['✕', 'r'];
+    return `<div class="ow-ev"><span class="step-ic ${cls}" aria-hidden="true">${icon}</span><div><p>${OwnerLog.text(row)}</p><small>${OwnerLog.note(row)}</small></div>` +
+      `<time class="ow-t" datetime="${new Date(row.t).toISOString()}">${OwnerLog.time(row.t)}</time></div>`;
+  }
+
+  /** "25.12 12:59" in the reader's own time zone. */
+  static time(ms) {
+    const d = new Date(ms), two = n => String(n).padStart(2, '0');
+    return `${two(d.getDate())}.${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  }
+}

@@ -1,0 +1,78 @@
+// The owner's panel (owner.html, address /owner): blocks with information only, nothing here changes the lineup or the plan.
+// Each block loads by itself, so one that failed does not hide the others.
+class OwnerPage {
+  constructor() {
+    this.api = new LiveApi();
+    this.calendar = new LeagueCalendar(MATCHUPS);
+    this.today = DateUtil.todayET();
+    this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, '9999');   // the running matchup and the next two
+    this.shown = null;       // start of the finished matchup in the log, or null for the current ones
+    this.busy = 0;
+  }
+
+  start() {
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-week]');
+      if (b) { this.shown = b.dataset.week || null; this.loadLog(); }
+    });
+    Html.byId('refresh').addEventListener('click', () => this.load());
+    Html.byId('lead').innerHTML = `<span>${this.calendar.title(this.weeks[0])}</span><span>только просмотр: на ESPN ничего не меняет</span>`;
+    this.load();
+  }
+
+  load() { return Promise.all([this.loadLog(), this.loadResults()]); }
+
+  /** The finished matchup before the ones in the log now, or null at the start of the season. */
+  previous() {
+    const i = this.calendar.matchups.findIndex(m => m[1] === (this.shown || this.weeks[0]));
+    return i > 0 ? this.calendar.matchups[i - 1][1] : null;
+  }
+
+  async loadLog() {
+    const shown = this.shown, weeks = shown ? [shown] : this.weeks;
+    this.renderTabs();
+    await this.block('log', async () => {
+      const { log } = await this.api.fetchOwnerLog(weeks[0], this.calendar.end(weeks[weeks.length - 1]));
+      return OwnerLog.html(OwnerLog.groups(log, weeks, this.calendar), this.calendar);
+    }, () => this.shown === shown);
+  }
+
+  loadResults() {
+    return this.block('results', async () => {
+      const d = await this.api.fetchOwnerResults(this.calendar.matchupId(this.weeks[0])), s = SeasonResults.build(d.r);
+      if (d.team) Html.byId('teamName').textContent = d.team;
+      Html.byId('recCount').textContent = s.record;
+      return SeasonResults.html(s);
+    });
+  }
+
+  /** Fills a block with make(); what was there stays until the new data comes. wanted: the answer is still the one to show. */
+  async block(name, make, wanted = () => true) {
+    const box = Html.byId(name + 'Body'), button = Html.byId('refresh');
+    this.busy++;
+    button.disabled = true;
+    button.textContent = 'Загружаю…';
+    box.setAttribute('aria-busy', 'true');
+    let html;
+    try {
+      html = await make();
+    } catch (e) {
+      html = `<p class="ow-err" role="alert">Не удалось загрузить: ${Html.text(e.message)}</p>`;
+    }
+    if (wanted()) {
+      box.innerHTML = html;
+      box.removeAttribute('aria-busy');
+    }
+    if (--this.busy) return;
+    button.disabled = false;
+    button.textContent = 'Обновить';
+    Html.byId('updated').textContent = 'Обновлено ' + OwnerLog.time(Date.now());
+  }
+
+  renderTabs() {
+    const id = w => this.calendar.matchupId(w), prev = this.previous(), first = id(this.weeks[0]), last = id(this.weeks[this.weeks.length - 1]);
+    const tab = (week, text, on) => `<button type="button" data-week="${week}" class="${on ? 'on' : ''}" aria-pressed="${on}">${text}</button>`;
+    Html.byId('logTabs').innerHTML = (prev ? tab(prev, '← Тур ' + id(prev), false) : '') + (this.shown ? tab(this.shown, 'Тур ' + id(this.shown), true) : '') +
+      tab('', first === last ? 'Тур ' + first : `Туры ${first}–${last}`, !this.shown);
+  }
+}

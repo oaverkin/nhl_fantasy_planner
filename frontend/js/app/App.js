@@ -336,6 +336,7 @@ class App {
     }
     this.live = true;
     this.canWrite = !!(ping.write || (this.account.me && this.account.me.write));
+    Html.byId('ownerLink').hidden = !(this.account.me && this.account.me.owner);
     if (this.canWrite) document.querySelectorAll('[data-write]').forEach(el => { el.hidden = false; });
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
     this.render();

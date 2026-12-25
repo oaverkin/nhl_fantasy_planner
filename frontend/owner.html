@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Панель владельца — NHL Fantasy planner</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/panels.css">
+<link rel="stylesheet" href="/css/sidebar.css">
+<link rel="stylesheet" href="/css/owner.css">
+</head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Блоки панели">
+  <div class="brand"><span id="teamName">Ваша команда</span><small>Панель владельца</small></div>
+  <div class="sec">Блоки</div>
+  <div class="navlist">
+    <a class="it" href="#log">Журнал ESPN</a>
+    <a class="it" href="#results">Результаты<span class="ct" id="recCount"></span></a>
+  </div>
+  <div class="syncbox">
+    <a class="helplink" href="/">← Вернуться к планировщику</a>
+    <span class="note" id="updated" aria-live="polite">Данные ещё не загружены</span>
+    <button class="pri" id="refresh" type="button">Обновить</button>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="top"><div>
+    <h1>Панель владельца</h1>
+    <div class="lead" id="lead"></div>
+  </div></div>
+  <div class="ow">
+    <section class="card box" id="log" aria-labelledby="logTitle">
+      <div class="ow-head"><h2 id="logTitle">Журнал ESPN</h2><div class="ow-tabs" id="logTabs" role="group" aria-label="Туры в журнале"></div></div>
+      <div class="ow-list" id="logBody"><p class="note">Загружаю…</p></div>
+      <p class="note">Перестановки, добавления и отчисления, которые записал ESPN, где бы вы их ни сделали. Обменов здесь нет: без ключей ESPN их не показывает. Справа ваше местное время, дни игр по датам США.</p>
+    </section>
+    <section class="card box" id="results" aria-labelledby="resultsTitle">
+      <div class="ow-head"><h2 id="resultsTitle">Результаты</h2></div>
+      <div id="resultsBody"><p class="note">Загружаю…</p></div>
+    </section>
+  </div>
+</main>
+</div>
+<script src="/js/config/constants.js"></script>
+<script src="/js/config/matchups.js"></script>
+<script src="/js/utils/DateUtil.js"></script>
+<script src="/js/utils/Html.js"></script>
+<script src="/js/domain/LeagueCalendar.js"></script>
+<script src="/js/services/LiveApi.js"></script>
+<script src="/js/owner/OwnerLog.js"></script>
+<script src="/js/owner/SeasonResults.js"></script>
+<script src="/js/owner/OwnerPage.js"></script>
+<script>new OwnerPage().start();</script>
+</body>
+</html>

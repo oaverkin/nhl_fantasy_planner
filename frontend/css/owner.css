@@ -1,0 +1,48 @@
+/* The owner's panel (owner.html): blocks as cards; colors and type come from base.css */
+.ow{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1240px}
+.ow>.card{min-width:0;scroll-margin-top:14px}
+.ow-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}
+.ow-head h2{margin:0;flex:1}
+.ow-tabs{display:flex;gap:4px}
+.ow-tabs button{padding:3px 9px;font-size:13px}
+.ow-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ow [aria-busy]{opacity:.55}
+.ow-err{margin:0;background:var(--bad-s);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px}
+/* the log scrolls inside its block */
+.ow-list{max-height:430px;overflow-y:auto;margin:0 -16px;padding:0 16px}
+.ow-sub{font-size:13px;font-weight:650;color:var(--mut);padding:12px 0 4px}
+.ow-sub:first-child{padding-top:0}
+.ow-none{margin:0}
+.ow-ev{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--line2);align-items:start}
+.ow-sub+.ow-ev{border-top:0}
+.ow-ev .step-ic{margin-top:1px}
+.ow-ev p{margin:0;font-size:14px;line-height:1.35}
+.ow-ev small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+.ow-t{font-size:12.5px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* the season's results */
+.ow-res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 36px;align-items:start}
+.ow-rec{display:flex;align-items:flex-end;gap:14px;margin-bottom:6px}
+.ow-rec b{font:850 64px/.9 var(--disp);white-space:nowrap}
+.ow-rec span{color:var(--mut);font-size:14px}
+.ow-ch{width:100%;height:auto;display:block}
+.ow-ch line{stroke:var(--ring)}
+.ow-ch text{font:12px var(--sans);fill:var(--mut);text-anchor:middle}
+.ow-ch .v{font-weight:700;font-size:13px;fill:var(--ink)}
+.ow-ch rect.w,.ow-lg i.w{fill:var(--acc);background:var(--acc)}
+.ow-ch rect.l,.ow-lg i.l{fill:var(--opp);background:var(--opp)}
+.ow-ch rect.now{fill:none;stroke:var(--ring);stroke-dasharray:4 3}
+.ow-lg{font-size:12px;color:var(--mut);margin:4px 0 0}
+.ow-lg i{display:inline-block;width:12px;height:8px;border-radius:2px;margin:0 5px 0 14px}
+.ow-lg i:first-child{margin-left:0}
+.ow-rt{border-collapse:collapse;font-size:13.5px}
+.ow-rt td,.ow-rt th{padding:4px 10px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ow-rt th{color:var(--mut);font-weight:500;font-size:12px}
+.ow-rt .l{text-align:left}
+.ow-rt tbody tr:nth-child(even){background:var(--zebra)}
+.ow-rt .w{color:var(--good);font-weight:700}
+.ow-rt .x{color:var(--mut);font-weight:700}
+@media (max-width:1100px){.ow-res{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  .ow-ch text{font-size:19px}.ow-ch .v{font-size:20px}
+  .ow-rt{font-size:12.5px}.ow-rt td,.ow-rt th{padding:4px}
+}

@@ -34,6 +34,22 @@ Checked in December 2026.
 - Pull request previews have no database, so plans are not saved there: `wrangler preview` does not create one and
   wants a `database_id`.
 
+## The owner's panel (`/owner`)
+
+- Only for the site owner: `isOwner` in `worker/src/owner.js` (Access is on and the e-mail is the secret `OWNER_EMAIL`). For everyone
+  else the page and `/api/owner/*` answer 404 and `/api/me` has no `owner`, so the menu shows no link. `run_worker_first`
+  lists the page's addresses: without it they would be served as a static file to everybody.
+- Always about the default team (`LEAGUE_ID`/`TEAM_ID`), whatever team the owner has chosen. ESPN is only read.
+- **ESPN lists transactions by the day they were made**, not by the day they are for: `scoringPeriodId` of an `mTransactions2` request
+  is the former, `scoringPeriodId` of a transaction the latter. So the log needs no requests for the days ahead, but all days
+  since the start of the season; the finished ones are kept in D1.
+- **Trades are missing from the log:** ESPN hides them in answers to requests without cookies, and the Worker reads without them
+  (the owner's keys are only for changing the lineup). With `ESPN_S2`/`SWID` set they would appear.
+- D1 table `owner_cache` (`kind`, `k`, `body`): log by day, results by matchup, the scoring period offset. It holds only copies of
+  ESPN's data: it can be emptied, and the next opening fills it again (about 90 small requests in December).
+- An opening asks ESPN for today's and yesterday's transactions, the names of the players in them and the last two matchups.
+- Previews have no Access and no database, so the panel cannot be opened there.
+
 ## Checking the logs
 
 Done before work on a new feature starts (read only). Workers Logs keep 7 days. In the dashboard: the Worker -> Observability.
