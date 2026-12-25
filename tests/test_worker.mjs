@@ -1,7 +1,7 @@
 // Tests of the Cloudflare Worker (worker/src) without Cloudflare: Node 22+ has Request/Response
 // and node:sqlite, which stands in for D1.
 import { DatabaseSync } from 'node:sqlite';
-import worker, { handleApi, logText, ownerPage } from '../worker/src/index.js';
+import worker, { handleApi, hourly, logText, ownerPage } from '../worker/src/index.js';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
@@ -946,6 +946,28 @@ await test('owner tasks: the plan of the default team with times; only the owner
   eq((await post([], own, {})).status, 403, 'header');
   eq((await ask(env, own, '/api/owner/tasks')).status, 405, 'method');
   for (const p of ['/api/owner/plan', '/api/owner/lineups?from=2026-12-28&to=2027-01-03', '/api/owner/tasks']) eq((await ask(env, asUser('b@x.ru', { makeBuilder }), p)).status, 404, p);
+});
+
+await test('hourly check: one roster request, changed statuses with their hour, a failure is an error of the site', async () => {
+  const env = { ...SITE, TEAM_ID: '8', SEASON: '2027', DB: fakeD1() }, H = 3600000, T = Date.UTC(2026, 11, 25, 12);
+  let injury = 'ACTIVE', asked = [], entries = null;
+  const base = panelEspn({}), client = { ...base, teamRoster: async (p) => { asked.push(p); return { teams: [{ id: 8, roster: { entries: entries || [
+    { playerId: 11, lineupSlotId: 3, playerPoolEntry: { player: { id: 11, fullName: 'A', defaultPositionId: 2, proTeamId: 1, injuryStatus: injury } } }] } }] }; } };
+  const run = (h) => hourly(env, { makeClient: () => client, now: T + h * H });
+  await run(0);
+  injury = 'OUT';
+  await run(1);
+  await run(2);
+  eq(asked.join() + '|' + base.asked.pro, '6,6,6|1', 'requests');
+  const cache = new OwnerCache(env.DB, PANEL_TEAM), known = async () => JSON.stringify(await new TaskTimes(cache).statuses({ ts: new Date(T).toISOString(), roster: [['A', 2, 1, 0, '', '', 'OUT', 11]] }));
+  eq(await known(), JSON.stringify({ A: { was: '', t: T + H } }), 'the hour it changed');
+  entries = [];
+  await run(3);
+  eq((await new ErrorLog(env.DB).list()).map((x) => [x.api, x.status, x.text].join()).join(), '/cron,500,ESPN прислал пустой состав', 'failure');
+  eq(await known(), JSON.stringify({ A: { was: '', t: T + H } }), 'an empty roster wipes nothing');
+  asked = [];
+  await hourly({ ...ENV, DB: fakeD1() }, { makeClient: () => client });
+  eq(asked.length, 0, 'nothing on previews');
 });
 
 console.log('Пройдено тестов: ' + passed);

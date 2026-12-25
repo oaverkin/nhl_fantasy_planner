@@ -1,6 +1,9 @@
 // "Задачи" of the owner's panel: the page works the tasks out itself with the planner's own classes (frontend/js/owner/OwnerTasks.js);
 // here is what it cannot know: when each one appeared and how the injury statuses have changed. In D1 (OwnerCache, kind 'tasks').
 import { isDict } from './db.js';
+import { dayNum, etDate } from './dates.js';
+import { Opponents } from './opponents.js';
+import { OwnerLog } from './owner.js';
 
 const MOVES_KEY = '_lineup';   // slots chosen on the page, in the plans (MOVES_FILE_KEY in constants.js)
 const INJURY = 6;        // columns of a roster row of /api/data (my_team.js)
@@ -55,7 +58,7 @@ export class TaskTimes {
   async statuses(data) {
     const at = Date.parse(data.ts), old = (await this.cache.all('tasks')).get('status') || { at: 0, p: {} };
     let p = old.p;
-    if (at > old.at) {         // an answer reused by another instance may be older than what is known
+    if (at > old.at && (data.roster || []).length) {         // an answer reused by another instance may be older than what is known
       p = Object.fromEntries((data.roster || []).filter((r) => r[PLAYER_ID]).map((r) => {
         const now = r[INJURY] || '', x = Object.hasOwn(old.p, r[PLAYER_ID]) ? old.p[r[PLAYER_ID]] : null;
         return [r[PLAYER_ID], !x ? { s: now } : x.s === now ? x : { s: now, was: x.s, t: at }];
@@ -65,4 +68,17 @@ export class TaskTimes {
     return Object.fromEntries((data.roster || []).filter((r) => (p[r[PLAYER_ID]] || {}).t)
       .map((r) => [r[0], { was: p[r[PLAYER_ID]].was, t: p[r[PLAYER_ID]].t }]));
   }
+}
+
+/** The hourly check (Cron Trigger): reads my roster, one small ESPN request, and notes the changed injury statuses, so that
+ *  their time does not depend on when the panel is opened. Returns {players, changed: how many changes are known}. */
+export async function checkStatuses(settings, client, cache, now = Date.now()) {
+  const period = dayNum(etDate(now)) - await new OwnerLog(settings, client, cache).offset();
+  const team = ((await client.teamRoster(period)).teams || []).find((t) => t.id === settings.teamId) || {};
+  const rows = ((team.roster || {}).entries || []).map(Opponents.rosterRow);
+  if (!rows.length) throw new Error('ESPN прислал пустой состав');
+  // the columns of /api/data that statuses() reads
+  const roster = rows.map(([name, pos, proTeam, , inj, id]) => [name, pos, proTeam, 0, '', '', inj, id]);
+  const known = await new TaskTimes(cache).statuses({ ts: new Date(now).toISOString(), roster });
+  return { players: roster.length, changed: Object.keys(known).length };
 }

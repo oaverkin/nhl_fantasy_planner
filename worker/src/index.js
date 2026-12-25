@@ -12,7 +12,7 @@ import { AccessAuth, AuthError } from './access.js';
 import { LeagueDirectory } from './leagues.js';
 import { LineupWriter, writeSettings } from './lineup_writer.js';
 import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
-import { TaskTimes } from './owner_tasks.js';
+import { TaskTimes, checkStatuses } from './owner_tasks.js';
 import { AccessList, ErrorLog, VisitLog, siteUsers } from './site_log.js';
 import { UserStore } from './users.js';
 import { dayNum, parseIso } from './dates.js';
@@ -409,9 +409,12 @@ async function keep(env, deps, save) {
 /** The reason of a 5xx answer goes to Cloudflare's log, which itself keeps only the status, and to the owner's panel. */
 async function noteError(request, env, deps, status, message) {
   const api = new URL(request.url).pathname.replace(/^\/owner.*/, '/owner');
+  await saveError(env, deps, api, status, message, (request.headers.get('cf-ray') || '').split('-')[0]);
+}
+
+async function saveError(env, deps, api, status, message, ray = '') {
   const text = logText(message, env);
   console.error(JSON.stringify({ api, status, error: text }));
-  const ray = (request.headers.get('cf-ray') || '').split('-')[0];
   await keep(env, deps, () => new ErrorLog(env.DB).add({ api, status, text, ray }));
 }
 
@@ -464,7 +467,20 @@ async function route(request, env, deps) {
   return (pathname === '/api/search' ? apiSearch : apiPlayer)(url, env, makeBuilder, who.choice);
 }
 
+/** The Cron Trigger of wrangler.jsonc: the injury statuses of the default team for the owner's panel. Not on previews. */
+export async function hourly(env, { makeClient = (s) => new EspnClient(s), now = Date.now() } = {}) {
+  if (!accessEnabled(env) || !env.DB) return;
+  try {
+    const s = settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
+    console.log(JSON.stringify({ cron: 'statuses', ...await checkStatuses(s, makeClient(s), new OwnerCache(env.DB, s), now) }));
+  } catch (e) {
+    await saveError(env, {}, '/cron', e instanceof EspnError ? 502 : 500, e.message);
+  }
+}
+
 export default {
+  async scheduled(event, env) { await hourly(env); },
+
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     const deps = ctx ? { later: (p) => ctx.waitUntil(p) } : {};
