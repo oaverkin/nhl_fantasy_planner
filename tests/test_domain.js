@@ -963,6 +963,24 @@ test('отправка на ESPN: день не уходит, пока слот 
   assert.deepStrictEqual([1, 2, 5, 11, 21, 112].map(EspnUpdateDialog.plural), ['изменение', 'изменения', 'изменений', 'изменений', 'изменение', 'изменений']);
 });
 
+test('перестановки: если слот на ESPN с тех пор поменялся, прав ESPN', () => {
+  const m = new LineupMoves(), row = (name, slot) => [name, 4, 1, slot, '', 1];
+  m.set(LD, { Walker: 7, Same: 7, New: 3 }, { Walker: 6, Same: 6, New: null });
+  assert.deepStrictEqual(m.toJSON(), { [LD]: { Walker: [7, 6], Same: [7, 6], New: 3 } });
+  const saved = new LineupMoves(JSON.parse(JSON.stringify(m)));
+  // Walker was in UTIL when he was benched in the plan, now he is in D; New has just come to ESPN's bench
+  assert.deepStrictEqual(saved.settle(LD, [row('Walker', 4), row('Same', 6), row('New', 7)]), [{ name: 'Walker', slot: 7, espn: 4 }]);
+  assert.deepStrictEqual(saved.toJSON(), { [LD]: { Same: [7, 6], New: 3 } });
+  assert.deepStrictEqual(saved.settle(LD, [row('Same', 7)]), []);   // made on ESPN: done, nothing to tell
+  assert.deepStrictEqual(saved.day(LD), { New: 3 });
+  const old = new LineupMoves({ [LD]: { Walker: 7 } });              // saved before the slot was remembered: stays
+  assert.deepStrictEqual([old.settle(LD, [row('Walker', 4)]), old.toJSON()], [[], { [LD]: { Walker: 7 } }]);
+  const x = planDay([['A', 2, 1, 7, '', 1]], { A: 3 }, [...planOf([['A', 2, 1, 7]]), { name: 'P', pos: 2, team: 1, added: true }]);
+  assert.deepStrictEqual(PlanLineup.espnSlots(x), { A: 7 });
+  assert.strictEqual(LineupBar.staleHtml([]), '');
+  assert.ok(LineupBar.staleHtml([{ iso: LD, name: '<A', slot: 7, espn: 4 }]).includes('&lt;A, Сб 26 декабря (в плане Bench, на ESPN D)'));
+});
+
 test('меню слота и строка над таблицей: тексты и экранирование', () => {
   const rows = [...fill(2, 5, 5, 2), ['G"3', 5, 1, 7, '', 0]], x = planDay(rows), html = SlotMenu.html(x.byName.get('G"3'), PlanLineup.options(x, 'G"3'), 'Сб');
   assert.ok(html.includes('вместо: p5s5t2n0 (нет игры)') && html.includes('data-swap="p5s5t2n1"'));
