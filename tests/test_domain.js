@@ -912,6 +912,18 @@ test('замены на ESPN: любая дата плана, отмечены �
   assert.strictEqual(StepsStrip.swapsHtml([days[2]]), '');
 });
 
+test('«Что сделать»: несколько туров разделены с номером, один тур без заголовка', () => {
+  const weeks = ['2026-12-21', '2026-12-28', '2027-01-04'];
+  const strip = new StepsStrip({ calendar: cal, weeks, today: '2026-12-25', defaultWeekStart: () => weeks[0] });
+  const day = (iso, week, late = false) => ({ iso, week, late, steps: [] });
+  const html = strip.daysHtml([day('2026-12-24', weeks[0], true), day('2026-12-28', weeks[1]), day('2026-12-30', weeks[1]), day('2027-01-04', weeks[2])]);
+  assert.deepStrictEqual(html.match(/Тур \d+/g), ['Тур 13', 'Тур 14', 'Тур 15']);
+  assert.strictEqual(html.split('следующая неделя').length, 2);   // once, in the title
+  assert.ok(html.includes('просрочено'));
+  const one = strip.daysHtml([day('2026-12-28', weeks[1])]);
+  assert.deepStrictEqual([one.includes('Тур'), one.includes('следующая неделя')], [false, true]);
+});
+
 test('замены на ESPN: лимит нового тура с первого матча последнего дня', () => {
   const days = [swapDays([stepAdd('X', 60, 2)], '2026-12-28')], opts = { days, n: 20, day: '2026-12-27', next: 1000 };
   const s = swapsOf(null, { 60: isFree }, { ...opts, used: { 13: 5 } });
