@@ -90,13 +90,16 @@ class OwnerTasks {
     const tags = (plan ? ' <span class="ow-tag a">только в плане</span>' : '') + (x.late ? ' <span class="ow-tag b">просрочено</span>' : '');
     const time = x.t ? `<time datetime="${new Date(x.t).toISOString()}">${OwnerLog.time(x.t)}</time>` : '';
     return `<div class="ow-ev${plan ? ' ow-plan' : ''}"><span class="step-ic ${cls}" aria-hidden="true">${icon}</span><div><p>${OwnerTasks.text(x)}${tags}</p>` +
-      `<small>${Html.text(OwnerTasks.note(x, ctx.calendar, ctx.today))}</small></div><div class="ow-t">${time}` +
-      OwnerTasks.links(x, ctx.league, ctx.team).map(([href, text]) => `<a href="${href}" target="_blank" rel="noopener">${text} ↗</a>`).join('') + '</div></div>';
+      `<small>${Html.text(OwnerTasks.note(x, ctx.calendar, ctx.today))}</small></div><div class="ow-t">${time}<span class="ow-go">` +
+      OwnerTasks.links(x, ctx.league, ctx.team).map(([href, text]) => `<a href="${href}" target="_blank" rel="noopener">${text} ↗</a>`).join('') + '</span></div></div>';
   }
 
-  /** @param ctx { calendar, today, league, team } */
-  static html({ planned, todo }, ctx) {
+  /** @param ctx { calendar, today, league, team }; only: 'planned' or 'todo' shows one part, '' both */
+  static html({ planned, todo }, ctx, only = '') {
     const part = (title, list) => (list.length ? `<div class="ow-sub">${title} · ${list.length}</div>` + list.map(x => OwnerTasks.rowHtml(x, ctx)).join('') : '');
-    return part('Запланировано, но не сделано на ESPN', planned) + part('Обратите внимание, сначала ближайшие игры', todo) || '<p class="note ow-none">Задач нет: на ESPN всё как в плане</p>';
+    const html = (only === 'todo' ? '' : part('Запланировано, но не сделано на ESPN', planned)) + (only === 'planned' ? '' : part('Обратите внимание, сначала ближайшие игры', todo));
+    if (html) return html;
+    const none = planned.length + todo.length ? { planned: 'Всё запланированное уже сделано на ESPN', todo: 'Исправлять нечего' }[only] : 'Задач нет: на ESPN всё как в плане';
+    return `<p class="note ow-none">${none}</p>`;
   }
 }

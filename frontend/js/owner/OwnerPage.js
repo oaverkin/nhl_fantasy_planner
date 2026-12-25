@@ -7,6 +7,8 @@ class OwnerPage {
     this.today = DateUtil.todayET();
     this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, '9999');   // the running matchup and the next two
     this.shown = null;       // start of the finished matchup in the log, or null for the current ones
+    this.tasks = null;       // { list, ctx, failed } as last loaded
+    this.only = '';          // the part of the tasks to show: 'planned', 'todo' or '' for both
     this.busy = 0;
   }
 
@@ -14,6 +16,8 @@ class OwnerPage {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-week]');
       if (b) { this.shown = b.dataset.week || null; this.loadLog(); }
+      const f = e.target.closest('[data-only]');
+      if (f) this.filterTasks(f.dataset.only);
       const x = e.target.closest('[data-error]');
       if (x) { x.disabled = true; this.loadErrors(() => this.api.markOwnerError(+x.dataset.error, +x.dataset.last, !!x.dataset.fixed)); }
     });
@@ -59,11 +63,28 @@ class OwnerPage {
       data.lineups = Object.assign({}, ...days.map(x => x.lu));
       const found = OwnerTasks.build({ data, plans: PlanRepository.fromRaw(d.plans), moves: new LineupMoves(d.plans[MOVES_FILE_KEY]), status: d.status }, weeks, calendar, today);
       const { times } = await this.api.stampOwnerTasks(found.todo.map(x => x.key));
-      const tasks = OwnerTasks.order(found, { ...d.times, ...times });
-      Html.byId('taskCount').textContent = tasks.planned.length + tasks.todo.length || '';
-      return failed.map(([w, why]) => `<p class="ow-err" role="alert">Расстановка тура ${calendar.matchupId(w)} не загружена: ${Html.text(why)}</p>`).join('') +
-        OwnerTasks.html(tasks, { calendar, today, league: d.league, team: data.teamId });
+      const list = OwnerTasks.order(found, { ...d.times, ...times });
+      Html.byId('taskCount').textContent = list.planned.length + list.todo.length || '';
+      document.querySelectorAll('[data-only]').forEach(b => { b.lastElementChild.textContent = list[b.dataset.only].length; });
+      this.tasks = { list, ctx: { calendar, today, league: d.league, team: data.teamId }, failed: failed.map(([w, why]) => `<p class="ow-err" role="alert">Расстановка тура ${calendar.matchupId(w)} не загружена: ${Html.text(why)}</p>`).join('') };
+      return this.tasksHtml();
     });
+  }
+
+  tasksHtml() { return this.tasks.failed + OwnerTasks.html(this.tasks.list, this.tasks.ctx, this.only); }
+
+  /** One part of the tasks; the same button again shows all of them. */
+  filterTasks(only) {
+    this.only = this.only === only ? '' : only;
+    document.querySelectorAll('[data-only]').forEach(b => {
+      const on = b.dataset.only === this.only;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    if (!this.tasks) return;
+    const box = Html.byId('tasksBody');
+    box.innerHTML = this.tasksHtml();
+    box.scrollTop = 0;
   }
 
   loadErrors(ask = () => this.api.fetchOwnerErrors()) {

@@ -37,7 +37,10 @@
   </div></div>
   <div class="ow">
     <section class="card box" id="tasks" aria-labelledby="tasksTitle">
-      <div class="ow-head"><h2 id="tasksTitle">Задачи</h2></div>
+      <div class="ow-head"><h2 id="tasksTitle">Задачи</h2><div class="ow-tabs" role="group" aria-label="Какие задачи показать">
+        <button type="button" data-only="planned" aria-pressed="false">Только в плане <span></span></button>
+        <button type="button" data-only="todo" aria-pressed="false">Исправить <span></span></button>
+      </div></div>
       <div class="ow-list" id="tasksBody"><p class="note">Загружаю…</p></div>
       <p class="note">По планам, сохранённым на сайте. Сделанное на ESPN уходит отсюда само. Время: когда вы это запланировали или когда панель это впервые заметила. Статусы игроков сайт проверяет раз в час.</p>
     </section>

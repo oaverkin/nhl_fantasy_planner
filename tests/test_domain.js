@@ -1282,6 +1282,10 @@ test('задачи: порядок, ссылки на тур и день, без
   assert.ok(html.includes('href="/#plan/2026-12-21/2026-12-26"') && html.includes('leagueId=5&teamId=8') && html.includes('тур 13') && html.includes('заявка на вейверы 27 декабря'));
   assert.ok(!html.includes('<X') && !html.includes('<Y') && html.split('только в плане').length === 3);
   assert.ok(OwnerTasks.html({ planned: [], todo: [] }, {}).includes('Задач нет'));
+  const ctx = { calendar: cal, today: TODAY, league: 5, team: 8 }, rows = h => h.split('class="ow-ev').length - 1;
+  assert.deepStrictEqual(['', 'planned', 'todo'].map(f => rows(OwnerTasks.html(o, ctx, f))), [4, 2, 2]);
+  assert.ok(!OwnerTasks.html(o, ctx, 'todo').includes('только в плане'));
+  assert.ok(OwnerTasks.html({ planned: [], todo: o.todo }, ctx, 'planned').includes('уже сделано на ESPN') && OwnerTasks.html({ planned: [], todo: [] }, {}, 'todo').includes('Задач нет'));
 });
 
 console.log('\nПройдено тестов: ' + passed);
