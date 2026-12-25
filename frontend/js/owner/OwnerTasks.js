@@ -6,7 +6,7 @@ class OwnerTasks {
   /**
    * @param d { data: LeagueData, plans: { week: WeekPlan }, moves: LineupMoves, status: { name: { was, t } } }; plans and moves as saved
    * @param weeks starts of the matchups to look at, the running one first
-   * @returns { planned, todo }: [{ kind, key, week, day, ... }], see text()
+   * @returns { planned, todo, full }: [{ kind, key, week, day, ... }], see text(); full: days with players on the bench as all slots are taken
    */
   static build(d, weeks, calendar, today, now = Date.now()) {
     const { data, moves } = d;
@@ -16,17 +16,22 @@ class OwnerTasks {
     const steps = PlanSteps.days(list, data.roster, today).flatMap(day => day.steps.map(s => ({
       kind: s.kind, key: `${s.kind}|${day.week}|${s.player.name}`, week: day.week, day: day.iso, name: s.player.name, due: s.due, late: s.late, wv: !!s.player.wv, ot: s.player.ot || '',
     })));
-    const slots = [], bench = [];
+    const slots = [], bench = [], full = [];
     list.forEach(({ start, week, plan }) => week.days.forEach(({ iso }) => {
       const mine = PlanLineup.day(data, plan.players, iso, today, week.firstIso, moves.day(iso));
       if (!mine) return;
-      const up = EspnUpdate.day(mine, moves.day(iso)), sent = new Set(up.changes.map(c => c.name));
+      const up = EspnUpdate.day(mine, moves.day(iso));
       up.changes.forEach(c => slots.push({ kind: 'mv', key: `mv|${iso}|${c.name}|${c.to}`, week: start, day: iso, name: c.name, from: c.from, to: c.to, blocked: up.blocked }));
-      // on ESPN's bench for nothing, unless the plan already seats him or lets him go
-      const names = EspnLineup.day(data, iso, today).lost.map(p => p.name).filter(n => !sent.has(n) && (mine.byName.get(n) || {}).lost).sort();
-      if (names.length) bench.push({ kind: 'bench', key: `bench|${iso}|${names.join(',')}`, week: start, day: iso, names, room: Math.min(names.length, mine.best - mine.real) });
+      // on ESPN's bench with a game, unless the plan already seats him or lets him go
+      const sits = mine.rows.filter(r => r.espn === BENCH_SLOT_ID && r.slot === BENCH_SLOT_ID && r.plays && !r.out && !r.started);
+      const add = (list, kind, lost) => {
+        const names = sits.filter(r => r.lost === lost).map(r => r.name).sort();
+        if (names.length) list.push({ kind, key: `${kind}|${iso}|${names.join(',')}`, week: start, day: iso, names, room: Math.min(names.length, mine.best - mine.real) });
+      };
+      add(bench, 'bench', true);
+      add(full, 'full', false);
     }));
-    return { planned: [...steps, ...slots], todo: [...bench, ...OwnerTasks.injuries(d, steps, weeks[0], today, now)] };
+    return { planned: [...steps, ...slots], todo: [...bench, ...OwnerTasks.injuries(d, steps, weeks[0], today, now)], full };
   }
 
   /** The roster the plans were saved with, for PlanMerger: rows that are not planned adds. */
@@ -50,10 +55,10 @@ class OwnerTasks {
 
   /** Adds the times and sorts: the planned by when it was planned, the newest first; the rest by the game day.
    *  times: { key: ms }; a status change has its own time. */
-  static order({ planned, todo }, times) {
+  static order({ planned, todo, full }, times) {
     const timed = list => list.map(x => ({ ...x, t: x.t || times[x.key] || 0 }));
     const byDay = (a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : b.t - a.t);
-    return { planned: timed(planned).sort((a, b) => b.t - a.t || byDay(a, b)), todo: timed(todo).sort(byDay) };
+    return { planned: timed(planned).sort((a, b) => b.t - a.t || byDay(a, b)), todo: timed(todo).sort(byDay), full: timed(full).sort(byDay) };
   }
 
   // --- markup ---
@@ -61,6 +66,7 @@ class OwnerTasks {
     const b = n => `<b>${Html.text(n)}</b>`, tag = (inj, cls) => `<span class="ow-tag ${cls}">${Html.text(inj)}</span>`;
     if (x.kind === 'mv') return `${b(x.name)} ${EspnLineup.slotName(x.from)} → ${EspnLineup.slotName(x.to)}`;
     if (x.kind === 'bench') return `${x.names.map(b).join(', ')} на скамейке, а место есть`;
+    if (x.kind === 'full') return `${x.names.map(b).join(', ')} на скамейке, все места заняты`;
     if (x.kind !== 'inj') return `${{ add: x.ot ? 'Обменять' : 'Добавить', drop: 'Убрать', ir: 'Перевести в IR', unir: 'Вернуть из IR' }[x.kind]} ${b(x.name)}`;
     const cls = x.inj === 'DTD' ? 'k' : 'b', was = x.was === null ? '' : `, был ${x.was || 'здоров'}`;
     const s = `${b(x.name)} ${x.was === null ? '' : 'теперь '}${x.inj ? tag(x.inj, cls) : 'здоров'}${was}`;
@@ -69,7 +75,7 @@ class OwnerTasks {
 
   static note(x, calendar, today) {
     const day = WEEKDAYS[DateUtil.weekdayIndex(x.day)] + ' ' + DateUtil.formatDay(x.day), tour = 'тур ' + calendar.matchupId(x.week);
-    const parts = { mv: [day, tour, x.blocked], bench: [day, tour, x.names && x.names.length > x.room ? `мест: ${x.room}` : ''] }[x.kind];
+    const parts = { mv: [day, tour, x.blocked], bench: [day, tour, x.names && x.names.length > x.room ? `мест: ${x.room}` : ''], full: [day, tour] }[x.kind];
     if (parts) return parts.filter(Boolean).join(' · ');
     if (x.kind === 'inj') return [x.canIR ? 'можно перевести в слот IR и освободить место' : x.back ? 'можно вернуть в состав' : '', (x.day === today ? 'играет сегодня' : 'ближайшая игра ' + day)].filter(Boolean).join(' · ');
     const how = x.kind === 'add' && x.ot ? `обмен с «${x.ot}»` : x.kind === 'add' && x.wv ? 'заявка на вейверы ' + (x.due === today ? 'сегодня' : DateUtil.formatDay(x.due)) : 'делается на сайте ESPN';
@@ -81,12 +87,13 @@ class OwnerTasks {
     const plan = `/#plan/${x.week}`, espn = [`https://fantasy.espn.com/hockey/team?leagueId=${league}&teamId=${team}`, 'ESPN'];
     if (x.kind === 'mv') return [[`${plan}/${x.day}`, 'Отправить']];
     if (x.kind === 'bench') return [[`${plan}/${x.day}`, 'Исправить']];
+    if (x.kind === 'full') return [[`${plan}/${x.day}`, 'К дню']];
     return [[plan, x.kind === 'inj' ? 'К составу' : 'К плану'], ...(x.kind !== 'inj' || x.canIR || x.back ? [espn] : [])];
   }
 
   static rowHtml(x, ctx) {
-    const plan = !['bench', 'inj'].includes(x.kind);
-    const [icon, cls] = { mv: ['⇄', 'a'], add: ['+', 'a'], drop: ['−', 'r'], ir: ['IR', 'm'], unir: ['↑', 'm'], bench: ['!', 'r'], inj: ['i', x.inj && x.inj !== 'DTD' ? 'r' : 'm'] }[x.kind];
+    const plan = !['bench', 'full', 'inj'].includes(x.kind);
+    const [icon, cls] = { mv: ['⇄', 'a'], add: ['+', 'a'], drop: ['−', 'r'], ir: ['IR', 'm'], unir: ['↑', 'm'], bench: ['!', 'r'], full: ['Б', 'm'], inj: ['i', x.inj && x.inj !== 'DTD' ? 'r' : 'm'] }[x.kind];
     const tags = (plan ? ' <span class="ow-tag a">только в плане</span>' : '') + (x.late ? ' <span class="ow-tag b">просрочено</span>' : '');
     const time = x.t ? `<time datetime="${new Date(x.t).toISOString()}">${OwnerLog.time(x.t)}</time>` : '';
     return `<div class="ow-ev${plan ? ' ow-plan' : ''}"><span class="step-ic ${cls}" aria-hidden="true">${icon}</span><div><p>${OwnerTasks.text(x)}${tags}</p>` +
@@ -94,12 +101,12 @@ class OwnerTasks {
       OwnerTasks.links(x, ctx.league, ctx.team).map(([href, text]) => `<a href="${href}" target="_blank" rel="noopener">${text} ↗</a>`).join('') + '</span></div></div>';
   }
 
-  /** @param ctx { calendar, today, league, team }; only: 'planned' or 'todo' shows one part, '' both */
-  static html({ planned, todo }, ctx, only = '') {
-    const part = (title, list) => (list.length ? `<div class="ow-sub">${title} · ${list.length}</div>` + list.map(x => OwnerTasks.rowHtml(x, ctx)).join('') : '');
-    const html = (only === 'todo' ? '' : part('Запланировано, но не сделано на ESPN', planned)) + (only === 'planned' ? '' : part('Обратите внимание, сначала ближайшие игры', todo));
+  /** @param ctx { calendar, today, league, team }; only: 'planned', 'todo' or 'full' shows one part, '' all */
+  static html({ planned, todo, full }, ctx, only = '') {
+    const part = (name, title, list) => (list.length && (!only || only === name) ? `<div class="ow-sub">${title} · ${list.length}</div>` + list.map(x => OwnerTasks.rowHtml(x, ctx)).join('') : '');
+    const html = part('planned', 'Запланировано, но не сделано на ESPN', planned) + part('todo', 'Обратите внимание, сначала ближайшие игры', todo) + part('full', 'На скамейке, мест нет', full);
     if (html) return html;
-    const none = planned.length + todo.length ? { planned: 'Всё запланированное уже сделано на ESPN', todo: 'Исправлять нечего' }[only] : 'Задач нет: на ESPN всё как в плане';
+    const none = planned.length + todo.length + full.length ? { planned: 'Всё запланированное уже сделано на ESPN', todo: 'Исправлять нечего', full: 'Все, кто играет, стоят в слотах или место для них есть' }[only] : 'Задач нет: на ESPN всё как в плане';
     return `<p class="note ow-none">${none}</p>`;
   }
 }

@@ -55,6 +55,8 @@ Checked in December 2026.
 - The page works the tasks out itself with the planner's own classes (`PlanSteps`, `PlanLineup`, `EspnUpdate`), from the owner's plans saved
   in D1 and fresh ESPN data: `/api/owner/plan` and `/api/owner/lineups`. So a move made on ESPN is no longer a task. Nothing is
   written back to the plans.
+- A player on the bench with a game is in "Исправить" if there is room for him by the plan and in "Мест нет" if there is not. The
+  latter is a choice, not a mistake, so the number in the menu leaves it out.
 - The Worker keeps only the times, in `owner_cache` (kind `tasks`): `planned` is stamped when the owner saves the plans, `found` when the
   panel first sees a task, `status` holds the last injury status of each player, the one before it and when the change was noticed.
 - Once an hour (Cron Trigger `17 * * * *` in `wrangler.jsonc`, `hourly` in `index.js`) the Worker reads the roster, one ESPN request, and
