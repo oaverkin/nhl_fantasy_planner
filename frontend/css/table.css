@@ -23,13 +23,14 @@ th.hc,th.hc button{color:var(--acc)}
 #grid .s0{padding-left:8px}
 #grid .d0{border-left:2px solid var(--line);padding-left:8px}   /* the stats end, the week's days begin */
 #grid th.dh,#grid td.g,#grid td.gx{min-width:38px}
+#grid td.g:not(.d0),#grid td.gx:not(.d0){padding-left:5px;padding-right:5px}   /* keeps the pill clear of the 3px line of a roster move */
 #grid td.past.st{color:var(--ink)}
 tr.sect.sh td{padding-top:14px}
 tr.sect.sh th{background:none;border-bottom:0;padding:14px 4px 4px;font-size:11px;color:var(--mut);font-weight:500;text-transform:none;letter-spacing:0}
 tr.sect td{background:none;color:var(--ink);padding:14px 14px 4px;font-size:14px;text-align:left;font-weight:700;border-bottom:0}
 /* a day with a game: a small "игра" pill instead of the bare 1 */
 td.g,td.gx{font-size:0}
-td.g::before,td.gx::before{content:"игра";display:inline-block;font-size:12px;font-weight:700;line-height:18px;min-width:22px;padding:1px 6px;border-radius:99px}
+td.g::before,td.gx::before{content:"игра";display:inline-block;font-size:11px;font-weight:700;line-height:17px;min-width:20px;padding:1px 4px;border-radius:99px}
 td.g::before{background:var(--acc);color:#fff}
 td.g.past::before{background:var(--past);color:var(--past-ink)}
 td.gx::before{background:none;color:var(--past-ink);text-decoration:line-through}
@@ -70,7 +71,7 @@ th.off,th.off small{color:var(--past-ink)}   /* the NHL pause is not a problem *
 /* the slot set on ESPN (or the position of a player not on the roster that day) instead of «игра»; red: on the bench with a game although there is room */
 td.sl::before{content:attr(data-s)}
 td.sl.wait::before{opacity:.45}   /* the position while the slot is loading */
-td.sl.bench::before,td.sl.lost::before{padding:1px 6px;font-size:12px}
+td.sl.bench::before,td.sl.lost::before{padding:1px 4px;font-size:11px}
 td.sl.bench::before{background:var(--kick);color:var(--ink)}
 td.sl.lost::before{background:var(--bad);color:#fff}
 td.sl.irs::before{background:var(--past);color:var(--past-ink)}
@@ -90,7 +91,10 @@ td.sl.irs::before{background:var(--past);color:var(--past-ink)}
   #grid th.off small+small{display:none}
   #grid .d0{border-left-width:1px;padding-left:4px}
   /* all seven days fit a 360 px screen: the widest mark, «Bench», must not stretch its column */
-  #grid th.dh,#grid td.g,#grid td.gx{min-width:29px;padding-left:1px;padding-right:1px}
-  #grid td.g::before,#grid td.gx::before{padding:1px 2px;font-size:11px}
+  #grid th.dh,#grid td.g,#grid td.gx,#grid td.g:not(.d0),#grid td.gx:not(.d0){min-width:29px;padding-left:1px;padding-right:1px}
+  #grid td.mv.out{box-shadow:inset 2px 0 0 var(--drop)}
+  #grid td.mv.in{box-shadow:inset 2px 0 0 var(--good)}
+  #grid tbody td.mv.g,#grid tbody td.mv.gx{padding-left:4px}   /* room for the line, only in the day of the move */
+  #grid td.g::before,#grid td.gx::before{padding:1px;min-width:20px;font-size:10px}
   #grid td.sl.bench::before,#grid td.sl.lost::before{padding:1px;font-size:10px}
 }
