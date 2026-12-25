@@ -78,10 +78,20 @@ class PlayerCard {
     body.innerHTML = this.headHtml(c) + this.statsHtml(c) + this.logHtml(c);
   }
 
+  /** What ESPN tells of the injury: { when, what } to go after and under the status, '' where nothing is known. */
+  static injuryText(injury, today) {
+    if (!injury) return { when: '', what: '' };
+    const { type, back, season } = injury;
+    const when = season ? 'до конца сезона' : !back ? '' : (back < today ? 'ожидался ' : 'вернётся примерно ') + DateUtil.formatDay(back);
+    return { when, what: Object.hasOwn(INJURY_TYPES, type) ? INJURY_TYPES[type] : type };
+  }
+
   headHtml(c) {
     const d = this.app.data, [first, ...rest] = c.name.split(' ');
     const owner = c.st === 'T' ? (c.owner || 'другая команда') : c.st === 'W' ? 'вейверы' : 'свободный агент';
-    const status = c.inj ? `<span class="dot ${c.inj === 'DTD' ? 'a' : 'r'}"></span>${c.inj}` : '<span class="dot g"></span>здоров';
+    const { when, what } = PlayerCard.injuryText(c.injury, this.app.today);
+    const status = c.inj ? `<span class="dot ${c.inj === 'DTD' ? 'a' : 'r'}"></span>${c.inj}${when ? ' · ' + when : ''}` +
+      (what ? `<small class="pc-inj">${Html.text(what)}</small>` : '') : '<span class="dot g"></span>здоров';
     const change = c.ownCh ? ` <small>(${c.ownCh > 0 ? '+' : ''}${c.ownCh})</small>` : ' <small>(+0)</small>';
     return `<div class="pc-head">` +
       `<img class="pc-photo" alt="" src="https://a.espncdn.com/i/headshots/nhl/players/full/${c.id}.png" onerror="this.remove()">` +

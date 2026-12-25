@@ -98,11 +98,20 @@ class GoalieCard(Card):
     def player_card(self, player_id, scoring_period=None):
         return {'players': [{'id': player_id, 'status': 'WAIVERS', 'player': {
             'id': player_id, 'fullName': 'Brandon Bussi', 'jersey': '', 'defaultPositionId': 5, 'proTeamId': 9,
-            'injuryStatus': 'DAY_TO_DAY', 'ownership': {'percentOwned': 0.25, 'percentChange': -0.35}, 'stats': [
+            'injuryStatus': 'DAY_TO_DAY', 'injuryDetails': {'expectedReturnDate': [2027, 1, 5], 'outForSeason': False, 'type': 'Lower Body'},
+            'ownership': {'percentOwned': 0.25, 'percentChange': -0.35}, 'stats': [
                 {'id': '002027', 'stats': {'0': 14, '1': 9, '4': 31, '6': 310, '7': 1, '8': 47640, '10': 2.345, '11': 0.90625}},
                 {'id': '012027', 'stats': {}},
                 {'id': '051', 'externalId': '1', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 5,
                  'stats': {'0': 1, '1': 0, '4': 1, '6': 27, '8': 3480, '10': 1.03, '11': 0.964}}]}}]}
+
+
+class SeasonCard(Card):
+    """Out for the season, no return date."""
+    def player_card(self, player_id, scoring_period=None):
+        r = super().player_card(player_id, scoring_period)
+        r['players'][0]['player'].update(injuryStatus='OUT', injuryDetails={'outForSeason': True, 'type': 'Knee'})
+        return r
 
 
 @unittest.skipIf(NODE is None, 'Node.js is not installed')
@@ -144,6 +153,7 @@ class WorkerParityTest(unittest.TestCase):
             (Card, [{'card': 4233875}]),
             (Card, [{'want': [], 'from': None, 'auto': False}, {'card': 4233875}, {'card': 4233875}]),
             (GoalieCard, [{'card': 8}]),
+            (SeasonCard, [{'card': 4233875}]),
         ]
         scenarios, expected = [], []
         for cls, runs in cases:

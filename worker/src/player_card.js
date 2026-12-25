@@ -20,7 +20,7 @@ export class PlayerCard {
     this.teamLabel = teamLabel;
   }
 
-  /** {id, name, num, pos, team, inj, own, ownCh, rank, st, owner, season, l7, log}; see the Python docstring. */
+  /** {id, name, num, pos, team, inj, injury, own, ownCh, rank, st, owner, season, l7, log}; see the Python docstring. */
   async build(playerId, schedule, periods, today) {
     const answer = await this.client.playerCard(playerId, periods.periodOf(today));
     const entry = (answer.players || []).find((e) => (e.id || (e.player || {}).id) === playerId);
@@ -39,6 +39,7 @@ export class PlayerCard {
       pos: p.defaultPositionId ?? null,
       team: p.proTeamId ?? null,
       inj: INJURY[p.injuryStatus] || '',
+      injury: PlayerCard.injury(p),
       own: pyRound((own.percentOwned || 0) * 10) / 10,
       ownCh: pyRound((own.percentChange || 0) * 10) / 10,
       rank: ((entry.ratings || {})['0'] || {}).positionalRanking ?? null,
@@ -48,6 +49,19 @@ export class PlayerCard {
       l7: pack(sets.get(`01${this.s.season}`)),
       log: this.gameLog(p, goalie, schedule, today),
     };
+  }
+
+  /** {type, back, season} of a player who is not healthy, or null; see the Python docstring. */
+  static injury(p) {
+    const d = p.injuryDetails || {};
+    if (!Object.keys(d).length || !INJURY[p.injuryStatus]) return null;
+    const back = d.expectedReturnDate || [];
+    const out = {
+      type: d.type || '',
+      back: back.length === 3 ? back.map((x, i) => String(x).padStart(i ? 2 : 4, '0')).join('-') : '',
+      season: !!d.outForSeason,
+    };
+    return out.type || out.back || out.season ? out : null;
   }
 
   gameLog(p, goalie, schedule, today) {

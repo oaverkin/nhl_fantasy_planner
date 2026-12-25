@@ -50,6 +50,16 @@ const INJURY_TITLES = {
   SUSP: 'Дисквалификация: не играет',
 };
 
+// What is injured, by ESPN's names; the page shows an unknown one as it is
+const INJURY_TYPES = {
+  'Lower Body': 'нижняя часть тела', 'Upper Body': 'верхняя часть тела', Undisclosed: 'травма не раскрыта', Illness: 'болезнь', Personal: 'личные причины',
+  Head: 'голова', Concussion: 'сотрясение мозга', Face: 'лицо', Eye: 'глаз', 'Impaired Vision': 'нарушение зрения', Jaw: 'челюсть', Neck: 'шея',
+  Shoulder: 'плечо', Collarbone: 'ключица', Pectoral: 'грудная мышца', Chest: 'грудь', Ribs: 'рёбра', Back: 'спина', Abdomen: 'живот', Oblique: 'косая мышца живота',
+  Arm: 'рука', Biceps: 'бицепс', Triceps: 'трицепс', Elbow: 'локоть', Forearm: 'предплечье', Wrist: 'запястье', Hand: 'кисть', Finger: 'палец руки', Thumb: 'большой палец руки',
+  Hip: 'бедро (сустав)', Groin: 'пах', Thigh: 'бедро', Quadriceps: 'квадрицепс', Hamstring: 'задняя мышца бедра', Leg: 'нога', Knee: 'колено', Calf: 'икра',
+  Ankle: 'голеностоп', Achilles: 'ахилл', Foot: 'стопа', Heel: 'пятка', Toe: 'палец ноги',
+};
+
 // scope: whose data the other keys hold in the cloud version ('e-mail|league:team')
 const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', lineups: 'bsr-lineups', moves: 'bsr-moves', favorites: 'bsr-favs', section: 'bsr-section', scope: 'bsr-scope' };
 

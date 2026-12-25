@@ -146,7 +146,7 @@ class CardClient(FakeClient):
                                                  'statSourceId': 0, 'statSplitTypeId': 5, 'stats': stats}
         return {'players': [{'id': 4233875, 'status': 'ONTEAM', 'onTeamId': 3, 'ratings': {'0': {'positionalRanking': 5}},
                              'player': {'id': 4233875, 'fullName': 'Jason Robertson', 'jersey': '21', 'defaultPositionId': 2,
-                                        'proTeamId': 9, 'injuryStatus': 'ACTIVE',
+                                        'proTeamId': 9, 'injuryStatus': 'ACTIVE', 'injuryDetails': {'type': 'Knee'},
                                         'ownership': {'percentOwned': 99.57, 'percentChange': 0.04}, 'stats': [
             {'id': '002027', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 0,
              'stats': {'30': 34, '13': 18, '14': 25, '16': 43, '15': 14, '27': 1183.64705882}},
@@ -586,6 +586,13 @@ class PlayerCardTest(unittest.TestCase):
         self.assertEqual(c['season'][:5] + [c['season'][10]], [34, 18, 25, 43, 14, 1183])
         self.assertEqual(c['l7'][:3] + [c['l7'][10]], [3, 1, 2, 1177])
 
+    def test_injury(self):
+        inj = lambda details, status='OUT': PlayerCard.injury({'injuryStatus': status, 'injuryDetails': details})
+        self.assertEqual(inj({'outForSeason': True, 'type': 'Knee'}), {'type': 'Knee', 'back': '', 'season': True})
+        self.assertEqual((inj(None), inj({}), inj({'outForSeason': False})), (None, None, None))
+        self.assertIsNone(inj({'type': 'Knee'}, 'ACTIVE'))      # an old injury of a healthy player
+        self.assertIsNone(self._card()[0]['injury'])
+
     def test_game_log(self):
         c, today = self._card()
         day = lambda n: (today + timedelta(days=n)).isoformat()
@@ -621,13 +628,14 @@ class PlayerCardTest(unittest.TestCase):
             def player_card(self, player_id, scoring_period=None):
                 return {'players': [{'id': player_id, 'status': 'FREEAGENT', 'player': {
                     'id': player_id, 'fullName': 'Brandon Bussi', 'defaultPositionId': 5, 'proTeamId': 9,
-                    'injuryStatus': 'DAY_TO_DAY', 'stats': [
+                    'injuryStatus': 'DAY_TO_DAY', 'injuryDetails': {'expectedReturnDate': [2027, 1, 5], 'outForSeason': False, 'type': 'Lower Body'}, 'stats': [
                         {'id': '002027', 'stats': {'0': 14, '1': 9, '4': 31, '6': 310, '7': 1, '8': 47640, '10': 2.34, '11': 0.909}},
                         {'id': '05' + '1', 'externalId': '1', 'seasonId': 2027, 'statSourceId': 0, 'statSplitTypeId': 5,
                          'stats': {'0': 1, '1': 0, '4': 1, '6': 27, '8': 3480, '10': 1.03, '11': 0.964}}]}}]}
 
         c, _ = self._card(Goalie())
         self.assertEqual((c['inj'], c['st'], c['owner'], c['rank'], c['l7']), ('DTD', 'F', '', None, None))
+        self.assertEqual(c['injury'], {'type': 'Lower Body', 'back': '2027-01-05', 'season': False})
         self.assertEqual(c['season'], [14, 9, 31, 310, 1, 794, 2.34, 0.909])   # GS W GA SV SO MIN GAA SV%
         self.assertEqual(c['log'][2][3][:4], [1, 0, 1, 27])
 
