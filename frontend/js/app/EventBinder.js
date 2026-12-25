@@ -14,6 +14,7 @@ class EventBinder {
       if (a.nav.current === 'cal') a.calendarView.setOutlook(false);   // a matchup chosen: back from the outlook to it
       if (b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
+    a.rinkTip.bind();
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
     Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
     Html.byId('nhlGames').addEventListener('click', e => {

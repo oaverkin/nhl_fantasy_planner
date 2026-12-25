@@ -7,14 +7,16 @@ class SlotCalculator {
 
   gameIndexes(player) { return this.data.schedule.gameIndexes(player.team, this.week); }
 
+  /** Players who have a game on day number d and can take a slot: on the roster that day and not in IR. */
+  playing(players, d) {
+    const iso = this.week.days[d].iso;
+    return players.filter(p => PlayerRules.presentOn(p, iso, this.week.firstIso) && !PlayerRules.isIR(p, iso) && this.gameIndexes(p).includes(d));
+  }
+
   /** Slot state on day number d. */
   day(players, d) {
-    const L = SLOT_LIMITS, iso = this.week.days[d].iso, c = { F: 0, D: 0, G: 0 };
-    players.forEach(p => {
-      if (PlayerRules.presentOn(p, iso, this.week.firstIso) && !PlayerRules.isIR(p, iso) && this.gameIndexes(p).includes(d)) {
-        c[PlayerRules.group(p)]++;
-      }
-    });
+    const L = SLOT_LIMITS, c = { F: 0, D: 0, G: 0 };
+    this.playing(players, d).forEach(p => { c[PlayerRules.group(p)]++; });
     const fF = Math.min(c.F, L.F), fD = Math.min(c.D, L.D);
     const util = Math.min(L.U, (c.F - fF) + (c.D - fD));
     const fG = Math.min(c.G, L.G);
@@ -24,6 +26,33 @@ class SlotCalculator {
       freeSk: L.F + L.D + L.U - fF - fD - util, freeG: L.G - fG,
       played: fF + fD + util + fG,
     };
+  }
+
+  /**
+   * Who takes the slots counted by day(): { F, D, U, G, bench }, lists of players as long as fF, fD, util, fG and the bench.
+   * kindOf(p): the player's place on ESPN ('F', 'D', 'U', 'G', 'bench', 'ir') or '' if unknown; he keeps it where the
+   * plan's lineup allows, and those benched on ESPN are the last to get a slot.
+   */
+  seats(players, d, kindOf = () => '') {
+    const c = this.day(players, d), out = { F: [], D: [], U: [], G: [], bench: [] }, over = [];
+    const rank = (p, own) => ({ [own]: 0, U: 1, '': 2, bench: 3, ir: 4 })[kindOf(p)] ?? 2;
+    const sorted = (list, own) => [...list].sort((a, b) => rank(a, own) - rank(b, own));
+    const all = this.playing(players, d);
+    [['F', c.fF], ['D', c.fD], ['G', c.fG]].forEach(([g, n]) => {
+      let list = all.filter(p => PlayerRules.group(p) === g);
+      if (g !== 'G') {   // UTIL on ESPN stays in UTIL if his own slots are full without him
+        const keep = list.filter(p => kindOf(p) === 'U').slice(0, Math.min(list.length - n, c.util - out.U.length));
+        out.U.push(...keep);
+        list = list.filter(p => !keep.includes(p));
+      }
+      list = sorted(list, g);
+      out[g] = list.slice(0, n);
+      (g === 'G' ? out.bench : over).push(...list.slice(n));
+    });
+    const rest = sorted(over, 'U'), room = c.util - out.U.length;
+    out.U.push(...rest.slice(0, room));
+    out.bench.unshift(...rest.slice(room));
+    return out;
   }
 
   /** Whether one more player with a game that day would get a slot: { F, D, G } by the day's state. */

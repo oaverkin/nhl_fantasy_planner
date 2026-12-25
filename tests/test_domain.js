@@ -945,13 +945,48 @@ test('NhlOutlook: игры по турам с сегодняшнего дня, �
 test('WeekBoard: шайбы по слотам, скамейка и пауза', () => {
   const app = off => ({ today: '2026-12-29', defaultWeekStart: () => '2026-12-28', data: { isOffDay: () => off } });
   const c = { fF: 9, fD: 4, util: 1, fG: 2, played: 16, benchSk: 0, benchG: 1, freeSk: 3, freeG: 0 };
-  const day = { iso: '2026-12-29', dom: 29, wd: 'Вт' }, html = new WeekBoard(app(false)).dayHtml(day, c);
+  const names = (g, n) => Array.from({ length: n }, (_, i) => g + i);
+  const tips = { F: names('f', 9), D: names('d', 4), U: ['u "x"'], G: names('g', 2), bench: ['b'] };
+  const day = { iso: '2026-12-29', dom: 29, wd: 'Вт' }, html = new WeekBoard(app(false)).dayHtml(day, c, tips);
   assert.strictEqual(html.split('class="pk on"').length - 1, 16);   // as many pucks as games in slots
   assert.strictEqual(html.split('class="pk"').length - 1, 3);       // free slots
   assert.ok(html.includes('today') && html.includes('<b>16</b> из 19') && html.includes('</i>1<span> на скамейке'));
   assert.ok(!html.includes('полно'));
-  const pause = new WeekBoard(app(true)).dayHtml(day, c);
+  assert.ok(html.includes('data-tip="f8"') && html.includes('data-tip="u &quot;x&quot;"') && html.includes('class="wb-b" data-tip="b"'));
+  const pause = new WeekBoard(app(true)).dayHtml(day, c, tips);
   assert.ok(pause.includes('Пауза в НХЛ') && !pause.includes('class="pk'));
+});
+
+test('SlotCalculator.seats: игроки по слотам, места ESPN сохраняются, числа как в day()', () => {
+  const week = new Week('2026-12-28', cal), calc = new SlotCalculator(week, mkData({ 1: ['AAA', ['2026-12-28']], 2: ['BBB', []] }));
+  const mk = (g, pos, n) => Array.from({ length: n }, (_, i) => ({ name: g + i, pos, team: 1 }));
+  const same = (P, kinds = {}) => {
+    const s = calc.seats(P, 0, p => kinds[p.name] || ''), c = calc.day(P, 0);
+    assert.deepStrictEqual([s.F.length, s.D.length, s.U.length, s.G.length, s.bench.length], [c.fF, c.fD, c.util, c.fG, c.benchSk + c.benchG]);
+    assert.strictEqual(new Set(Object.values(s).flat()).size, calc.playing(P, 0).length);   // everyone once
+    return Object.fromEntries(Object.entries(s).map(([k, l]) => [k, l.map(p => p.name)]));
+  };
+  const P = [...mk('f', 2, 11), ...mk('d', 4, 7), ...mk('g', 5, 3), { name: 'idle', pos: 2, team: 2 }];
+  // f0 in UTIL and f1, g0 on the bench on ESPN: f0 stays in UTIL, f1 and g0 are the last in line
+  const s = same(P, { f0: 'U', f1: 'bench', g0: 'bench' });
+  assert.ok(s.U.includes('f0') && s.bench.includes('f1') && s.bench.includes('g0'));
+  // room everywhere: a player from UTIL and a benched one take the free slots of their position
+  assert.deepStrictEqual(same(mk('f', 2, 3), { f0: 'U', f1: 'bench', f2: 'F' }).F, ['f2', 'f0', 'f1']);
+  for (let f = 0; f < 13; f++) for (let d = 0; d < 9; d++) same([...mk('f', 2, f), ...mk('d', 4, d)], { f0: 'U', f1: 'U', d0: 'U', d1: 'bench' });
+});
+
+test('WeekBoard: подсказка с соперником и слотом ESPN', () => {
+  assert.strictEqual(WeekBoard.tip('A', 'MTL', ['BOS', 1], ''), 'A · MTL vs BOS');
+  assert.strictEqual(WeekBoard.tip('A', 'PIT', ['OTT', 0], 'только в плане'), 'A · PIT @OTT · только в плане');
+  assert.strictEqual(WeekBoard.tip('A', 'PIT', undefined, ''), 'A · PIT');
+  const data = mkData({ 1: ['AAA', ['2026-12-28']] });
+  data.lineups = { '2026-12-28': [['One', 2, 1, 0, '', 1], ['Two', 2, 1, 7, '', 2]] };
+  const P = [{ name: 'Two', pos: 2, team: 1 }, { name: 'One', pos: 2, team: 1 }, { name: 'New', pos: 2, team: 1, added: true }];
+  const week = new Week('2026-12-28', cal), app = { today: '2026-12-25', data, plan: { players: P }, calc: new SlotCalculator(week, data) };
+  assert.deepStrictEqual(new WeekBoard(app).tipsFor('2026-12-28', 0).F, ['One · AAA', 'New · AAA · только в плане', 'Two · AAA · на ESPN: Bench']);
+  data.lineups = {};   // not loaded: names without notes
+  assert.deepStrictEqual(new WeekBoard(app).tipsFor('2026-12-28', 0).F, ['Two · AAA', 'One · AAA', 'New · AAA']);
+  assert.strictEqual(WeekBoard.dayTip({ F: ['a'], D: [], U: ['b'], G: [], bench: ['c'] }), 'F: a\nUTIL: b\nBench: c');
 });
 
 console.log('\nПройдено тестов: ' + passed);
