@@ -217,7 +217,7 @@ nhl_fantasy_planner/
   сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
 - **Блок «Что сделать».** Под площадками недели: какие замены из плана ещё не сделаны на ESPN, по дням, сразу за все
-  незавершённые недели. Сначала кого убрать или перевести в IR, потом кого добавить; для вейверов указан день заявки,
+  незавершённые недели; если туров несколько, у каждого своя часть с номером тура. Сначала кого убрать или перевести в IR, потом кого добавить; для вейверов указан день заявки,
   для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, блока нет.
   Если после замен дня в составе больше 24 игроков, под ним красная строка «В составе 25 из 24: уберите ещё 1», а в итогах
   под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
@@ -543,7 +543,7 @@ nhl_fantasy_planner/
   stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.
-- **"What to do" block.** Under the week's rinks: planned moves not made on ESPN yet, by day, for all unfinished weeks at
+- **"What to do" block.** Under the week's rinks: planned moves not made on ESPN yet, by day (several matchups are split into parts with their numbers), for all unfinished weeks at
   once. Drops and IR moves come first, then adds; waiver adds show the claim day, trades show the other team. Overdue
   steps are red, finished ones disappear after a data refresh. With no moves planned there is no block.
   If a day's moves leave more than 24 players on the roster, a red line under it says how many more to drop, and the totals

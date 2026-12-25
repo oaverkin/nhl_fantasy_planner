@@ -11,7 +11,14 @@ class StepsStrip {
     const days = this.app.planSteps(), card = Html.byId('stepsCard');
     card.hidden = !days.length;
     card.innerHTML = days.length
-      ? `<h3>Что сделать</h3><div class="strip-clip"><div class="strip-days">${days.map(d => this.dayHtml(d)).join('')}</div></div>${this.app.canWrite ? StepsStrip.swapsHtml(days) : ''}` : '';
+      ? `<h3>Что сделать</h3>${this.daysHtml(days)}${this.app.canWrite ? StepsStrip.swapsHtml(days) : ''}` : '';
+  }
+
+  /** The columns of days; moves of several matchups are split into parts titled with the matchup. */
+  daysHtml(days) {
+    const weeks = [...new Set(days.map(d => d.week))], split = weeks.length > 1;
+    return weeks.map(week => (split ? `<h4 class="strip-week">${this.app.calendar.title(week)}<small>${this.weekLabel(week)}</small></h4>` : '') +
+      `<div class="strip-clip"><div class="strip-days">${days.filter(d => d.week === week).map(d => this.dayHtml(d, split)).join('')}</div></div>`).join('');
   }
 
   /** The button that makes the planned adds and drops on ESPN, whatever their day. */
@@ -21,9 +28,10 @@ class StepsStrip {
       '<span class="note">Покажет список и спросит подтверждение.</span></div>';
   }
 
-  dayHtml(day) {
-    const when = day.late ? 'просрочено' : day.iso === this.app.today ? 'сегодня' : this.weekLabel(day.week);
-    return `<div class="sd"><div class="sd-day${day.late ? ' late' : ''}">${PlanSummary.dayLabel(day.iso)}<small>${when}</small></div>` +
+  /** split: the week is named above the day, not beside it. */
+  dayHtml(day, split = false) {
+    const when = day.late ? 'просрочено' : day.iso === this.app.today ? 'сегодня' : split ? '' : this.weekLabel(day.week);
+    return `<div class="sd"><div class="sd-day${day.late ? ' late' : ''}">${PlanSummary.dayLabel(day.iso)}${when ? `<small>${when}</small>` : ''}</div>` +
       day.steps.map(s => this.stepHtml(s)).join('') + this.overHtml(day) + '</div>';
   }
 
