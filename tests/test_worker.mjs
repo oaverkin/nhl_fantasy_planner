@@ -1,11 +1,12 @@
 // Tests of the Cloudflare Worker (worker/src) without Cloudflare: Node 22+ has Request/Response
 // and node:sqlite, which stands in for D1.
 import { DatabaseSync } from 'node:sqlite';
-import worker, { handleApi, logText } from '../worker/src/index.js';
+import worker, { handleApi, logText, ownerPage } from '../worker/src/index.js';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
 import { LeagueDirectory } from '../worker/src/leagues.js';
+import { OwnerCache, OwnerLog, OwnerResults } from '../worker/src/owner.js';
 import { EspnWriteClient, LineupWriter } from '../worker/src/lineup_writer.js';
 import { EspnClient, EspnError } from '../worker/src/espn_client.js';
 import { addDays, etDate, parseIso, weekday } from '../worker/src/dates.js';
@@ -232,6 +233,7 @@ function fakeD1() {
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => { db.prepare(sql).run(...args); return { success: true }; },
   });
   return { prepare: (sql) => stmt(sql) };
@@ -723,6 +725,85 @@ await test('writing: only the owner on the default team, for the others there is
   eq(`${got.s.espnS2} ${got.s.swid} ${got.s.teamId}`, 'KEY%2B1 ME 8', 'written with the owner keys');
   eq(got.reads.espnS2 + got.reads.swid, '', 'read without them');
   eq(forgot.join(), TODAY, 'the day is read again');
+});
+
+/** ESPN for the owner's panel. made: {period the change was made in: [transactions]}. Period 1 is 2026-12-20. */
+function panelEspn(made, schedule = []) {
+  const asked = { tr: [], players: 0, pro: 0, matchups: [] };
+  return {
+    asked,
+    proSchedule: async () => { asked.pro++; return { settings: { proTeams: [{ id: 1, proGamesByScoringPeriod: { 1: [{ date: Date.UTC(2026, 11, 20, 18) }] } }] } }; },
+    transactions: async (p) => { asked.tr.push(p); return { transactions: made[p] || [] }; },
+    playersByIds: async (ids) => { asked.players++; return { players: ids.filter((i) => i < 100).map((id) => ({ id, player: { fullName: 'P' + id } })) }; },
+    matchups: async (ps) => { asked.matchups.push(ps); return { teams: [{ id: 8, name: 'Mine' }, { id: 3, name: 'Three' }], schedule: schedule.filter((m) => ps.includes(m.matchupPeriodId)) }; },
+  };
+}
+const tx = (id, type, period, t, items, more = {}) => ({ id, type, status: 'EXECUTED', teamId: 8, scoringPeriodId: period, proposedDate: t, items, ...more });
+const moved = (playerId, from, to) => ({ type: 'LINEUP', playerId, fromLineupSlotId: from, toLineupSlotId: to, fromTeamId: 0, toTeamId: 0 });
+const PANEL_NOW = Date.UTC(2026, 11, 25, 12);      // period 6
+const PANEL_TEAM = { leagueId: 1, teamId: 8, season: 2027 };
+
+await test('owner log: what ESPN has carried out, by the day it is for; finished days are asked once', async () => {
+  const made = {
+    2: [tx('a', 'ROSTER', 2, 10, [moved(1, 7, 3), moved(2, 3, 3)]),
+      tx('b', 'FREEAGENT', 2, 20, [{ type: 'ADD', playerId: 5, fromTeamId: 0, toTeamId: 8 }, { type: 'DROP', playerId: 6, fromTeamId: 8, toTeamId: 0 }]),
+      tx('x1', 'WAIVER', 2, 21, [{ type: 'ADD', playerId: 5, toTeamId: 8 }], { status: 'PENDING' }),
+      tx('x2', 'ROSTER', 2, 22, [moved(1, 7, 3)], { teamId: 3 }),
+      tx('x3', 'DRAFT', 2, 23, [{ type: 'DRAFT', playerId: 5, toTeamId: 8 }])],
+    3: [tx('c', 'TRADE_ACCEPT', 3, 30, [{ type: 'TRADE', playerId: 7, fromTeamId: 3, toTeamId: 8 }, { type: 'TRADE', playerId: 500, fromTeamId: 8, toTeamId: 3 }], { teamId: 3, processDate: 35 })],
+    6: [tx('d', 'FUTURE_ROSTER', 16, 60, [moved(1, 3, 7)])],
+  };
+  const e = panelEspn(made), db = fakeD1(), log = () => new OwnerLog(PANEL_TEAM, e, new OwnerCache(db, PANEL_TEAM));
+  const all = await log().build('2026-12-20', '2027-01-10', PANEL_NOW);
+  eq(JSON.stringify(all), JSON.stringify([
+    { t: 60, day: '2027-01-04', mv: [['P1', 3, 7]] },
+    { t: 35, day: '2026-12-22', add: ['P7'], drop: ['игрок 500'], how: 'tr' },
+    { t: 20, day: '2026-12-21', add: ['P5'], drop: ['P6'], how: 'fa' },
+    { t: 10, day: '2026-12-21', mv: [['P1', 7, 3]] }]), 'log');
+  eq(e.asked.tr.join(), '1,2,3,4,5,6', 'no requests for the days ahead');
+  e.asked.tr.length = 0;
+  eq((await log().build('2027-01-04', '2027-01-10', PANEL_NOW)).length, 1, 'made earlier for a later day');
+  eq(e.asked.tr.join() + '|' + e.asked.pro, '5,6|1', 'only yesterday and today again');
+  e.asked.tr.length = 0;
+  eq((await log().build('2026-12-20', '2026-12-22', PANEL_NOW)).length, 3, 'finished days');
+  eq(e.asked.tr.length, 0, 'come from the database');
+});
+
+await test('owner results: wins and losses from my side, finished matchups are asked once', async () => {
+  const side = (teamId, wins, losses, ties) => ({ teamId, cumulativeScore: { wins, losses, ties } });
+  const m = (p, home, away, winner) => ({ matchupPeriodId: p, home, away, winner });
+  const e = panelEspn({}, [m(1, side(8, 12, 6, 2), side(3, 6, 12, 2), 'HOME'), m(2, side(3, 9, 5, 6), side(8, 5, 9, 6), 'HOME'),
+    m(3, side(3, 9, 9, 2), side(8, 9, 9, 2), 'TIE'), m(3, side(4, 1, 1, 1), side(5, 1, 1, 1), 'HOME'), m(4, side(8, 7, 9, 4), side(3, 9, 7, 4), 'UNDECIDED')]);
+  const db = fakeD1(), results = () => new OwnerResults(PANEL_TEAM, e, new OwnerCache(db, PANEL_TEAM)).build(4);
+  const want = JSON.stringify({ team: 'Mine', r: [[1, 'Three', 12, 6, 2, 1], [2, 'Three', 5, 9, 6, -1], [3, 'Three', 9, 9, 2, 0], [4, 'Three', 7, 9, 4, null]] });
+  eq(JSON.stringify(await results()), want, 'results');
+  eq(JSON.stringify(await results()), want, 'the same from the database');
+  eq(JSON.stringify(e.asked.matchups), '[[1,2,3,4],[3,4]]', 'the last finished one is read again');
+  eq((await new OwnerCache(db, { ...PANEL_TEAM, teamId: 9 }).all('results')).size, 0, 'another team has its own');
+});
+
+await test('owner panel: the page and its data are only for the site owner', async () => {
+  const env = { ...CLOUD, LEAGUES: '1', LEAGUE_ID: '1', TEAM_ID: '8', SEASON: '2027', OWNER_EMAIL: 'Owner@x.ru', DB: fakeD1(),
+    ASSETS: { fetch: async (r) => new Response('file ' + new URL(r.url).pathname) } };
+  const e = panelEspn({});
+  const deps = (email) => ({ makeClient: () => e, directory: fakeDirectory().dir, auth: { email: async () => email } });
+  const get = async (email, path, init) => { const r = await handleApi(req(path, init), env, deps(email)); return { status: r.status, body: await r.json() }; };
+  const log = '/api/owner/log?from=2026-12-21&to=2027-01-10';
+  eq((await get('owner@x.ru', log)).status, 200, 'log');       // whatever team he has chosen: the panel is about the default one
+  eq((await get('owner@x.ru', '/api/owner/results?p=2')).body.team, 'Mine', 'results');
+  eq((await get('owner@x.ru', '/api/me')).body.owner, true, 'link');
+  eq((await get('owner@x.ru', log, { method: 'POST' })).status, 405, 'read only');
+  for (const bad of ['/api/owner/log', '/api/owner/log?from=2026-12-21&to=2027-06-01', '/api/owner/log?from=2027-01-10&to=2026-12-21', '/api/owner/results?p=0', '/api/owner/results?p=x']) {
+    eq((await get('owner@x.ru', bad)).status, 400, bad);
+  }
+  for (const path of [log, '/api/owner/results?p=2']) for (const init of [{}, { method: 'POST' }]) eq((await get('b@x.ru', path, init)).status, 404, 'others: ' + path);
+  eq('owner' in (await get('b@x.ru', '/api/me')).body, false, 'no hint for others');
+  const page = (path, email, more = {}) => ownerPage(req(path), { ...env, ...more }, email ? deps(email) : { auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) });
+  eq(await (await page('/owner', 'owner@x.ru')).text(), 'file /owner', 'page');
+  eq((await page('/owner', 'b@x.ru')).status, 404, 'page for others');
+  eq((await page('/owner', '')).status, 404, 'page without sign-in');
+  eq((await page('/owner', 'owner@x.ru', { ACCESS_AUD: '' })).status, 404, 'preview');
+  for (const p of ['/owner', '/owner/', '/owner.html']) eq((await worker.fetch(req(p), { ...ENV, ASSETS: env.ASSETS })).status, 404, p);
 });
 
 console.log('Пройдено тестов: ' + passed);

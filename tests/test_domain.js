@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {OwnerLog,SeasonResults,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
+const { OwnerLog, SeasonResults, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -1173,6 +1173,33 @@ test('WeekBoard: подсказка с соперником и слотом ESPN
   data.lineups = {};   // not loaded: names without notes
   assert.deepStrictEqual(new WeekBoard(app).tipsFor('2026-12-28', 0).F, ['Two · AAA', 'One · AAA', 'New · AAA']);
   assert.strictEqual(WeekBoard.dayTip({ F: ['a'], D: [], U: ['b'], G: [], bench: ['c'] }), 'F: a\nUTIL: b\nBench: c');
+});
+
+test('журнал владельца: строки по турам, свежий тур первым', () => {
+  const log = [
+    { t: 3, day: '2027-01-09', mv: [['<A', 3, 7], ['B', 7, 8]] },
+    { t: 2, day: '2026-12-26', add: ['C'], drop: ['D'], how: 'fa' },
+    { t: 1, day: '2026-12-14', mv: [['E', 7, 3]] }];
+  const g = OwnerLog.groups(log, ['2026-12-21', '2026-12-28', '2027-01-04'], cal);
+  assert.deepStrictEqual(g.map(x => [x.start, x.rows.length]), [['2027-01-04', 2], ['2026-12-28', 0], ['2026-12-21', 1]]);
+  assert.deepStrictEqual(g[0].rows.map(OwnerLog.text), ['<b>&lt;A</b> F → Bench', '<b>B</b> Bench → IR']);
+  assert.strictEqual(OwnerLog.text(g[2].rows[0]), 'Добавлен <b>C</b>, убран <b>D</b>');
+  assert.strictEqual(OwnerLog.note(g[2].rows[0]), 'Сб 26 декабря · свободный агент');
+  const row = (add, drop, how) => ({ kind: 'roster', day: '2026-12-26', t: 1, add, drop, how });
+  assert.strictEqual(OwnerLog.text(row(['A', 'B'], ['C'], 'tr')), 'Получены <b>A</b>, <b>B</b>, отдан <b>C</b>');
+  assert.strictEqual(OwnerLog.text(row([], ['C'], 'fa')), 'Убран <b>C</b>');
+  const html = OwnerLog.html(g, cal);
+  assert.ok(html.includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Изменений нет') && !html.includes('<A'));
+});
+
+test('результаты владельца: счёт сезона после каждого тура, график с идущим туром', () => {
+  const s = SeasonResults.build([[1, 'X', 6, 12, 2, -1], [2, '<Y', 12, 6, 2, 1], [3, 'Z', 9, 9, 2, 0], [4, 'X', 7, 9, 4, null]]);
+  assert.deepStrictEqual(s.rows.map(x => [x.diff, x.record]), [[-6, '0–1'], [6, '1–1'], [0, '1–1–1'], [-2, '1–1–1']]);
+  assert.deepStrictEqual([s.record, s.done], ['1–1–1', 3]);
+  const html = SeasonResults.html(s);
+  assert.ok(html.includes('&lt;Y') && !html.includes('<Y') && html.includes('class="now"') && html.includes('−6') && !html.includes('NaN'));
+  assert.strictEqual(SeasonResults.build([]).record, '0–0');
+  assert.ok(!SeasonResults.html(SeasonResults.build([])).includes('NaN'));
 });
 
 console.log('\nПройдено тестов: ' + passed);

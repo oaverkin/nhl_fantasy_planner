@@ -2,6 +2,7 @@
 // plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
 // /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
+// /owner is the site owner's panel with its data in /api/owner/* (owner.js).
 // /api/espn/lineup changes the lineup on ESPN; it exists for the site owner only (lineup_writer.js).
 import { EspnClient, EspnError } from './espn_client.js';
 import { PlannerDataBuilder } from './data_builder.js';
@@ -10,8 +11,9 @@ import { MAX_BYTES, OWNER, PlanStore, planKey } from './plan_store.js';
 import { AccessAuth, AuthError } from './access.js';
 import { LeagueDirectory } from './leagues.js';
 import { LineupWriter, writeSettings } from './lineup_writer.js';
+import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
 import { UserStore } from './users.js';
-import { parseIso } from './dates.js';
+import { dayNum, parseIso } from './dates.js';
 import { accessEnabled, leaguesFromEnv, settingsFor } from './settings.js';
 
 const JSON_TYPE = 'application/json; charset=utf-8';
@@ -196,11 +198,13 @@ export async function apiPlans(request, env, who = { planUser: OWNER, legacy: nu
 
 /** The user and the chosen team for the page: {email, league, team, leagueName, teamName, fixed, leagues}.
  *  league and team are null until chosen; the names are null if ESPN did not answer.
+ *  owner: true is there only for the site owner (the link to his panel).
  *  write: true is there only for the one who may change the lineup on ESPN: nobody else gets a hint of it. */
 async function meBody(env, who, dir) {
   const c = who.choice;
   const body = { email: who.email, league: null, team: null, leagueName: null, teamName: null,
     fixed: who.fixed, leagues: leaguesFromEnv(env) };
+  if (isOwner(env, who)) body.owner = true;
   if (!c || !c.league || !c.team) return body;
   Object.assign(body, { league: c.league, team: c.team });
   if (writeSettings(env, who)) body.write = true;
@@ -278,10 +282,49 @@ export async function apiEspnLineup(request, env, who, { makeBuilder, makeWriter
   }
 }
 
+const MAX_LOG_DAYS = 40;
+const MAX_MATCHUP = 40;
+
+/** The owner's panel, always about the default team: GET /api/owner/log?from=&to= -> {log} (OwnerLog.build) and
+ *  /api/owner/results?p=<running matchup> -> {team, r} (OwnerResults.build). For everyone else the addresses do not exist. */
+export async function apiOwner(request, env, who, { makeClient = (s) => new EspnClient(s) } = {}) {
+  if (!isOwner(env, who)) return json(404, NOT_FOUND);
+  if (request.method !== 'GET') return json(405, { error: 'Метод не поддерживается' });
+  const url = new URL(request.url);
+  const q = url.searchParams;
+  try {
+    const s = settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
+    const parts = [s, makeClient(s), new OwnerCache(env.DB, s)];
+    if (url.pathname === '/api/owner/results') {
+      const p = Number(q.get('p'));
+      if (!Number.isInteger(p) || p < 1 || p > MAX_MATCHUP) return json(400, { error: 'Нужен номер тура' });
+      return json(200, await new OwnerResults(...parts).build(p));
+    }
+    const [from, to] = ['from', 'to'].map((k) => parseIso(q.get(k)));
+    if (!from || !to || from > to || dayNum(to) - dayNum(from) > MAX_LOG_DAYS) return json(400, { error: 'Нужны даты from и to' });
+    return json(200, { log: await new OwnerLog(...parts).build(from, to) });
+  } catch (e) {
+    if (e instanceof EspnError) return json(502, { error: e.message });
+    return json(500, { error: `Ошибка панели владельца: ${e.message}` });
+  }
+}
+
+/** The page /owner: a file of frontend/ for the owner, "not found" for everyone else. */
+export async function ownerPage(request, env, deps) {
+  let who = null;
+  try {
+    who = await whoIs(request, env, depsOf(deps));
+  } catch (e) {
+    if (!(e instanceof AuthError)) console.error(JSON.stringify({ api: '/owner', error: logText(e.message, env) }));
+  }
+  if (isOwner(env, who)) return env.ASSETS.fetch(request);
+  return new Response('Нет такой страницы', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
-const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup']);
+const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/owner/log', '/api/owner/results']);
 
 const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID'];
 
@@ -320,6 +363,7 @@ async function route(request, env, deps) {
     return json(500, { error: `Не удалось узнать пользователя: ${e.message}` });
   }
   if (pathname === '/api/espn/lineup') return apiEspnLineup(request, env, who, deps);
+  if (pathname.startsWith('/api/owner/')) return apiOwner(request, env, who, deps);
   if (pathname === '/api/me') return apiMe(request, env, who, dir);
   if (pathname === '/api/teams') return apiTeams(env, dir);
   if (NEED_TEAM.has(pathname) && !who.choice) return json(409, CHOOSE);
@@ -334,7 +378,8 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) return handleApi(request, env);
-    // run_worker_first sends only /api/* here; this is a fallback for local runs without it
+    if (/^\/owner(\.html)?\/?$/.test(pathname)) return ownerPage(request, env);
+    // run_worker_first sends only these here; this is a fallback for local runs without it
     return env.ASSETS.fetch(request);
   },
 };

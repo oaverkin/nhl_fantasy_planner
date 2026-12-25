@@ -11,6 +11,7 @@ class LiveApi {
 
   /** Cloud version only: the signed-in user and the chosen team
    *  { email, league, team, leagueName, teamName, fixed, leagues }; league and team are null until chosen.
+   *  owner: true comes only to the site owner (his panel, /owner).
    *  write: true comes only to the site owner on his own team: the page may change the lineup on ESPN. */
   fetchMe() { return LiveApi.json('/api/me'); }
 
@@ -53,6 +54,12 @@ class LiveApi {
   /** My lineups set on ESPN for the days from..to (today and later): { lu: { date: roster rows } }.
    *  auto: as in fetchData, days read less than 5 minutes ago may come from the server's memory. */
   fetchLineups(from, to, auto) { return LiveApi.json(`/api/lineups?from=${from}&to=${to}${auto ? '&auto=1' : ''}`); }
+
+  /** The owner's panel: what ESPN has recorded for the days from..to, { log: [entries of OwnerLog.rows] }. */
+  fetchOwnerLog(from, to) { return LiveApi.json(`/api/owner/log?from=${from}&to=${to}`); }
+
+  /** The owner's panel: { team, r: [[matchup, opponent, won, lost, tied, result]] } up to the running matchup. */
+  fetchOwnerResults(matchup) { return LiveApi.json('/api/owner/results?p=' + matchup); }
 
   /** Only with App.canWrite: changes my lineup on ESPN (body: EspnUpdate.body). { days: { date: { ok } or { error } } }. */
   updateLineup(body) {

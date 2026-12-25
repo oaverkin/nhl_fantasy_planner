@@ -2,8 +2,9 @@
 // between lineup slots, bench included. It never adds, drops or trades players and never touches IR.
 // Only the site owner may use it, for one team: see writeSettings. Every rule and message must match the Python version.
 import { EspnError } from './espn_client.js';
+import { isOwner } from './owner.js';
 import { ScoringPeriods } from './scoring_periods.js';
-import { BENCH_SLOT_ID, ESPN_WRITE_API, IR_SLOT_ID, LINEUP_SLOTS, accessEnabled, settingsFor } from './settings.js';
+import { BENCH_SLOT_ID, ESPN_WRITE_API, IR_SLOT_ID, LINEUP_SLOTS, settingsFor } from './settings.js';
 import { etDate, parseIso } from './dates.js';
 
 /** The settings to write with ({leagueId, teamId, season, espnS2, swid}), or null if this request may not write.
@@ -11,9 +12,8 @@ import { etDate, parseIso } from './dates.js';
  *  OWNER_EMAIL, the chosen team is the default one, and the owner's ESPN keys are set. The e-mail and the keys are
  *  secrets of the Worker (OWNER_EMAIL, OWNER_ESPN_S2, OWNER_SWID); reading for everyone goes on without keys. */
 export function writeSettings(env, who) {
-  const owner = String(env.OWNER_EMAIL || '').trim().toLowerCase();
   const c = who && who.choice;
-  if (!accessEnabled(env) || !owner || who.email !== owner || !c) return null;
+  if (!isOwner(env, who) || !c) return null;
   if (c.league !== Number(env.LEAGUE_ID) || c.team !== Number(env.TEAM_ID)) return null;
   const espnS2 = String(env.OWNER_ESPN_S2 || '').trim();
   const swid = String(env.OWNER_SWID || '').replace(/[{}\s]/g, '');

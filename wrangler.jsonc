@@ -12,8 +12,8 @@
   "assets": {
     "directory": "./frontend",
     "binding": "ASSETS",
-    // the Worker answers /api/* itself, everything else is a file from frontend/
-    "run_worker_first": ["/api/*"],
+    // the Worker answers /api/* itself and shows the owner's panel only to him; everything else is a file from frontend/
+    "run_worker_first": ["/api/*", "/owner", "/owner/", "/owner.html"],
     "not_found_handling": "404-page"
   },
   // Users sign in through Cloudflare Access: the Worker checks its token (Cf-Access-Jwt-Assertion) with
