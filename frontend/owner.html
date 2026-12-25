@@ -46,7 +46,10 @@
       <p class="note">По планам, сохранённым на сайте. Сделанное на ESPN уходит отсюда само. Время: когда вы это запланировали или когда панель это впервые заметила. Статусы игроков сайт проверяет раз в час.</p>
     </section>
     <section class="card box" id="log" aria-labelledby="logTitle">
-      <div class="ow-head"><h2 id="logTitle">Журнал ESPN</h2><div class="ow-tabs" id="logTabs" role="group" aria-label="Туры в журнале"></div></div>
+      <div class="ow-head"><h2 id="logTitle">Журнал ESPN</h2><div class="ow-tabs" role="group" aria-label="Какие изменения показать">
+        <button type="button" data-log="roster" aria-pressed="false" title="Кто добавлен в состав и кто убран">Добавления</button>
+        <button type="button" data-log="move" aria-pressed="false" title="Только перемещения между слотами">Перестановки</button>
+      </div><div class="ow-tabs" id="logTabs" role="group" aria-label="Туры в журнале"></div></div>
       <div class="ow-list" id="logBody"><p class="note">Загружаю…</p></div>
       <p class="note">Перестановки, добавления и отчисления, которые записал ESPN, где бы вы их ни сделали. Обменов здесь нет: без ключей ESPN их не показывает. Справа ваше местное время, дни игр по датам США.</p>
     </section>
