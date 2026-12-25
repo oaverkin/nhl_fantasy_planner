@@ -1,4 +1,4 @@
-/* Rink look: cold ice, the blue line as the accent, the boards' yellow for the bench; red only for problems.
+/* Warm palette: off-white background, white cards, one teal accent, yellow for the bench; red only for problems.
    One typeface in two widths (fonts/, SIL OFL): semi condensed for text and tables, extra condensed for titles and scores */
 @font-face{font-family:"Sofia Semi";src:url(../fonts/sofia-semi-cyrillic.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Sofia Semi";src:url(../fonts/sofia-semi-latin.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -6,12 +6,13 @@
 @font-face{font-family:"Sofia Extra";src:url(../fonts/sofia-extra-cyrillic.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Sofia Extra";src:url(../fonts/sofia-extra-latin.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
-  --bg:#e9f0f4; --side:#e9f0f4; --card:#fff; --ink:#0d2036; --mut:#52667a; --line:#c9d6df; --line2:#e3ebf0; --zebra:#f2f6f9;
-  --acc:#1b4fa3; --acc-s:#dde8f7; --acc-h:#123a7c;
-  --bad:#c01230; --bad-s:#fbe4e8; --good:#14713f; --good-s:#dcf1e4; --amb:#7d5800; --amb-s:#ffe9a8;
-  --drop:#c01230; --drop-s:#fbe4e8;
-  --past:#e1e9ee; --past-ink:#76889a;
-  --hover:#eef4f8; --kick:#f5b800; --crease:#bfe1f3;
+  --bg:#fbfaf7; --side:#f2f0ea; --card:#fff; --ink:#1f1d1a; --mut:#7c776d; --line:#e8e4da; --line2:#f3f0ea; --zebra:#f3f2ed;
+  --acc:#0f766e; --acc-s:#e3f2ef; --acc-h:#0b5d57; --acc-m:#bfe3dd;
+  --bad:#c2410c; --bad-s:#fdeee4; --good:#15803d; --good-s:#e6f4ea; --amb:#a16207; --amb-s:#fff3d6;
+  --drop:#d01f1f; --drop-s:#fde7e7;   /* a dropped player; purer than --bad, which looks orange next to green */
+  --past:#efede7; --past-ink:#a8a294;
+  --hover:#faf9f6; --kick:#f5b800; --crease:#cfe9e4;
+  --ring:#a39c8c; --faded:#cfc9bb; --opp:#b9b2a3; --track:#ddd7ca;   /* empty slots, past days, the opponent's bars, the meter */
   --sans:"Sofia Semi","Segoe UI",system-ui,-apple-system,sans-serif; --disp:"Sofia Extra","Arial Narrow",var(--sans); --mono:var(--sans);
   color-scheme:light;
 }

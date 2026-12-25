@@ -2,7 +2,7 @@
 .list{max-height:none}
 .note{font-size:12.5px;color:var(--mut);margin:10px 0 0}
 .empty{color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center}
-.callout{display:none;background:var(--amb-s);color:#4d3700;border:0;border-radius:10px;padding:8px 14px;margin:0 0 14px;font-size:14px}
+.callout{display:none;background:var(--amb-s);color:#6b4a07;border:0;border-radius:10px;padding:8px 14px;margin:0 0 14px;font-size:14px}
 .dim{color:var(--mut)}
 .num{font-weight:700}
 .neg{color:var(--bad)} .pos{color:var(--good)}

@@ -183,7 +183,7 @@ nhl_fantasy_planner/
   мыши, Ctrl+кликом или через контекстное меню браузера. Тур есть в адресе (`#vs/2026-12-28`; без даты — тур по умолчанию,
   обычно идущий). В «Свободных агентах» в списке нет прошедшего тура (добавить в него никого нельзя), а в «Матчах НХЛ»
   списка туров нет.
-- **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка синяя, если
+- **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка бирюзовая, если
   в этот день в плане есть место полевому игроку, серая, если он сядет на скамейку; точка — второй матч за два дня. Сверху —
   сколько матчей НХЛ в день (жёлтым — лёгкие дни, играет не больше половины команд) сколько ваших полевых и
   вратарей играет (красным, если не все помещаются в слоты) и сколько у вас свободных слотов. Справа —
@@ -211,7 +211,7 @@ nhl_fantasy_planner/
   под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
 - **Неделя площадками.** Над составом каждый день тура показан как площадка со слотами лиги: 9 F, 6 D, 2 UTIL, 2 G. Чёрная
   шайба — игра в слоте, пустой круг — место свободно, жёлтая — игра на скамейке, пунктир — пауза в НХЛ. Считается по плану.
-- **Вид страницы.** Цвета льда, синий акцент, красный только для проблем и убранных игроков. Меню слева: разделы «Состав и план», «Против соперника», «Свободные
+- **Вид страницы.** Тёплый светлый фон, бирюзовый акцент, красный только для проблем и убранных игроков. Меню слева: разделы «Состав и план», «Против соперника», «Свободные
   агенты», «Счёт по категориям», «Матчи НХЛ», «Календарь НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). На телефоне меню листается вбок, а в таблице состава вместо статистики сезона видны дни недели
   (статистика есть в карточке игрока). Над составом — счёт матча, блок «Сегодня» (игры в слотах
@@ -475,7 +475,7 @@ nhl_fantasy_planner/
   default one, usually the running one). In "Free agents" the list leaves out the finished matchup (nobody can be added to it),
   and "NHL games" has no matchup list.
 - **"NHL calendar" section.** All 32 teams by the days of the selected matchup with their opponents ("@" means away). A cell is
-  blue when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
+  teal when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
   in two days. On top: the number of NHL games a day (light days, at most half of the teams playing, are yellow) how many of your
   skaters and goalies play (red when they do not all fit into the slots) and your free slots. On the right: the team's games, how many of your and the opponent's players it has, and the gain, the games in slots
   a skater or a goalie of the team would add. Click a day (or several) to keep the teams playing then, a column header to sort,
@@ -501,7 +501,7 @@ nhl_fantasy_planner/
   under the matchup's title show the fullest day: "в составе 25/24 (Пн 28)".
 - **The week as rinks.** Above the roster every day of the matchup is a rink with the league's slots: 9 F, 6 D, 2 UTIL, 2 G. A black
   puck is a game in a slot, an empty circle a free slot, a yellow puck a benched game, a dashed rink an NHL pause. It follows the plan.
-- **Page look.** Ice colours, a blue accent, red only for problems and dropped players. On phones the menu scrolls sideways, and the
+- **Page look.** A warm off-white background, a teal accent, red only for problems and dropped players. On phones the menu scrolls sideways, and the
   roster table shows the week's days instead of the season stats (those are in the player card). A side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
   "NHL games", "NHL calendar" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" block (today's games in slots,
