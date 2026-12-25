@@ -116,13 +116,15 @@ class WeekPlan {
   get kept() { return this.players.filter(p => !p.dropped); }
   get active() { return this.kept.filter(p => !p.ir); }
   get irPlayers() { return this.kept.filter(p => p.ir); }
-  /** Adds from free agents; another team's player (ot, a trade) does not use the limit. */
-  get plannedAdds() { return this.players.filter(p => p.added && !p.dropped && !p.ot).length; }
+  /** Adds from free agents, those dropped later in the week too: the add is used up all the same.
+   *  Another team's player (ot, a trade) does not use the limit. */
+  get plannedAdds() { return this.players.filter(p => p.added && !p.ot).length; }
 
   /** Something is planned here that ESPN does not have: an add, a drop or an IR move (done on ESPN = locked). */
   get changed() { return this.players.some(p => !p.locked && !!(p.added || p.dropped || p.irAt)); }
 
-  has(name) { return this.players.some(p => p.name === name && !p.dropped); }
+  /** On the roster by the plan, or added and dropped again this week: he cannot be added a second time. */
+  has(name) { return this.players.some(p => p.name === name && (!p.dropped || (p.added && !p.locked))); }
 
   // --- actions ---
   add(pool, week, today) {
@@ -135,15 +137,24 @@ class WeekPlan {
     this.players.push(p);
   }
 
+  /** The first day the player can be dropped from: a planned add plays one day at least. '' if that is after the week. */
+  static firstDrop(p, week, today) {
+    const day = week.defaultDay(today), next = p.added && p.from ? DateUtil.addDays(p.from, 1) : day;
+    const first = next > day ? next : day;
+    return first > week.lastIso ? '' : first;
+  }
+
   drop(i, week, today) {
-    const p = this.players[i];
-    p.dropped = true; p.dropFrom = week.defaultDay(today); p.edit = 'drop';
+    const p = this.players[i], from = WeekPlan.firstDrop(p, week, today);
+    if (!from) return;
+    p.dropped = true; p.dropFrom = from; p.edit = 'drop';
   }
 
   undrop(i) {
     const p = this.players[i];
     p.dropped = false; delete p.dropFrom;
-    if (p.edit === 'drop') delete p.edit;
+    if (p.added) p.edit = 'from';   // his add day can be moved again
+    else if (p.edit === 'drop') delete p.edit;
   }
 
   /** Cancelling an add: removes the player from the plan entirely. */
@@ -156,10 +167,13 @@ class WeekPlan {
     if (p.ir === p.ir0) { delete p.irAt; if (p.edit === 'ir') delete p.edit; } else p.edit = 'ir';
   }
 
+  /** Whether the date the player is "editing" can be moved to that day: a planned add is dropped after he comes. */
+  static canSet(p, iso) { return !!p.edit && !(p.edit === 'drop' && p.added && p.from && iso <= p.from); }
+
   /** Sets the date for what the player is "editing" now (add, drop or IR). */
   setDay(i, iso) {
     const p = this.players[i];
-    if (!p || !p.edit) return;
+    if (!p || !WeekPlan.canSet(p, iso)) return;
     if (p.edit === 'from') p.from = iso;
     else if (p.edit === 'drop') p.dropFrom = iso;
     else if (p.edit === 'ir') p.irAt = iso;

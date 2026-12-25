@@ -56,12 +56,11 @@ class FreeAgentList {
   /** The filtered and sorted list [{p, delta, games}] (at most 60). */
   entries(f) {
     const a = this.app, P = a.plan.players, base = a.calc.weekTotal(P);
-    const inRoster = new Set(a.plan.kept.map(p => p.name));
     const own = f.kind === 'g' ? a.data.goalies : a.data.skaters, names = new Set(own.map(p => p.name));
     const found = f.query ? a.data.searchResults(f.query).filter(p => (p.pos === 5) === (f.kind === 'g') && !names.has(p.name)) : [];
     const pool = [...own, ...found];
     const list = pool.filter(p => {
-      if (inRoster.has(p.name)) return false;
+      if (a.plan.has(p.name)) return false;
       if (f.favOnly && !a.favorites.has(p.name)) return false;
       if (f.hideInjured && (p.inj === 'OUT' || p.inj === 'IR')) return false;
       if (f.team && p.team !== f.team) return false;
@@ -198,9 +197,9 @@ class FreeAgentList {
    *  so a team or day filter hides them. */
   missingFavorites(f) {
     if (f.team || f.days.length) return [];
-    const a = this.app, inRoster = new Set(a.plan.kept.map(p => p.name));
+    const a = this.app;
     const known = new Set([...a.data.skaters, ...a.data.goalies, ...a.data.planned].map(p => p.name));
-    return a.favorites.names.filter(n => !known.has(n) && !inRoster.has(n)
+    return a.favorites.names.filter(n => !known.has(n) && !a.plan.has(n)
       && (!f.query || n.toLowerCase().includes(f.query)));
   }
 

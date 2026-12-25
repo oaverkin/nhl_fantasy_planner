@@ -22,7 +22,7 @@ class PlanMerger {
       const next = WeekPlan.fresh(data.roster, w, data.dropsFor(w, calendar.end(w)), calendar.end(w));
       old.players.forEach(p => {
         if (p.added) {
-          PlanMerger._carryAdded(p, next, data, nowRoster, plannedAdds, report);
+          PlanMerger._carryAdded(p, next, data, nowRoster, plannedAdds, report, calendar.end(w));
         } else if (p.carried && !next.players.some(x => x.name === p.name)) {
           next.players.push({ ...p });   // added on an earlier week; App.planFor checks it against that week
         } else {
@@ -39,15 +39,24 @@ class PlanMerger {
     return { plans, report };
   }
 
-  static _carryAdded(p, next, data, nowRoster, plannedAdds, report) {
-    if (p.dropped) return;
+  static _carryAdded(p, next, data, nowRoster, plannedAdds, report, weekEnd) {
+    const cur = next.players.find(r => r.name === p.name);
+    if (p.dropped && cur && cur.dropped && cur.locked) return;   // both the add and the drop are already made on ESPN
     plannedAdds.add(p.name);
+    const drop = p.dropped ? { dropped: true, dropFrom: p.dropFrom } : { dropped: false };
     const x = data.findAvailable(p.name);
-    if (nowRoster.has(p.name)) report.add(p.name + ': уже в вашем составе на ESPN');
-    else if (x) {
+    if (nowRoster.has(p.name)) {
+      report.add(p.name + ': уже в вашем составе на ESPN');
+      if (cur && !cur.locked && p.dropped) {   // the planned drop stays, but not before the day he really came
+        const first = cur.from ? DateUtil.addDays(cur.from, 1) : '';
+        if (drop.dropFrom < first) drop.dropFrom = first;
+        if (drop.dropFrom <= weekEnd) Object.assign(cur, drop, { edit: 'drop' });
+        else report.add(p.name + ': пришёл в последний день тура, запланированный сброс отменён');
+      }
+    } else if (x) {
       next.players.push({
         name: x.name, id: x.id || p.id, pos: x.pos, team: x.team, ir: false, ir0: false,
-        added: true, dropped: false, wv: x.wv, from: p.from, edit: p.edit,
+        added: true, ...drop, wv: x.wv, from: p.from, edit: p.edit,
       });
     } else if (p.ot && p.id && data.taken[p.id]) {
       next.players.push({ ...p, ot: data.taken[p.id] });   // taken from another team on purpose, stays

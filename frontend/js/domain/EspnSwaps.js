@@ -16,13 +16,16 @@ class EspnSwaps {
     this.next = check.next;    // when it becomes the day after: the start of the day's first NHL game (ms), or null
     this.rows = [];            // { add: { id, name, iso, why } or null, drop: id or null, on }; why: the reason he cannot be added
     this.gone = [];            // names of the planned drops that are not on the ESPN roster any more
+    this.waiting = [];         // planned drops of players who are not on ESPN yet: [{ name, iso }]
     this.planned = [];         // ids of the planned drops, offered first in every swap
     const lone = [], until = this.mustWait(1) ? DateUtil.addDays(this.day, 1) : this.day;
     EspnSwaps.moves(days).forEach(({ iso, adds, drops }) => {
       const free = [];
       drops.forEach(p => {
         const id = idOf(p);
-        if (this.roster.has(id)) free.push({ id, pos: p.pos }); else this.gone.push(p.name);
+        if (this.roster.has(id)) free.push({ id, pos: p.pos });
+        else if (p.added || p.carried) this.waiting.push({ name: p.name, iso });
+        else this.gone.push(p.name);
       });
       this.planned.push(...free.map(d => d.id));
       // whoever can be added gets a drop first; of the same position if there is one

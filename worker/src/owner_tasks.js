@@ -13,7 +13,7 @@ export class TaskTimes {
   constructor(cache) { this.cache = cache; }
 
   /** Keys of everything planned: 'mv|day|name|slot' for a lineup slot, 'add|week|name', 'drop|…', 'ir|…', 'unir|…' for a roster
-   *  move. The same as OwnerTasks builds on the page; the kinds are chosen as in PlanSteps._move. */
+   *  move. The same as OwnerTasks builds on the page; the kinds are chosen as in PlanSteps._moves. */
   static planKeys(plans) {
     const keys = [];
     for (const [week, plan] of Object.entries(plans || {})) {
@@ -24,8 +24,9 @@ export class TaskTimes {
       } else if (isDict(plan) && Array.isArray(plan.players)) {
         for (const p of plan.players) {
           if (!p || p.locked) continue;
-          const kind = p.dropped ? 'drop' : p.added ? 'add' : p.irAt ? (p.ir ? 'ir' : 'unir') : '';
-          if (kind) keys.push(`${kind}|${week}|${p.name}`);
+          const kinds = [p.added && 'add', p.dropped && 'drop'].filter(Boolean);
+          if (!kinds.length && p.irAt) kinds.push(p.ir ? 'ir' : 'unir');
+          for (const kind of kinds) keys.push(`${kind}|${week}|${p.name}`);
         }
       }
     }
@@ -35,7 +36,7 @@ export class TaskTimes {
   /** ESPN ids of the players planned to be added: /api/data must look them up. */
   static wantIds(plans) {
     return [...new Set(Object.values(plans || {}).flatMap((w) => (isDict(w) && Array.isArray(w.players) ? w.players : []))
-      .filter((p) => p && p.added && !p.dropped && Number.isInteger(p.id)).map((p) => p.id))];
+      .filter((p) => p && p.added && Number.isInteger(p.id)).map((p) => p.id))];
   }
 
   /** The plans as saved at t (ms): what is new in them appeared then. Returns {key: ms}. */

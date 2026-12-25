@@ -76,7 +76,7 @@ class SlotCalculator {
 
   /** How many games in slots a player adds or brings (the difference with the roster without him). */
   contribution(players, player) {
-    const without = players.map(q => q === player ? { ...q, dropped: true } : q);
+    const without = players.filter(q => q !== player);
     return this.weekTotal(players) - this.weekTotal(without);
   }
 }

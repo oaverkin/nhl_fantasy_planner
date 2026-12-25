@@ -117,28 +117,36 @@ class RosterTable {
   /** n: the row's number in its section; every other row is shaded, starting with the first (as on ESPN). */
   rowHtml(p, i, n = 0) {
     const a = this.app, days = a.week.days, first = a.week.firstIso, g = a.calc.gameIndexes(p);
-    const contrib = (!p.dropped && !p.ir)
+    const contrib = ((!p.dropped || (p.added && !p.locked)) && !p.ir)
       ? (v => `<span class="num ${v === 0 ? 'neg' : ''}">${v}</span>`)(a.calc.contribution(a.plan.players, p))
       : '';
     const cells = days.map((x, d) => {
       const mv = PlayerRules.moveOn(p, x.iso, first), plays = g.includes(d);
       const dim = mv.away || (PlayerRules.isIR(p, x.iso) && !p.ir);
       const slot = plays ? this.slotOf(p, d, dim) : { cls: '', attr: '', title: '' };
-      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '') + slot.cls +
+      const pick = WeekPlan.canSet(p, x.iso);
+      const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (pick ? ' clk' : '') + slot.cls +
         (mv.away ? ' away' : '') + (mv.gone ? ' gone' : '') + (mv.move ? ' mv ' + mv.move : '');
       const title = [mv.move ? `${mv.move === 'out' ? 'Убран' : 'Добавлен'} с ${x.wd} ${x.dom}` : '',
-        slot.title, p.edit ? 'Нажмите, чтобы выбрать день' : ''].filter(Boolean).join('. ');
-      return `<td class="${cls}" data-i="${i}"${slot.attr}${p.edit ? ` data-day="${x.iso}"` : ''}${title ? ` title="${title}"` : ''}>${plays ? 1 : ''}</td>`;
+        slot.title, pick ? 'Нажмите, чтобы выбрать день' : ''].filter(Boolean).join('. ');
+      return `<td class="${cls}" data-i="${i}"${slot.attr}${pick ? ` data-day="${x.iso}"` : ''}${title ? ` title="${title}"` : ''}>${plays ? 1 : ''}</td>`;
     }).join('');
     const counted = g.filter(d => PlayerRules.presentOn(p, days[d].iso, first) && !PlayerRules.isIR(p, days[d].iso)).length;
     const cls = [p.dropped ? 'dropped' : '', p.added ? 'added' : '', p.ir ? 'ir' : '', n % 2 ? '' : 'z'].join(' ');
     // icons instead of words keep the actions column narrow; the words are in the tooltip and for screen readers
     const icon = (action, sign, text) => `<button type="button" class="ico" data-a="${action}" data-i="${i}" title="${text}" aria-label="${text}">${sign}</button>`;
-    const btnDrop = p.dropped ? icon('undrop', '↺', 'Вернуть в состав')
-      : p.added ? icon('remove', '✕', 'Отменить добавление') : icon('drop', '✕', 'Убрать из состава');
+    const btnDrop = p.added ? icon('remove', '✕', 'Отменить добавление') + this.dropAddedHtml(p, i, icon)
+      : p.dropped ? icon('undrop', '↺', 'Вернуть в состав') : icon('drop', '✕', 'Убрать из состава');
     const btnIr = !p.dropped && p.pos !== GOALIE_ID ? `<button type="button" data-a="ir" data-i="${i}">${p.ir ? 'Из IR' : 'IR'}</button>` : '';
     return `<tr class="${cls}"><td class="name"><span class="pn">${PlayerCard.link(a.data, p.name)}${RosterTable.metaHtml(p, a.data)}</span>${this.tagsHtml(p)}</td>` +
       RosterTable.statCells(a.data.stats, p) + `${cells}<td class="num">${counted}</td><td>${contrib}</td><td class="acts"><div class="row-actions">${p.locked ? '' : btnDrop + btnIr}</div></td></tr>`;
+  }
+
+  /** The button that drops a player who is only planned to be added: on a day after he comes, or takes that back. */
+  dropAddedHtml(p, i, icon) {
+    if (p.dropped) return icon('undrop', '↺', 'Не сбрасывать, оставить в составе');
+    if (!WeekPlan.firstDrop(p, this.app.week, this.app.today)) return '';   // he comes on the week's last day
+    return `<button type="button" data-a="drop" data-i="${i}" title="Сбросить в этом же туре: день можно выбрать">Сбросить</button>`;
   }
 
   /**

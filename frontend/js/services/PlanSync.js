@@ -35,15 +35,17 @@ class PlanSync {
   push() {
     if (!this.app.live || !this.ready) return;
     const body = this.body();
+    clearTimeout(this.timer);          // also when a change is taken back at once: the save that waits holds it
     if (body === this.last) return;
-    clearTimeout(this.timer);
     this.timer = setTimeout(async () => {
+      const before = this.last;
+      this.last = body;                // a change taken back while this is on its way is a change again
       try {
         const j = await this.app.liveApi.savePlans(body);
         this.mtime = j.mt || this.mtime;
-        this.last = body;
         this.app.syncPanel.showPlansInfo('Планы сохранены ' + this.where.in);
       } catch (e) {
+        if (this.last === body) this.last = before;
         this.app.syncPanel.showPlansInfo('Планы не сохранились ' + this.where.to + ': ' + e.message, true);
       }
     }, 400);

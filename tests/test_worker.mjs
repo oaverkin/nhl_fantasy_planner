@@ -1030,8 +1030,8 @@ await test('site users: the access list from Cloudflare with teams and visits; w
 await test('task times: keys of the plan, kept while the task is there', async () => {
   const plans = { '2026-12-21': { players: [{ name: 'A', added: true, id: 5 }, { name: 'B', added: true, dropped: true, id: 6 }, { name: 'C', irAt: 'x', ir: true },
     { name: 'D', irAt: 'x' }, { name: 'E', dropped: true, locked: true }, { name: 'F' }] }, _fav: ['Z'], _lineup: { '2026-12-26': { G: [3, 7], H: 7 } } };
-  eq(TaskTimes.planKeys(plans).join(), 'add|2026-12-21|A,drop|2026-12-21|B,ir|2026-12-21|C,unir|2026-12-21|D,mv|2026-12-26|G|3,mv|2026-12-26|H|7', 'keys');
-  eq(TaskTimes.wantIds(plans).join(), '5', 'ids to look up');
+  eq(TaskTimes.planKeys(plans).join(), 'add|2026-12-21|A,add|2026-12-21|B,drop|2026-12-21|B,ir|2026-12-21|C,unir|2026-12-21|D,mv|2026-12-26|G|3,mv|2026-12-26|H|7', 'keys');
+  eq(TaskTimes.wantIds(plans).join(), '5,6', 'ids to look up');
   const times = new TaskTimes(new OwnerCache(fakeD1(), PANEL_TEAM));
   await times.found(['a', 'b'], 1);
   eq(JSON.stringify(await times.found(['b', 'constructor'], 2)), '{"b":1,"constructor":2}', 'new ones get the time');
