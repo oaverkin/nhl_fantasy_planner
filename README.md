@@ -4,7 +4,7 @@
 Есть онлайн-версия для участников лиги и локальный запуск на своём компьютере; для другой лиги при первом локальном запуске указывается ссылка на команду.
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
 и статистику игроков. Программа читает данные ESPN; единственное, что она может изменить
-на сайте, — слоты ваших игроков, по кнопке и после подтверждения (в локальной версии; онлайн это доступно только владельцу сайта).
+на сайте, — слоты ваших игроков, по кнопке и после подтверждения (в локальной версии).
 
 ![Планировщик: слева меню разделов и туров, сверху счёт матча, «Сегодня», «Замечания» и неделя площадками по слотам, ниже состав со статистикой по дням](docs/screenshot.png)
 
@@ -118,6 +118,7 @@ nhl_fantasy_planner/
 │       │   ├── EspnLineup       расстановка дня, как она стоит на ESPN: слоты и кто зря на скамейке
 │       │   ├── PlanLineup       расстановка дня в плане: выбор слота, обмен, «Расставить игроков»
 │       │   ├── LineupMoves      выбранные на странице слоты по дням: только отличия от ESPN
+│       │   ├── EspnUpdate       что из расстановки плана отправить на ESPN по дням и что нельзя, с причиной
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
@@ -130,7 +131,9 @@ nhl_fantasy_planner/
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
 │       │                        NhlScores (раздел «Матчи НХЛ»), CalendarView (раздел «Календарь НХЛ»),
 │       │                        StepsStrip (блок «Что сделать»), WeekBoard (неделя площадками), RinkTip (подсказка на ней),
-│       │                        TodayCard (блок «Сегодня»), SectionNav (меню разделов)
+│       │                        TodayCard (блок «Сегодня»), SectionNav (меню разделов и адрес страницы),
+│       │                        LineupBar (кнопки расстановки над таблицей), SlotMenu (выбор слота),
+│       │                        EspnUpdateDialog (окно «Обновить состав на ESPN»)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -163,7 +166,8 @@ nhl_fantasy_planner/
   в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
   берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
   включительно. Следующая неделя сразу строится по новому составу, а в отчёте об изменениях видно, кто пришёл и ушёл.
-- **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям: онлайн в облаке, локально в `espn_plans.json` (и в `localStorage`
+- **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям, выбранные слоты — по дням и только там, где
+  они отличаются от ESPN: онлайн в облаке, локально в `espn_plans.json` (и в `localStorage`
   браузера как запасной вариант). Файл можно держать в OneDrive: планы одинаковы на всех компьютерах, изменения,
   сделанные в другом месте, подхватываются при возврате в окно. При обновлении данных `PlanMerger` переносит план
   на свежий состав и сообщает, если игрока из плана забрала другая команда.
@@ -185,7 +189,8 @@ nhl_fantasy_planner/
   прошлый тур, текущий и два следующих.
 - **Разделы и туры в новой вкладке.** Пункты меню — обычные ссылки: их можно открыть в новой вкладке средней кнопкой
   мыши, Ctrl+кликом или через контекстное меню браузера. Тур есть в адресе (`#vs/2026-12-28`; без даты — тур по умолчанию,
-  обычно идущий). В «Свободных агентах» в списке нет прошедшего тура (добавить в него никого нельзя), а в «Матчах НХЛ»
+  обычно идущий). Адрес с днём, `#plan/2026-12-28/2026-12-30`, открывает «Состав и план» сразу на панели этого дня; после
+  открытия день из адреса исчезает. В «Свободных агентах» в списке нет прошедшего тура (добавить в него никого нельзя), а в «Матчах НХЛ»
   списка туров нет.
 - **Раздел «Календарь НХЛ».** Все 32 команды по дням выбранного тура с соперниками («@» — в гостях). Клетка бирюзовая, если
   в этот день в плане есть место полевому игроку, серая, если он сядет на скамейку; точка — второй матч за два дня. Сверху —
@@ -244,8 +249,9 @@ nhl_fantasy_planner/
   на клетку игрока или на слот в панели дня. Слоты, которые отличаются от ESPN, обведены, строка «В слотах по
   расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами. Если
   игрока потом переставили на самом ESPN, его старая перестановка в плане убирается, и над таблицей появляется сообщение. «Отменить перестановки»
-  возвращает слоты тура, как они стоят на ESPN, а добавления и отчисления не трогает.
-- **«Обновить состав на ESPN»** (локальная версия; онлайн кнопку видит только владелец сайта в своей команде). Кнопка заново читает расстановку с сайта и показывает окно: что
+  возвращает слоты тура, как они стоят на ESPN, а добавления и отчисления не трогает. В онлайн-версии расстановка остаётся
+  в плане: перенесите её на ESPN сами.
+- **«Обновить состав на ESPN»** (локальная версия). Кнопка заново читает расстановку с сайта и показывает окно: что
   изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
   подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Каждый день меняется
   отдельно: если ESPN переносит изменение на следующий день, программа возвращает его как было. Ваш игрок не уходит из слота ради того,
@@ -313,7 +319,7 @@ A weekly lineup planner for a team in ESPN NHL Fantasy (H2H Most Categories). Co
 There is an online version for league members, and it can also run locally on your computer; for another league give your team link on the first local run.
 It shows games by day, slot usage (9 F, 6 D, 2 UTIL, 2 G), free agents with their extra games, the acquisition limit
 and player stats. The program reads ESPN data; the only thing it can change on the
-site is the slots of your own players, with a button and after a confirmation (in the local version; online only the site owner can).
+site is the slots of your own players, with a button and after a confirmation (in the local version).
 
 ![The planner: the menu of sections and matchups on the left; the matchup score, Today, Notes and the week as rinks with slots on top; the roster with stats by day below](docs/screenshot.png)
 
@@ -427,6 +433,7 @@ nhl_fantasy_planner/
 │       │   ├── EspnLineup       a day's lineup as set on ESPN: slots and who is benched for nothing
 │       │   ├── PlanLineup       a day's lineup in the plan: choosing a slot, swapping, filling the slots
 │       │   ├── LineupMoves      slots chosen on the page by day: only what differs from ESPN
+│       │   ├── EspnUpdate       what of the plan's lineup to send to ESPN by day, and what cannot go and why
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
@@ -439,7 +446,9 @@ nhl_fantasy_planner/
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
 │       │                        NhlScores (the "NHL games" section), CalendarView (the "NHL calendar" section),
 │       │                        StepsStrip (the "What to do" block), WeekBoard (the week as rinks), RinkTip (its tooltip),
-│       │                        TodayCard (the "Today" block), SectionNav (the section menu)
+│       │                        TodayCard (the "Today" block), SectionNav (the section menu and the page address),
+│       │                        LineupBar (the lineup buttons above the table), SlotMenu (choosing a slot),
+│       │                        EspnUpdateDialog (the "Обновить состав на ESPN" window)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -471,7 +480,7 @@ nhl_fantasy_planner/
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
   player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right
   away, and the change report lists who came and left.
-- **Plan.** Adds, drops and IR moves are stored per week: in the cloud online, in `espn_plans.json` locally (and in the browser's `localStorage`
+- **Plan.** Adds, drops and IR moves are stored per week, chosen slots per day and only where they differ from ESPN: in the cloud online, in `espn_plans.json` locally (and in the browser's `localStorage`
   as a fallback). The file can live in OneDrive so plans are the same on every computer; changes made elsewhere are
   picked up when the window regains focus. On refresh, `PlanMerger` carries the plan over to the new roster and
   reports if a planned player was claimed by another team.
@@ -493,7 +502,8 @@ nhl_fantasy_planner/
   score. The list has the previous matchup, the current one and the next two.
 - **Sections and matchups in a new tab.** Menu items are regular links: open them in a new tab with the middle mouse
   button, Ctrl+click or the browser's context menu. The matchup is in the address (`#vs/2026-12-28`; without a date, the
-  default one, usually the running one). In "Free agents" the list leaves out the finished matchup (nobody can be added to it),
+  default one, usually the running one). An address with a day, `#plan/2026-12-28/2026-12-30`, opens "Roster and plan" at that
+  day's panel; the day then leaves the address. In "Free agents" the list leaves out the finished matchup (nobody can be added to it),
   and "NHL games" has no matchup list.
 - **"NHL calendar" section.** All 32 teams by the days of the selected matchup with their opponents ("@" means away). A cell is
   teal when the plan has a free slot for a skater that day and grey when he would sit on the bench; a dot marks the second game
@@ -553,8 +563,9 @@ nhl_fantasy_planner/
   from ESPN are outlined, and the "В слотах по расстановке" row shows the result. Players whose games have started and
   those on IR stay put. The moves are saved with the plans; if a player
   is moved on ESPN after that, his old move is dropped from the plan and a message above the table says so. "Отменить
-  перестановки" (undo the moves) puts the matchup's slots back as on ESPN and leaves adds and drops alone.
-- **"Обновить состав на ESPN" (update the lineup on ESPN)**: the local version; online only the site owner sees it, on his own team. The button reads the lineup from the site
+  перестановки" (undo the moves) puts the matchup's slots back as on ESPN and leaves adds and drops alone. In the online version
+  the lineup stays in the plan: set it on ESPN yourself.
+- **"Обновить состав на ESPN" (update the lineup on ESPN)**: the local version. The button reads the lineup from the site
   again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes
   out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Each day is changed on its own: if ESPN
   copies a change to the next day, the app puts that day back. Your player does not leave his slot for someone who is only in
