@@ -640,6 +640,11 @@ test('карточка игрока: ссылка на имени только �
   assert.strictEqual(PlayerCard.oppText(['2026-12-20', 'WPG', 0, null]), '@WPG');
   assert.strictEqual(PlayerCard.oppText(['2026-12-16', 'WSH', 1, null]), 'WSH');
   assert.strictEqual(PlayerCard.dateText('2026-12-05'), '05.12');
+  const inj = (type, back = '', season = false) => Object.values(PlayerCard.injuryText({ type, back, season }, '2026-12-25'));
+  assert.deepStrictEqual(inj('Lower Body', '2026-12-27'), ['вернётся примерно 27 декабря', 'нижняя часть тела']);
+  assert.deepStrictEqual(inj('Knee', '2027-04-01', true), ['до конца сезона', 'колено']);
+  assert.deepStrictEqual(inj('Spleen', '2026-12-24'), ['ожидался 24 декабря', 'Spleen']);
+  assert.deepStrictEqual([inj('constructor'), Object.values(PlayerCard.injuryText(null)), Object.values(PlayerCard.injuryText(undefined))], [['', 'constructor'], ['', ''], ['', '']]);
   assert.deepStrictEqual([0, 3, -1].map(v => PlayerCard.format('+/-', v)), ['+0', '+3', '-1']);   // as in the ESPN pop-up
   assert.strictEqual(PlayerCard.format('ATOI', 1183.6), '19:43');
   const log = Array.from({ length: 15 }, (_, i) => [DateUtil.addDays('2026-12-21', -i), 'X', 1, null]);

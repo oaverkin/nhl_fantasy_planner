@@ -212,7 +212,8 @@ nhl_fantasy_planner/
   приглушены. Вчера — составы, как они были в боксскоре ESPN, и соперник того дня. Пока идут сегодняшние игры, счёт
   и статистика обновляются сами раз в минуту (`/api/live`). Логотипы команд берутся с сайта ESPN.
 - **Карточка игрока, как на ESPN.** Нажмите на имя игрока (в составе, у свободных агентов, в панели дня, на скамейке в
-  «Против соперника»), и откроется окно: команда, позиция, владелец, статус, место по позиции, % в составах; статистика
+  «Против соперника»), и откроется окно: команда, позиция, владелец, статус
+  (у травмированного — ожидаемая дата возвращения и вид травмы, если ESPN их знает), место по позиции, % в составах; статистика
   за сезон и последние 7 дней по всем 16 категориям лиги (у вратарей 8); журнал игр — 5 последних, «Показать ещё» — 15,
   сверху сегодняшняя игра (если сегодня игры нет — завтрашняя), прочерки там, где игрок не играл (например, запасной вратарь). Данные сервер берёт у ESPN тем же
   запросом, что и сайт (`/api/player`), и держит в памяти 5 минут. Закрыть: `Esc`, крестик или клик мимо окна.
@@ -539,7 +540,8 @@ nhl_fantasy_planner/
   Yesterday shows the lineups as they were in ESPN's box score and that day's opponent. While today's games are on,
   the score and stats refresh by themselves once a minute (`/api/live`). Team logos come from ESPN's site.
 - **Player card, as on ESPN.** Click a player's name (on the roster, among free agents, in the day panel, on the bench in
-  "Vs opponent") to open a pop-up: team, position, manager, status, position rank, % rostered; season and last 7 days
+  "Vs opponent") to open a pop-up: team, position, manager, status (for an injured player the
+  expected return date and the injury, if ESPN knows them), position rank, % rostered; season and last 7 days
   stats in all 16 league categories (8 for goalies); the game log, 5 games, 15 after "Показать ещё", today's game on top (tomorrow's when there is none today)
   and dashes where the player did not play (a backup goalie, say). The server asks ESPN with the same request as the site
   (`/api/player`) and keeps the answer for 5 minutes. Close it with `Esc`, the cross or a click outside.

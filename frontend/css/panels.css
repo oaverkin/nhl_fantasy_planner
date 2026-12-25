@@ -130,6 +130,7 @@ button.plink:active{transform:none}
 .pc-who dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}
 .pc-who dt{color:var(--mut);align-self:center}
 .pc-who dd{margin:0}
+.pc-inj{display:block;padding-left:14px;color:var(--mut)}
 .pc .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .pc .dot.g{background:var(--good)} .pc .dot.a{background:var(--amb)} .pc .dot.r{background:var(--bad)}
 .pc-nums{display:flex;flex-direction:column;gap:10px;padding:0 28px 0 18px;border-left:1px solid var(--line);min-width:150px}

@@ -18,7 +18,8 @@ class PlayerCard:
         self.team_label = team_label     # league team name by id
 
     def build(self, player_id, schedule, periods, today):
-        """{id, name, num, pos, team, inj, own, ownCh, rank, st, owner, season, l7, log}.
+        """{id, name, num, pos, team, inj, injury, own, ownCh, rank, st, owner, season, l7, log}.
+        injury: see injury().
         season, l7: packed stats as in the page's columns, or None. log: [[date, opponent, home 1/0, stats or None]],
         newest first: the player's team games up to today, or up to tomorrow when the team does not play today,
         with his stats where he played (a backup goalie's games without a start show as dashes, as on ESPN)."""
@@ -39,6 +40,7 @@ class PlayerCard:
             'pos': p.get('defaultPositionId'),
             'team': p.get('proTeamId'),
             'inj': INJURY.get(p.get('injuryStatus'), ''),
+            'injury': self.injury(p),
             'own': round((own.get('percentOwned') or 0) * 10) / 10,
             'ownCh': round((own.get('percentChange') or 0) * 10) / 10,
             'rank': ((entry.get('ratings') or {}).get('0') or {}).get('positionalRanking'),
@@ -48,6 +50,18 @@ class PlayerCard:
             'l7': pack(sets.get('01%s' % self.s.season)),
             'log': self.game_log(p, goalie, schedule, today),
         }
+
+    @staticmethod
+    def injury(p):
+        """{type, back, season} of a player who is not healthy: ESPN's name of the injury, the expected return date
+        ('' if not known) and whether he is out for the season. None if ESPN tells nothing. Only the card's answer has it."""
+        d = p.get('injuryDetails') or {}
+        if not d or not INJURY.get(p.get('injuryStatus')):
+            return None
+        back = d.get('expectedReturnDate') or []
+        out = {'type': d.get('type') or '', 'back': '%04d-%02d-%02d' % tuple(back) if len(back) == 3 else '',
+               'season': bool(d.get('outForSeason'))}
+        return out if any(out.values()) else None
 
     def game_log(self, p, goalie, schedule, today):
         abbr, games = {}, {}       # NHL team abbreviations; {game id: (date, home team, away team)}
