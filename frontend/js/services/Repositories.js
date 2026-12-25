@@ -23,6 +23,12 @@ class FavoritesRepository {
   save(favs) { LocalStore.write(STORAGE_KEYS.favorites, favs); }
 }
 
+class MovesRepository {
+  load() { return new LineupMoves(LocalStore.read(STORAGE_KEYS.moves, {})); }
+
+  save(moves) { LocalStore.write(STORAGE_KEYS.moves, moves); }
+}
+
 class SyncRepository {
   load() {
     const d = LocalStore.read(STORAGE_KEYS.sync, null);

@@ -10,6 +10,8 @@ class App {
     this.lineupRepo = new LineupRepository();
     this.favRepo = new FavoritesRepository();
     this.favorites = this.favRepo.load();
+    this.movesRepo = new MovesRepository();
+    this.moves = this.movesRepo.load();   // slots chosen on the page (LineupMoves)
     this.favNotice = '';     // message under the agent list filters (for example about the favorites limit)
     this.liveApi = new LiveApi();
     this.planSync = new PlanSync(this);
@@ -25,6 +27,8 @@ class App {
     this.tiles = new SummaryTiles();
     this.warnings = new WarningsBox();
     this.roster = new RosterTable(this);
+    this.lineupBar = new LineupBar(this);
+    this.slotMenu = new SlotMenu(this);
     this.matchupPanel = new MatchupPanel(this);
     this.scoreCard = new ScoreCard(this);
     this.nhl = new NhlScores(this);
@@ -172,6 +176,36 @@ class App {
     this.render();
   }
 
+  /** The lineup of a day of the week on screen as planned (PlanLineup), or null: a past day or ESPN's is unknown.
+   *  onEspn: without the slots chosen on the page. */
+  lineupDay(iso, onEspn = false) {
+    return PlanLineup.day(this.data, this.plan.players, iso, this.today, this.week.firstIso, onEspn ? {} : this.moves.day(iso));
+  }
+
+  /** Puts a player into a slot for one day; swap: the player who leaves it. */
+  setSlot(iso, name, slot, swap) {
+    const day = this.lineupDay(iso);
+    if (day && PlanLineup.move(day, name, slot, swap)) this._keepMoves([day]);
+  }
+
+  /** Seats everyone who plays on the given days of the week on screen (all days by default). */
+  fillLineup(isos = this.week.days.map(d => d.iso)) {
+    const days = isos.map(iso => this.lineupDay(iso)).filter(Boolean);
+    days.forEach(PlanLineup.fill);
+    this._keepMoves(days);
+  }
+
+  /** Forgets the slots chosen on the page for the week on screen. */
+  resetLineup() {
+    this.moves.clear(this.week.days.map(d => d.iso));
+    this.render();
+  }
+
+  _keepMoves(days) {
+    days.forEach(day => this.moves.set(day.iso, PlanLineup.moves(day)));
+    this.render();
+  }
+
   /** Takes ESPN data and carries the plan over to it. Returns a Set of change messages. */
   applySyncData(d, auto) {
     if (!LeagueData.isValid(d)) {
@@ -259,6 +293,7 @@ class App {
     state.loading.delete(start);
     if (state !== this.lineups) return;   // a newer sync has asked again
     this.data.setLineups(isos, lu);
+    isos.forEach(iso => { if (lu[iso]) this.moves.settle(iso, lu[iso]); });
     if (!state.error) this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
     this.render();
   }
@@ -294,6 +329,7 @@ class App {
 
   // --- rendering ---
   render() {
+    this.slotMenu.hide();   // the cell it belongs to is about to be replaced
     Html.byId('title').textContent = this.week.title;
     Html.byId('teamName').textContent = this.data.teamName;
     Html.byId('reset').hidden = this.isPastWeek(this.week.start);   // nothing to reset in a past week
@@ -308,6 +344,7 @@ class App {
     this.stepsStrip.render();
     this.matchupPanel.render();
     this.rosterShown = this.roster.render(summary);
+    this.lineupBar.render();
     this.agentsShown = this.agents.render();
     this.agents.renderCount();
     this.calendarView.render();
@@ -359,6 +396,8 @@ class App {
     if (!this.data.roster.length) return;   // no data yet: an empty plan is not saved
     this._keepPlan();
     this.planRepo.save(this.plans);
+    this.moves.dropPast(this.today);
+    this.movesRepo.save(this.moves);
     this.planSync.push();
   }
 

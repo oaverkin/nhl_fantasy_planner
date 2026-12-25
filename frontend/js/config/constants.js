@@ -51,12 +51,14 @@ const INJURY_TITLES = {
 };
 
 // scope: whose data the other keys hold in the cloud version ('e-mail|league:team')
-const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', lineups: 'bsr-lineups', favorites: 'bsr-favs', section: 'bsr-section', scope: 'bsr-scope' };
+const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', lineups: 'bsr-lineups', moves: 'bsr-moves', favorites: 'bsr-favs', section: 'bsr-section', scope: 'bsr-scope' };
 
 // Favorite free agents: how many can be marked and the key they are stored under in espn_plans.json
 // (the key does not look like a week date, so PlanRepository skips it)
 const FAVORITES_MAX = 50;
 const FAVORITES_FILE_KEY = '_fav';
+// Slots chosen on the page (LineupMoves) are stored in the same file under this key
+const MOVES_FILE_KEY = '_lineup';
 
 // Stat columns (in ESPN's table order)
 const SKATER_STAT_LABELS = ['GP', 'G', 'A', 'PTS', '+/-', 'PIM', 'PPP', 'SHP', 'GWG', 'SHFT', 'ATOI', 'HAT', 'SOG', 'HIT', 'BLK', 'DEF'];

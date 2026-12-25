@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/SlotMenu.js', 'ui/LineupBar.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -839,6 +839,114 @@ test('расстановка ESPN: день без ответа убираетс
   assert.deepStrictEqual(d.lineups, { [LD]: [['New', 2, 1, 3, '', 1]] });
 });
 
+// --- the lineup planned on the page ---
+const planOf = rows => rows.map(([name, pos, team, slot]) => ({ name, pos, team, ir: slot === 8, added: false, dropped: false }));
+const planDay = (rows, moves = {}, players = planOf(rows), games = {}, today = LT) => PlanLineup.day(lineupData(rows, games), players, LD, today, '2026-12-21', moves);
+const slotsOf = day => Object.fromEntries(day.rows.map(r => [r.name, r.slot]));
+
+test('расстановка плана: без перестановок как на ESPN, прошедший день и день без данных — null', () => {
+  const rows = [['A', 2, 1, 3, '', 1], ['B', 4, 1, 7, '', 2], ['C', 4, 1, 8, 'IR', 3]], x = planDay(rows);
+  assert.deepStrictEqual(slotsOf(x), { A: 3, B: 7, C: 8 });
+  assert.deepStrictEqual([x.real, x.best, x.lost.map(p => p.name), x.rows.some(r => r.moved)], [1, 2, ['B'], false]);
+  assert.strictEqual(planDay(rows, {}, planOf(rows), {}, '2026-12-28'), null);
+  assert.strictEqual(PlanLineup.day(lineupData(rows), planOf(rows), '2026-12-27', LT, '2026-12-21'), null);
+});
+
+test('расстановка плана: перестановка, обмен слотами, недопустимый слот', () => {
+  const rows = [...fill(9, 2, 3), ['U1', 2, 1, 6, '', 0], ['U2', 4, 1, 6, '', 0], ['Bn', 3, 1, 7, '', 0], ['Gl', 5, 1, 7, '', 0]];
+  const x = planDay(rows);
+  assert.deepStrictEqual(PlanLineup.options(x, 'Gl').map(o => [o.slot, o.free]), [[5, true]]);   // a goalie: G only
+  assert.strictEqual(PlanLineup.options(x, 'Bn').length, 11);   // nine in F and two in UTIL to replace
+  assert.strictEqual(PlanLineup.move(x, 'Bn', 5), false);
+  assert.strictEqual(PlanLineup.move(x, 'Bn', 6, 'U1'), true);
+  assert.deepStrictEqual([slotsOf(x).Bn, slotsOf(x).U1], [6, 7]);
+  assert.strictEqual(PlanLineup.move(x, 'Bn', 3, 'p2s3t1n0'), true);   // F for UTIL: they change places
+  assert.deepStrictEqual([slotsOf(x).Bn, slotsOf(x).p2s3t1n0], [3, 6]);
+  assert.strictEqual(PlanLineup.move(x, 'p2s3t1n1', 6, 'U2'), true);   // a defenseman cannot take F: to the bench
+  assert.strictEqual(slotsOf(x).U2, 7);
+  // saved and laid over the same ESPN lineup again: the same slots
+  assert.deepStrictEqual(slotsOf(planDay(rows, PlanLineup.moves(x))), slotsOf(x));
+});
+
+test('расстановка плана: начатый матч и IR не двигаются', () => {
+  const rows = [['On', 2, 1, 7, '', 0], ['Ir', 2, 1, 8, 'IR', 0], ['Free', 2, 2, 3, '', 0]];
+  const x = planDay(rows, { On: 3, Ir: 3, Free: 6 }, planOf(rows), { 1: { [LD]: ['BBB', 1, 5, 1, 0, 0, '', 0, ''] } }, LD);
+  assert.deepStrictEqual(slotsOf(x), { On: 7, Ir: 8, Free: 6 });
+  assert.deepStrictEqual([PlanLineup.options(x, 'On'), PlanLineup.options(x, 'Ir')], [[], []]);
+});
+
+test('расстановка плана: слотов не больше лимита, если состав на ESPN поменялся', () => {
+  const rows = [...fill(2, 5, 5), ['G3', 5, 1, 7, '', 0]];
+  assert.deepStrictEqual(slotsOf(planDay(rows, { G3: 5 })), { p5s5t1n0: 5, p5s5t1n1: 5, G3: 7 });   // both places are taken
+  assert.strictEqual(slotsOf(planDay(rows, { G3: 5, p5s5t1n0: 7 })).G3, 5);
+  assert.strictEqual(slotsOf(planDay(rows, { G3: 5, Gone: 7 })).G3, 7);   // the one he replaced has left the roster
+});
+
+test('расстановка плана: убранный освобождает слот, добавленный занимает свободный', () => {
+  const rows = [...fill(2, 5, 5), ['G3', 5, 1, 7, '', 0]], players = planOf(rows);
+  Object.assign(players[0], { dropped: true, dropFrom: '2026-12-25' });
+  players.push({ name: 'New', pos: 2, team: 1, ir: false, added: true, dropped: false, from: '2026-12-25' }, { name: 'Late', pos: 2, team: 1, added: true, from: '2026-12-27' });
+  const x = planDay(rows, { G3: 5 }, players);
+  assert.deepStrictEqual(slotsOf(x), { p5s5t1n1: 5, G3: 5, New: 3 });
+  assert.deepStrictEqual([x.gone.map(r => r.name), x.byName.get('New').espn, x.byName.get('New').moved], [['p5s5t1n0'], null, false]);
+  assert.deepStrictEqual(PlanLineup.moves(x), { G3: 5, New: 3 });   // kept until he is on the ESPN roster
+  assert.strictEqual(slotsOf(planDay(rows, { New: 7 }, players)).New, 7);   // benched on purpose: stays there
+  const ir = planOf(rows); Object.assign(ir[0], { ir: true, ir0: false, irAt: LD });
+  assert.strictEqual(slotsOf(planDay(rows, {}, ir)).p5s5t1n0, 8);   // a planned IR move
+});
+
+test('«Расставить»: играющие в слотах, остальных не трогает, UTIL освобождает для другой позиции', () => {
+  const rows = [...fill(8, 2, 3), ['Idle', 2, 2, 3, '', 0], ['Hurt', 2, 1, 7, 'OUT', 0], ['Bn', 2, 1, 7, '', 0], ...fill(2, 4, 6), ...fill(1, 4, 4), ['Bn2', 2, 1, 7, '', 0]];
+  const x = planDay(rows);
+  PlanLineup.fill(x);
+  const s = slotsOf(x);
+  assert.deepStrictEqual([s.Bn, s.Idle, s.Hurt, s.Bn2], [3, 7, 7, 6]);   // Bn2: a defenseman left UTIL for D
+  assert.deepStrictEqual([x.real, x.lost.length, Object.keys(PlanLineup.moves(x)).length], [x.best, 0, 4]);
+  const again = PlanLineup.moves(x); PlanLineup.fill(x);
+  assert.deepStrictEqual(PlanLineup.moves(x), again);
+});
+
+test('«Расставить» всегда даёт максимум игр и не превышает слоты', () => {
+  let seed = 7;
+  const rnd = n => (seed = seed * 48271 % 2147483647) % n, cap = { F: 9, D: 6, U: 2, G: 2 };
+  for (let t = 0; t < 400; t++) {
+    const left = { ...cap }, rows = [];
+    for (let i = 0; i < 26; i++) {
+      const pos = [2, 2, 4, 5][rnd(4)], own = { 2: 'F', 4: 'D', 5: 'G' }[pos], kind = [own, pos === 5 ? 'G' : 'U', 'bench'][rnd(3)];
+      const slot = kind !== 'bench' && left[kind] ? (left[kind]--, { F: 3, D: 4, U: 6, G: 5 }[kind]) : 7;
+      rows.push(['x' + i, pos, 1 + rnd(2), slot, rnd(8) ? '' : 'OUT', 0]);
+    }
+    const x = planDay(rows), best = x.best;
+    PlanLineup.fill(x);
+    const n = { F: 0, D: 0, U: 0, G: 0, bench: 0 };
+    x.rows.forEach(r => { n[EspnLineup.kind(r.slot)]++; });
+    assert.ok(Object.keys(cap).every(k => n[k] <= cap[k]), 'over the limit');
+    assert.deepStrictEqual([x.real, x.best], [best, best]);
+    assert.deepStrictEqual(slotsOf(planDay(rows, PlanLineup.moves(x))), slotsOf(x));
+  }
+});
+
+test('перестановки: хранение, прошедшие дни, сделанное на ESPN забывается', () => {
+  const m = new LineupMoves({ [LD]: { A: 3, B: 'x', C: 99 }, '2026-12-20': { A: 7 }, bad: { A: 3 }, '2026-12-21': null });
+  assert.deepStrictEqual(m.toJSON(), { [LD]: { A: 3 }, '2026-12-20': { A: 7 } });
+  m.dropPast('2026-12-21');
+  m.set(LD, { A: 3, B: 7, New: 3 });
+  m.settle(LD, [['A', 2, 1, 3, '', 0], ['B', 2, 1, 3, '', 0]]);
+  assert.deepStrictEqual(m.toJSON(), { [LD]: { B: 7, New: 3 } });
+  m.clear([LD]);
+  assert.deepStrictEqual([m.toJSON(), new LineupMoves(null).toJSON(), new LineupMoves([1]).toJSON()], [{}, {}, {}]);
+  assert.deepStrictEqual(PlanRepository.fromRaw({ _lineup: { [LD]: { A: 3 } } }), {});   // not taken for a week's plan
+});
+
+test('меню слота и строка над таблицей: тексты и экранирование', () => {
+  const rows = [...fill(2, 5, 5, 2), ['G"3', 5, 1, 7, '', 0]], x = planDay(rows), html = SlotMenu.html(x.byName.get('G"3'), PlanLineup.options(x, 'G"3'), 'Сб');
+  assert.ok(html.includes('вместо: p5s5t2n0 (нет игры)') && html.includes('data-swap="p5s5t2n1"'));
+  assert.ok(LineupBar.text([x]).includes('есть место'));
+  PlanLineup.move(x, 'G"3', 5, 'p5s5t2n0');
+  assert.ok(LineupBar.text([x]).includes('слотов: <b>2</b>, дней: <b>1</b>'));
+  assert.ok(SlotMenu.html(x.byName.get('p5s5t2n0'), PlanLineup.options(x, 'p5s5t2n0'), 'Сб').includes('data-swap="G&quot;3"'));
+});
+
 test('день перемещения: убран, добавлен, дни вне состава', () => {
   const mon = '2026-12-28', wed = '2026-12-30', thu = '2026-12-31', tue = '2026-12-29';
   const on = (p, iso) => { const m = PlayerRules.moveOn(p, iso, mon); return [m.away, m.gone, m.move]; };
@@ -983,6 +1091,7 @@ test('WeekBoard: подсказка с соперником и слотом ESPN
   data.lineups = { '2026-12-28': [['One', 2, 1, 0, '', 1], ['Two', 2, 1, 7, '', 2]] };
   const P = [{ name: 'Two', pos: 2, team: 1 }, { name: 'One', pos: 2, team: 1 }, { name: 'New', pos: 2, team: 1, added: true }];
   const week = new Week('2026-12-28', cal), app = { today: '2026-12-25', data, plan: { players: P }, calc: new SlotCalculator(week, data) };
+  app.lineupDay = iso => PlanLineup.day(data, P, iso, app.today, week.firstIso);
   assert.deepStrictEqual(new WeekBoard(app).tipsFor('2026-12-28', 0).F, ['One · AAA', 'New · AAA · только в плане', 'Two · AAA · на ESPN: Bench']);
   data.lineups = {};   // not loaded: names without notes
   assert.deepStrictEqual(new WeekBoard(app).tipsFor('2026-12-28', 0).F, ['Two · AAA', 'One · AAA', 'New · AAA']);

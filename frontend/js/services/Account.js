@@ -46,9 +46,9 @@ class Account {
     location.reload();
   }
 
-  /** Plans, favorites and ESPN data of the previous team are dropped from the browser (the server keeps the plans). */
+  /** Plans, chosen slots, favorites and ESPN data of the previous team are dropped from the browser (the server keeps the plans). */
   static clearLocal() {
-    [STORAGE_KEYS.plans, STORAGE_KEYS.sync, STORAGE_KEYS.lineups, STORAGE_KEYS.favorites].forEach(k => {
+    [STORAGE_KEYS.plans, STORAGE_KEYS.sync, STORAGE_KEYS.lineups, STORAGE_KEYS.moves, STORAGE_KEYS.favorites].forEach(k => {
       try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ }
     });
   }
