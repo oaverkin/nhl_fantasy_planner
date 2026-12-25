@@ -283,7 +283,26 @@ const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup']);
 
+const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID'];
+
+/** An error text for the log: without e-mails and ESPN keys, which some runtime errors quote. */
+export function logText(text, env) {
+  let s = String(text);
+  for (const v of SECRETS.map((k) => String(env[k] || '').trim())) if (v) s = s.replaceAll(v, '***');
+  return s.replace(/[^\s"'<>:=,;]+@[\w-]+(\.[\w-]+)+/g, '***').replace(/\{?[\dA-F]{8}(-[\dA-F]{4}){3}-[\dA-F]{12}\}?/gi, '***').slice(0, 500);
+}
+
+/** Answers a request; the reason of a 5xx answer goes to Cloudflare's log, which itself keeps only the status. */
 export async function handleApi(request, env = {}, deps) {
+  const r = await route(request, env, deps);
+  if (r.status >= 500) {
+    const { error } = await r.clone().json();
+    console.error(JSON.stringify({ api: new URL(request.url).pathname, status: r.status, error: logText(error, env) }));
+  }
+  return r;
+}
+
+async function route(request, env, deps) {
   const { makeBuilder, directory: dir = directoryFor(env) } = deps = depsOf(deps);
   const url = new URL(request.url);
   const { pathname } = url;

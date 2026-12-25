@@ -1,7 +1,7 @@
 // Tests of the Cloudflare Worker (worker/src) without Cloudflare: Node 22+ has Request/Response
 // and node:sqlite, which stands in for D1.
 import { DatabaseSync } from 'node:sqlite';
-import worker, { handleApi } from '../worker/src/index.js';
+import worker, { handleApi, logText } from '../worker/src/index.js';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
@@ -18,6 +18,7 @@ async function test(name, fn) {
   catch (e) { console.error('  ✗ ' + name + '\n    ' + e.message); process.exitCode = 1; }
 }
 function eq(a, b, what) { if (a !== b) throw new Error(what + ': ' + a + ' !== ' + b); }
+const has = (text, part) => { if (!String(text).includes(part)) throw new Error(`no "${part}" in "${text}"`); };
 
 const req = (path, init) => new Request('https://nhl.example.com' + path, init);
 
@@ -147,6 +148,30 @@ await test('search checks the text length before asking ESPN', async () => {
   }
   eq(f.calls.length, 1, 'ESPN not asked for a bad text');
   eq((await handleApi(req('/api/search?q=abc', { method: 'POST' }), ENV)).status, 405, 'POST');
+});
+
+await test('search text in other letters goes to ESPN as ASCII', async () => {
+  let filt;
+  const s = { leagueId: 1, teamId: 8, season: 2027, espnS2: '', swid: '' };
+  await new EspnClient(s, async (url, init) => { filt = init.headers['x-fantasy-filter']; return new Response('{}'); }).get('x', { q: 'Stützle Овечкин' });
+  eq(/^[ -~]+$/.test(filt), true, 'ASCII only');
+  eq(JSON.parse(filt).q, 'Stützle Овечкин', 'the same text');
+});
+
+await test('the reason of a 5xx answer is logged without e-mails and keys', async () => {
+  const env = { ...ENV, TEAM_ID: '186', OWNER_ESPN_S2: ' AEB%2Bkey ', OWNER_SWID: '{0A1B2C3D-0000-1111-2222-333344445555}' };
+  const lines = [], real = console.error;
+  console.error = (x) => lines.push(x);
+  let bad;
+  try {
+    bad = await handleApi(req('/api/data?from=2026-12-07'), env, fakeBuilder(() => { throw new Error('db down'); }).make);
+    await handleApi(req('/api/search?q=ab'), env);
+    await handleApi(req('/api/ping'), env);
+  } finally { console.error = real; }
+  eq(lines.join(), '{"api":"/api/data","status":500,"error":"Ошибка обработки данных: db down"}', 'one line, only for 5xx');
+  has((await bad.json()).error, 'db down');
+  eq(logText('Cookie: espn_s2=AEB%2Bkey; SWID={0a1b2c3d-0000-1111-2222-333344445555} for some.one+x@mail.example.com', env),
+    'Cookie: espn_s2=***; SWID=*** for ***', 'no private data');
 });
 
 await test('player card: id checked, ESPN errors 502', async () => {
@@ -565,7 +590,6 @@ function lineupEspn() {
 }
 const WS = { leagueId: 1, teamId: 8, season: 2027, espnS2: 'KEY', swid: 'ME' };
 const applyOn = async (e, moves, day = TODAY) => (await new LineupWriter(WS, e, e).apply({ [day]: moves }))[day];
-const has = (text, part) => { if (!String(text).includes(part)) throw new Error(`no "${part}" in "${text}"`); };
 
 await test('lineup writer: a swap today and later', async () => {
   const e = lineupEspn();

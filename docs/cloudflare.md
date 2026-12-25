@@ -48,6 +48,8 @@ By the API: `POST /accounts/{account_id}/workers/observability/telemetry/query` 
 ```
 
 `from` and `to` are milliseconds. For warnings, replace the last filter with `$metadata.level` equal to `warn` (or `error`).
+The reason of a 5xx answer is in the `error` event of the same request: `{"api":"/api/data","status":500,"error":"..."}`
+(`logText` takes e-mails and ESPN keys out of it).
 Group the events by status, address and message; request headers hold the user's e-mail, so do not print whole events.
 
 Expected, not a problem:
