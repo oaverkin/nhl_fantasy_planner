@@ -540,21 +540,24 @@ await test('cut-off request: live score and data builds do not wait for it', asy
 const TODAY = etDate(Date.now());
 const OWNER_ENV = { ...CLOUD, OWNER_EMAIL: ' Boss@X.ru ', OWNER_ESPN_S2: 'KEY%2B1', OWNER_SWID: '{ME}' };
 
-/** Both sides of ESPN for LineupWriter: the roster to read and the write host's post(). Today is period 64. */
+/** Both sides of ESPN for LineupWriter: the roster to read and the write host's post(). Today is period 64.
+ *  As on ESPN, a period without a lineup of its own (own) has that of the one before it. */
 function lineupEspn() {
   const sp = (day) => 64 + Math.round((Date.parse(day) - Date.parse(TODAY)) / 86400000);
   const e = {
-    current: 64, posts: [], fail: null, ignore: false, locked: [],
-    slots: { 1: 7, 2: 3, 3: 5, 4: 5, 5: 7, 6: 8 },
+    current: 64, last: 194, posts: [], fail: null, ignore: false, locked: [], stuck: [],
+    own: { 0: { 1: 7, 2: 3, 3: 5, 4: 5, 5: 7, 6: 8 } },
+    slots: (period) => e.own[Math.max(...Object.keys(e.own).map(Number).filter((p) => p <= period))],
     eligible: { 1: [3, 6, 7, 8], 2: [3, 6, 7, 8], 3: [5, 7, 8], 4: [5, 7, 8], 5: [5, 7, 8], 6: [3, 6, 7, 8] },
     proSchedule: async () => ({ settings: { proTeams: [{ id: 9, abbrev: 'A',
       proGamesByScoringPeriod: { [sp(TODAY)]: [{ date: Date.parse(TODAY + 'T20:00:00Z') }] } }] } }),
-    teamRoster: async () => ({ status: { transactionScoringPeriod: e.current }, teams: [{ id: 8, roster: {
-      entries: Object.entries(e.slots).map(([i, s]) => ({ playerId: +i, lineupSlotId: s, playerPoolEntry: {
+    teamRoster: async (p) => ({ status: { transactionScoringPeriod: e.current, finalScoringPeriod: e.last }, teams: [{ id: 8, roster: {
+      entries: Object.entries(e.slots(p)).map(([i, s]) => ({ playerId: +i, lineupSlotId: s, playerPoolEntry: {
         lineupLocked: e.locked.includes(+i), player: { fullName: 'P' + i, eligibleSlots: e.eligible[i] } } })) } }] }),
     post: async (body) => {
       e.posts.push(body);
-      if (!e.ignore) for (const x of body.items) e.slots[x.playerId] = x.toLineupSlotId;
+      const p = body.scoringPeriodId;
+      if (!e.ignore && !e.stuck.includes(p)) e.own[p] = { ...e.slots(p), ...Object.fromEntries(body.items.map((x) => [x.playerId, x.toLineupSlotId])) };
       if (e.fail) throw e.fail;
     },
   };
@@ -571,8 +574,33 @@ await test('lineup writer: a swap today and later', async () => {
     scoringPeriodId: 64, executionType: 'EXECUTE', items: [      // the one leaving the slot goes first
       { playerId: 2, type: 'LINEUP', fromLineupSlotId: 3, toLineupSlotId: 7 },
       { playerId: 1, type: 'LINEUP', fromLineupSlotId: 7, toLineupSlotId: 3 }] }), 'body');
-  eq((await applyOn(e, [[1, 3, 6]], addDays(TODAY, 1))).ok, 1, 'tomorrow');
-  eq(e.posts[1].type + e.posts[1].scoringPeriodId, 'FUTURE_ROSTER65', 'later day');
+  e.posts.length = 0;
+  eq((await applyOn(e, [[1, 7, 6]], addDays(TODAY, 1))).ok, 1, 'tomorrow');
+  eq(e.posts[0].type + e.posts[0].scoringPeriodId, 'FUTURE_ROSTER65', 'later day');
+});
+
+await test('lineup writer: other days stay as they were, several days at once', async () => {
+  const e = lineupEspn(), before = JSON.stringify(e.slots(64));
+  eq(JSON.stringify(await applyOn(e, [[1, 7, 3], [2, 3, 7]])), '{"ok":1}', 'today');
+  eq(e.posts.map((p) => p.scoringPeriodId).join(), '64,65', 'the day after is put back');
+  eq(JSON.stringify(e.slots(65)) + JSON.stringify(e.slots(90)), before + before, 'later days');
+  e.posts.length = 0;
+  await applyOn(e, [[1, 3, 6]]);
+  eq(e.posts.length, 1, 'it has its own lineup now');
+
+  const m = lineupEspn(), d = (i) => addDays(TODAY, i);
+  const out = await new LineupWriter(WS, m, m).apply({ [d(0)]: [[1, 7, 3]], [d(1)]: [[1, 7, 6]], [d(3)]: [[1, 7, 3], [2, 3, 7]] });
+  eq(JSON.stringify(out), JSON.stringify({ [d(0)]: { ok: 1 }, [d(1)]: { ok: 1 }, [d(3)]: { ok: 1 } }), 'all days');
+  eq([64, 65, 66, 67, 68, 69].map((p) => m.slots(p)[1]).join(), '3,6,7,3,7,7', 'each day on its own');
+  eq(JSON.stringify(m.slots(66)) + JSON.stringify(m.slots(68)), before + before, 'days between and after');
+
+  const s = lineupEspn();
+  s.stuck = [65];
+  const r = await applyOn(s, [[1, 7, 3]]);
+  eq(r.ok, 1, 'changed');
+  has(r.warn, 'следующие дни');
+  s.last = 64;
+  eq(JSON.stringify(await applyOn(s, [[1, 3, 7]])), '{"ok":1}', 'nothing after the last day of the season');
 });
 
 await test('lineup writer: refused without a request', async () => {

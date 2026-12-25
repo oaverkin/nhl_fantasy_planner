@@ -54,12 +54,12 @@ class EspnUpdateDialog {
   static dayHtml(d, on, result = null) {
     const n = d.changes.length, slot = s => EspnLineup.slotName(s), title = DayPanel.dayLong(d.iso);
     const count = n ? ` · ${n} ${EspnUpdateDialog.plural(n)}` : '';
-    const state = !result ? '' : result.ok ? '<span class="tag">применено</span>' : `<p class="eu-bad">Не применено: ${Html.text(result.error)}</p>`;
+    const state = !result ? '' : result.ok ? '<span class="tag">применено</span>' + (result.warn ? `<p class="eu-bad">${Html.text(result.warn)}</p>` : '') : `<p class="eu-bad">Не применено: ${Html.text(result.error)}</p>`;
     const head = result || !n || d.blocked ? `<b>${title}</b>${count} ${state}`
       : `<label><input type="checkbox" data-euday="${d.iso}"${on ? ' checked' : ''}> <b>${title}</b>${count}</label>`;
     return `<div class="eu-day${on ? '' : ' off'}">${head}` + (d.blocked ? `<p class="eu-bad">Не будет отправлено: ${Html.text(d.blocked)}.</p>` : '') +
       (n ? `<ul>${d.changes.map(c => `<li>${Html.text(c.name)}: ${slot(c.from)} → <b>${slot(c.to)}</b></li>`).join('')}</ul>` : '') +
-      (d.skipped.length && !result ? `<p class="note">Не будет отправлено: ${d.skipped.map(s => `${Html.text(s.name)} (${s.why})`).join(', ')}.</p>` : '') +
+      (d.skipped.length && !result ? `<p class="note">Не будет отправлено: ${d.skipped.map(s => `${Html.text(s.name)} (${Html.text(s.why)})`).join(', ')}.</p>` : '') +
       (d.lost.length && !result ? `<p class="note">Останутся на скамейке, хотя играют и место есть: ${d.lost.map(x => Html.text(x)).join(', ')}.</p>` : '') + '</div>';
   }
 
@@ -74,7 +74,7 @@ class EspnUpdateDialog {
     // whatever the answer was, show ESPN's lineup as it is now; moves made there are no longer the plan's (LineupMoves.settle)
     try { await this.app.refreshLineups(); } catch (e) { /* the note under the table tells */ }
     this.busy = false;
-    const done = d => (out && out[d.iso]) || { error: 'нет ответа' }, failed = error || days.some(d => !done(d).ok);
+    const done = d => (out && out[d.iso]) || { error: 'нет ответа' }, failed = error || days.some(d => !done(d).ok || done(d).warn);
     this._draw((error ? `<p class="eu-bad">Ошибка: ${Html.text(error)}. Часть изменений могла примениться: нажмите «Проверить снова».</p>` : days.map(d => EspnUpdateDialog.dayHtml(d, true, done(d))).join('')),
       (failed ? '<button type="button" data-eu="again">Проверить снова</button>' : '') + EspnUpdateDialog.CLOSE);
     this._focusCancel();

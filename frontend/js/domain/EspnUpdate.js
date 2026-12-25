@@ -17,7 +17,42 @@ class EspnUpdate {
       else if (!r.id) skipped.push({ name: r.name, why: 'неизвестен его номер на ESPN, обновите данные' });
       else changes.push({ id: r.id, name: r.name, from: r.espn, to: r.slot });
     });
-    return { iso: day.iso, changes, skipped, blocked: changes.length ? EspnUpdate._blocked(day, changes) : '', lost: day.lost.map(r => r.name) };
+    const kept = EspnUpdate._hold(day, changes, skipped);
+    return { iso: day.iso, changes, skipped, blocked: changes.length ? EspnUpdate._blocked(day, changes) : '', lost: day.lost.filter(r => !kept.includes(r.name)).map(r => r.name) };
+  }
+
+  /**
+   * A player who is only in the plan may have taken the place of one who plays that day. On ESPN the place would stay
+   * empty and the game would be lost, so the moves that lead there are taken out of changes and explained in skipped.
+   * Returns the names of those who keep their places.
+   */
+  static _hold(day, changes, skipped) {
+    const kindOf = EspnLineup.kind, absent = day.rows.filter(r => r.espn === null && EspnLineup.inSlot(r));
+    const kept = [];
+    if (!absent.length) return kept;
+    const of = new Map(changes.map(c => [c, day.byName.get(c.name)]));
+    /** Players ESPN would have in the slots of the kind after the changes. */
+    const there = kind => [...day.rows, ...day.gone].filter(r => r.espn !== null)
+      .filter(r => kindOf((changes.find(c => c.name === r.name) || { to: r.espn }).to) === kind).length;
+    /** The changes to take back so that c's player keeps his slot, or null: only a place held in the plan by an absent one counts. */
+    const chain = (c, seen) => {
+      const kind = kindOf(c.from);
+      if (kind === 'bench' || seen.includes(c)) return null;
+      const inPlan = day.rows.filter(r => kindOf(r.slot) === kind), by = inPlan.filter(r => absent.includes(r));
+      if (by.length && inPlan.length >= SLOT_LIMITS[kind] && there(kind) < SLOT_LIMITS[kind]) return { list: [c], by };
+      for (const x of changes.filter(x => kindOf(x.to) === kind)) {
+        const next = chain(x, [...seen, c]);
+        if (next) return { list: [c, ...next.list], by: next.by };
+      }
+      return null;
+    };
+    changes.filter(c => kindOf(c.to) === 'bench' && of.get(c).plays && !of.get(c).out).forEach(c => {
+      const back = chain(c, []);
+      if (!back) return;
+      const why = `место в плане занимает ${back.by.map(r => r.name).join(', ')}, на ESPN его ещё нет`;
+      back.list.forEach(x => { changes.splice(changes.indexOf(x), 1); skipped.push({ name: x.name, why }); kept.push(x.name); });
+    });
+    return kept;
   }
 
   /** ESPN still has the players the plan has dropped or put on IR; if they hold a slot somebody needs, the day does not fit. */

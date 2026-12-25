@@ -206,10 +206,11 @@ class PlannerDataBuilder:
             return {'lu': {d.isoformat(): self._lineups[d][1] for d in days if d in self._lineups}}
 
     def forget_lineups(self, days):
-        """These days have just been changed on ESPN: the next /api/lineups reads them again."""
+        """These days have just been changed on ESPN: the next /api/lineups reads them and all later ones again
+        (ESPN may have copied the change to the days after)."""
         with self._lineups_lock:
-            for d in days:
-                self._lineups.pop(d, None)
+            for d in [d for d in self._lineups if d >= min(days)]:
+                del self._lineups[d]
 
     def _read_lineups(self, days, periods):
         """Reads the days into self._lineups; a day that failed is dropped from it, so nothing stale is shown."""
