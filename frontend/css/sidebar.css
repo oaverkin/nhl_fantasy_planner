@@ -61,6 +61,8 @@
   h1{font-size:35px}
 }
 .view[data-view="agents"] > .card{width:fit-content;max-width:100%;min-width:min(760px,100%)}   /* the card hugs the table */
+.view[data-view="score"] > .card{width:fit-content;max-width:100%}   /* the same for the category score */
+.view[data-view="vs"] > .card{max-width:1100px}   /* no table to hug: about as wide as the roster table */
 /* "what to do" strip under the week board: planned moves, a column per day */
 .strip{margin-top:16px}
 .strip-clip{overflow:hidden}   /* hides the left border of the first column in every row */
