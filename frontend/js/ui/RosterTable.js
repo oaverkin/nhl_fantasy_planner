@@ -17,7 +17,8 @@ class RosterTable {
     const a = this.app, P = a.plan.players, days = a.week.days, today = a.today;
     const cols = RosterTable.colCount(days), nSt = SKATER_STAT_LABELS.length;
     const past = iso => iso < today;
-    this.lineups = days.map(d => EspnLineup.day(a.data, d.iso, today));   // as set on ESPN; null: unknown
+    this.espn = days.map(d => EspnLineup.day(a.data, d.iso, today));   // as set on ESPN; null: unknown
+    this.lineups = days.map((d, k) => a.lineupDay(d.iso) || this.espn[k]);   // with the plan's moves; a past day as it was
     const sections = [['F', 'Нападающие'], ['D', 'Защитники'], ['G', 'Вратари']];
 
     const statHead = labels => labels.map((l, i) => `<th class="st${i === 0 ? ' s0' : ''}" data-c="${i}">${l}</th>`).join('') +
@@ -68,27 +69,29 @@ class RosterTable {
     h += line('Скамейка (игроков с игрой)', c => c.benchSk + c.benchG, c => (c.benchSk + c.benchG) ? 'bad' : '');
     h += `<tr class="sum"><td class="name">Игр в слотах за день (план)</td>${gap}` +
       calcs.map((c, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${c.played}</b></td>`).join('') + `<td><b>${summary.total}</b></td><td></td><td></td></tr>`;
-    h += this.espnRowHtml(gap, past);
+    if (this.lineups.some(x => x && x.rows.some(r => r.moved))) {
+      h += this.lineupRowHtml(this.lineups, 'В слотах по расстановке', 'С вашими перестановками; после черты — сколько могло бы играть', gap, past);
+    }
+    h += this.lineupRowHtml(this.espn, 'В слотах на ESPN', 'Как расстановка стоит на ESPN сейчас; после черты — сколько могло бы играть', gap, past);
     const left = calcs.map((c, d) => days[d].iso < today ? 0 : c.played);
     h += `<tr class="sum"><td class="name">Игр в слотах за день (осталось)</td>${gap}` +
       left.map((v, d) => `<td class="${(past(d) + (d ? '' : ' d0')).trim()}"><b>${v}</b></td>`).join('') + `<td><b>${left.reduce((x, y) => x + y, 0)}</b></td><td></td><td></td></tr>`;
     return h;
   }
 
-  /** The row "В слотах на ESPN": how many play in slots as set on ESPN, and after a slash how many could, if more. */
-  espnRowHtml(gap, past) {
-    const L = this.lineups;
+  /** A total row of lineups (EspnLineup or PlanLineup days): how many play in slots, and after a slash how many could, if more. */
+  lineupRowHtml(L, label, title, gap, past) {
     if (!L.some(Boolean)) return '';
     const text = (real, best) => `<b>${real}</b>` + (real < best ? '/' + best : '');
     const sum = k => L.reduce((n, x) => n + x[k], 0), known = L.every(Boolean);   // no week total with unknown days
-    return `<tr class="sum"><td class="name" title="Как расстановка стоит на ESPN сейчас; после черты — сколько могло бы играть">В слотах на ESPN</td>${gap}` +
+    return `<tr class="sum"><td class="name" title="${title}">${label}</td>${gap}` +
       L.map((x, d) => `<td class="${x && x.real < x.best ? 'bad' : ''}${past(d)}${d ? '' : ' d0'}">${x ? text(x.real, x.best) : ''}</td>`).join('') +
       (known ? `<td class="${sum('real') < sum('best') ? 'bad' : ''}">${text(sum('real'), sum('best'))}</td>` : '<td></td>') + '<td></td><td></td></tr>';
   }
 
   /**
-   * The slot of a player with a game that day: { cls, attr, title } for his cell. A day that does not count (off: not on
-   * the roster) or a player who is only in the plan has no slot on ESPN: his position (F, D, G) instead.
+   * The slot of a player with a game that day by the plan's lineup: { cls, attr, title } for his cell; a click on it
+   * opens the slot menu (data-lu). A day that does not count (off: not on the roster) has no slot: his position (F, D, G).
    * While ESPN's lineup is loading: a pale position. Empty («игра») if it did not load.
    */
   slotOf(p, d, off) {
@@ -96,11 +99,19 @@ class RosterTable {
     if (!x && (off || p.added || p.carried)) return { cls: ' sl', attr: ` data-s="${PlayerRules.group(p)}"`, title: '' };
     if (!x && this.app.lineupsPending()) return { cls: ' sl wait', attr: ` data-s="${PlayerRules.group(p)}"`, title: 'Слот на ESPN загружается' };
     if (!x) return { cls: '', attr: '', title: '' };
-    const bench = x.slot === BENCH_SLOT_ID, name = EspnLineup.slotName(x.slot);
+    const bench = x.slot === BENCH_SLOT_ID, name = EspnLineup.slotName(x.slot), lineup = this.lineups[d];
+    const click = !lineup.past && !p.edit && PlanLineup.movable(x);
     return {
-      cls: ' sl' + (x.lost ? ' lost' : bench ? ' bench' : x.slot === IR_SLOT_ID ? ' irs' : ''), attr: ` data-s="${name}"`,
-      title: x.lost ? 'На ESPN на скамейке, хотя играет и место есть' : bench ? 'На ESPN на скамейке' : 'Слот на ESPN: ' + name,
+      cls: ' sl' + (x.lost ? ' lost' : bench ? ' bench' : x.slot === IR_SLOT_ID ? ' irs' : '') + (x.moved ? ' chg' : '') + (click ? ' clk' : ''),
+      attr: ` data-s="${name}"` + (click ? ` data-lu="${lineup.iso}" data-name="${Html.escapeAttr(p.name)}"` : ''),
+      title: [RosterTable.slotTitle(x, name, bench), click ? 'Нажмите, чтобы выбрать слот' : x.started ? 'Матч начался, слот не изменить' : ''].filter(Boolean).join('. '),
     };
+  }
+
+  static slotTitle(x, name, bench) {
+    if (x.espn === null) return (bench ? 'В плане на скамейке' : 'Слот в плане: ' + name) + ', на ESPN игрока ещё нет';
+    if (x.moved) return `Слот в плане: ${name}, на ESPN: ${EspnLineup.slotName(x.espn)}`;
+    return x.lost ? 'На ESPN на скамейке, хотя играет и место есть' : bench ? 'На ESPN на скамейке' : 'Слот на ESPN: ' + name;
   }
 
   /** n: the row's number in its section; every other row is shaded, starting with the first (as on ESPN). */
@@ -116,7 +127,7 @@ class RosterTable {
       const cls = (plays ? (dim ? 'gx' : 'g') : '') + (d ? '' : ' d0') + (x.iso < a.today ? ' past' : '') + (p.edit ? ' clk' : '') + slot.cls +
         (mv.away ? ' away' : '') + (mv.gone ? ' gone' : '') + (mv.move ? ' mv ' + mv.move : '');
       const title = [mv.move ? `${mv.move === 'out' ? 'Убран' : 'Добавлен'} с ${x.wd} ${x.dom}` : '',
-        p.edit ? 'Нажмите, чтобы выбрать день' : slot.title].filter(Boolean).join('. ');
+        slot.title, p.edit ? 'Нажмите, чтобы выбрать день' : ''].filter(Boolean).join('. ');
       return `<td class="${cls}" data-i="${i}"${slot.attr}${p.edit ? ` data-day="${x.iso}"` : ''}${title ? ` title="${title}"` : ''}>${plays ? 1 : ''}</td>`;
     }).join('');
     const counted = g.filter(d => PlayerRules.presentOn(p, days[d].iso, first) && !PlayerRules.isIR(p, days[d].iso)).length;

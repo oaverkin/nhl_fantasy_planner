@@ -18,13 +18,16 @@ class EspnLineup {
       // ESPN locks a player in his place once his game starts
       p.started = !past && p.plays && !!(data.gameOf(p.team, iso) || [])[3];
       return p;
-    }).sort((a, b) => (EspnLineup._order(a) - EspnLineup._order(b)) || (b.plays - a.plays) || a.name.localeCompare(b.name));
-    const day = { past, rows, byName: new Map(rows.map(p => [p.name, p])), real: 0, best: 0, lost: [] };
-    const inSlot = rows.filter(EspnLineup.inSlot);
-    if (past) {
-      day.real = day.best = inSlot.filter(p => p.played).length;
-      return day;
-    }
+    }).sort(EspnLineup.compare);
+    if (!past) return EspnLineup.count({ past, rows });
+    const real = rows.filter(p => EspnLineup.inSlot(p) && p.played).length;
+    return { past, rows, byName: new Map(rows.map(p => [p.name, p])), real, best: real, lost: [] };
+  }
+
+  /** Counts a day that is not over from its rows: fills byName, real, best and lost (also used by PlanLineup). */
+  static count(day) {
+    const rows = day.rows, inSlot = rows.filter(EspnLineup.inSlot);
+    day.byName = new Map(rows.map(p => [p.name, p]));
     const playing = inSlot.filter(p => p.plays && !p.out), free = playing.filter(p => !p.started);
     const bench = rows.filter(p => p.slot === BENCH_SLOT_ID && p.plays && !p.out && !p.started);
     const room = EspnLineup._room(inSlot.filter(p => p.started)), locked = playing.length - free.length;
@@ -57,6 +60,9 @@ class EspnLineup {
     const f = Math.min(n.F, room.F), d = Math.min(n.D, room.D);
     return f + d + Math.min(room.U, n.F - f + n.D - d) + Math.min(n.G, room.G);
   }
+
+  /** Rows by slot, then those with a game first. */
+  static compare(a, b) { return (EspnLineup._order(a) - EspnLineup._order(b)) || (b.plays - a.plays) || a.name.localeCompare(b.name); }
 
   /** ESPN's order: F (C, LW, RW), D, UTIL, then the bench and IR; goalies have their own table. */
   static _order(p) { return { 4: 1, 6: 2, 7: 3, 8: 4 }[p.slot] || 0; }

@@ -57,10 +57,11 @@
   <section class="view" data-view="plan">
     <div class="cols">
       <div class="card tablecard">
+        <div class="lineup-bar" id="lineupBar" hidden></div>
         <div class="scroll"><table id="grid"></table></div>
         <p class="note lineup-note" id="lineupNote" hidden></p>
         <details class="help"><summary>Как читать таблицу</summary>
-          <p>Буквы в клетке — у игрока в этот день игра, и он стоит на ESPN в этом слоте: F, D, UTIL, G. Bench — игра есть, но он на скамейке: красный, если место для него есть, жёлтый, если слоты заняты. У игрока только из плана стоит его позиция (F, D, G), у убранного она красная и зачёркнутая. «Игра» — расстановка не загрузилась. Строка «В слотах на ESPN» внизу сравнивает расстановку на сайте с лучшей возможной.</p>
+          <p>Буквы в клетке — у игрока в этот день игра, и он стоит в этом слоте: F, D, UTIL, G. Нажмите на клетку, чтобы выбрать другой слот; обведённый слот отличается от ESPN. «Расставить игроков» сажает всех играющих в свободные слоты. На ESPN это пока не отправляется. Bench — игра есть, но он на скамейке: красный, если место для него есть, жёлтый, если слоты заняты. У убранного игрока стоит его позиция, красная и зачёркнутая. «Игра» — расстановка не загрузилась. Строка «В слотах на ESPN» внизу сравнивает расстановку на сайте с лучшей возможной.</p>
           <p>Метка у имени — статус игрока на ESPN сейчас: DTD — под вопросом, OUT — не играет, IR — в списке травмированных НХЛ (это не слот IR), SUSP — дисквалификация. На расчёт плана статус не влияет.</p>
           <p>Дни считаются по датам США (ET); в Европе вечерние матчи НХЛ идут ночью, но относятся к предыдущей дате. Бледные дни уже прошли. Нажмите на дату в шапке, чтобы увидеть весь состав этого дня по слотам, как на ESPN, и статистику.</p>
           <p>Добавленный игрок считается с сегодняшнего дня (вейверы — с завтрашнего). У добавленных и убранных игроков нажмите на день в строке, чтобы выбрать дату. День, с которого игрок убран, отмечен красной полоской, с которого добавлен — зелёной; дни вне состава заштрихованы. «Вклад» — сколько игр в слотах потеряет неделя, если убрать игрока. Кнопки справа в строке: ✕ — убрать игрока из состава (у добавленного — отменить добавление), ↺ — вернуть убранного, IR — перевести в IR (до 2).</p>
@@ -160,6 +161,8 @@
   </div>
 </div>
 
+<div class="slot-menu" id="slotMenu" role="group" hidden></div>
+
 <div class="rink-tip" id="rinkTip" role="tooltip" hidden></div>
 
 <div class="pc-back" id="playerCard" hidden>
@@ -187,6 +190,8 @@
 <script src="js/domain/PlanSteps.js"></script>
 <script src="js/domain/DayTotals.js"></script>
 <script src="js/domain/EspnLineup.js"></script>
+<script src="js/domain/LineupMoves.js"></script>
+<script src="js/domain/PlanLineup.js"></script>
 <script src="js/domain/MatchupCompare.js"></script>
 <script src="js/domain/MatchupScore.js"></script>
 <script src="js/domain/Favorites.js"></script>
@@ -208,6 +213,8 @@
 <script src="js/ui/NhlScores.js"></script>
 <script src="js/ui/TodayCard.js"></script>
 <script src="js/ui/RosterTable.js"></script>
+<script src="js/ui/LineupBar.js"></script>
+<script src="js/ui/SlotMenu.js"></script>
 <script src="js/ui/RinkTip.js"></script>
 <script src="js/ui/WeekBoard.js"></script>
 <script src="js/ui/StepsStrip.js"></script>

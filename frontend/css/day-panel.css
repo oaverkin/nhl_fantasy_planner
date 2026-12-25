@@ -32,7 +32,16 @@ table.st.day.es td:nth-child(2){min-width:230px}
 table.st.day.es td:nth-child(3){min-width:64px}
 table.st.day.es td:nth-child(4){min-width:84px}
 table.st.day.es td.tg{min-width:52px}
-table.st.day.es td.slot{color:var(--acc)}
+table.st.day.es td.slot{color:var(--acc);white-space:nowrap}
+table.st.day.es td.slot small{color:var(--mut);font-size:11px}
+table.st.day.es .slotb{color:inherit;font-size:12.5px;padding:0 7px}
+/* the menu of a slot (table cells and the day panel) */
+.slot-menu{position:fixed;z-index:45;width:max-content;max-width:calc(100vw - 12px);max-height:min(420px,calc(100vh - 12px));overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(31,29,26,.18);padding:8px}
+.slot-menu p{margin:2px 6px 6px;font-size:12.5px;color:var(--mut)}
+.slot-menu p b{color:var(--ink);font-size:14px}
+.slot-menu button{display:block;width:100%;text-align:left;border-color:transparent;padding:5px 8px}
+.slot-menu button b{display:inline-block;min-width:44px;color:var(--acc)}
+.slot-menu button[data-slot="7"] b{color:var(--amb)}
 table.st.day.es td.slot.s7{color:var(--amb)}
 table.st.day.es td.slot.s8{color:var(--bad)}
 table.st.day.es tr.sep td{border-top:1px solid var(--line)}

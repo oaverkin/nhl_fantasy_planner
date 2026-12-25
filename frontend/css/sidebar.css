@@ -52,7 +52,7 @@
    width:0 + min-width:100% keeps their own content from widening the column */
 @media (min-width:1151px){
   .main[data-section="plan"]{display:grid;grid-template-columns:fit-content(100%);align-content:start}
-  .main[data-section="plan"]>.top,.main[data-section="plan"]>.callout,.aside,.lineup-note{width:0;min-width:100%}
+  .main[data-section="plan"]>.top,.main[data-section="plan"]>.callout,.aside,.lineup-note,.lineup-bar{width:0;min-width:100%}
   .cols{min-width:860px}   /* an empty roster must not squeeze the week board */
 }
 /* phones and small tablets: sections and weeks are rows to swipe, so the plan starts on the first screen */

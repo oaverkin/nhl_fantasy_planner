@@ -75,6 +75,10 @@ td.sl.bench::before,td.sl.lost::before{padding:1px 4px;font-size:11px}
 td.sl.bench::before{background:var(--kick);color:var(--ink)}
 td.sl.lost::before{background:var(--bad);color:#fff}
 td.sl.irs::before{background:var(--past);color:var(--past-ink)}
+td.sl.chg::before{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--ink)}   /* the slot differs from ESPN's */
+/* over the table: fill the slots, back to ESPN's */
+.lineup-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.lineup-bar b{color:var(--ink)}
 .lineup-note{margin:0;padding:8px 14px;color:var(--bad)}
 /* phones: the week's days instead of the season stats (those are in the player card, a tap on the name) */
 @media (max-width:700px){

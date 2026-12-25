@@ -20,13 +20,13 @@ class WeekBoard {
 
   /** Tooltip texts of the players in each group: { F, D, U, G, bench }. */
   tipsFor(iso, d) {
-    const a = this.app, lineup = EspnLineup.day(a.data, iso, a.today);   // null: unknown, then without notes about ESPN
+    const a = this.app, lineup = a.lineupDay(iso) || EspnLineup.day(a.data, iso, a.today);   // null: unknown, then without notes about ESPN
     const row = p => lineup && lineup.byName.get(p.name);
     const seats = a.calc.seats(a.plan.players, d, p => (row(p) ? EspnLineup.kind(row(p).slot) : ''));
     return Object.fromEntries(Object.entries(seats).map(([kind, list]) => [kind, list.map(p => {
       const x = row(p), g = a.data.gameOf(p.team, iso);
-      const note = x ? (EspnLineup.kind(x.slot) === kind ? '' : 'на ESPN: ' + EspnLineup.slotName(x.slot))
-        : lineup && !lineup.past ? 'только в плане' : '';
+      const espn = x && (lineup.past ? x.slot : x.espn);   // null: not on the ESPN roster that day
+      const note = !x ? '' : espn === null ? 'только в плане' : EspnLineup.kind(espn) === kind ? '' : 'на ESPN: ' + EspnLineup.slotName(espn);
       return WeekBoard.tip(p.name, a.data.schedule.abbr(p.team), g, note);
     })]));
   }

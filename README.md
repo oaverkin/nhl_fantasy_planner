@@ -114,6 +114,8 @@ nhl_fantasy_planner/
 │       │   ├── PlanSteps        что осталось сделать на ESPN: шаги плана по дням
 │       │   ├── DayTotals        итог за день как строка TOTALS в ESPN
 │       │   ├── EspnLineup       расстановка дня, как она стоит на ESPN: слоты и кто зря на скамейке
+│       │   ├── PlanLineup       расстановка дня в плане: выбор слота, обмен, «Расставить игроков»
+│       │   ├── LineupMoves      выбранные на странице слоты по дням: только отличия от ESPN
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
@@ -234,10 +236,15 @@ nhl_fantasy_planner/
   Красный Bench — игра есть и место для игрока тоже, жёлтый — слоты заняты играющими. Строка «В слотах на ESPN»
   внизу сравнивает расстановку на сайте с лучшей возможной (`12/17`). Работает для текущего, будущих и прошлого туров,
   обновляется вместе с данными. План, «Вклад», «Прирост» и сравнение с соперником по-прежнему считаются по лучшей
-  расстановке. «Игра» вместо слота — игрока ещё нет в составе на ESPN или слоты не загрузились.
+  расстановке. «Игра» вместо слота — слоты не загрузились.
+- **Расстановка в плане.** Кнопка «Расставить игроков» над таблицей сажает играющих в свободные слоты на все оставшиеся
+  дни тура и почти не трогает остальных. Для одного дня есть кнопка в панели дня. Слот можно выбрать и вручную: нажмите
+  на клетку игрока или на слот в панели дня. Слоты, которые отличаются от ESPN, обведены, строка «В слотах по
+  расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами, на ESPN их пока
+  нужно переносить самому. «Вернуть как на ESPN» убирает их.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
   скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
-  (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «план». Показываются три недели и прошлая.
+  (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «на ESPN нет». Показываются три недели и прошлая.
 - **Вкладка прошлого тура**: закончившийся матч только для просмотра. Состав по дням берётся из боксскоров ESPN (кто был
   в составе, кто пришёл и ушёл, IR), панель дня — со статистикой и счётом матчей, панель «Против соперника» — как было.
   Планы прошлой недели не меняются и не переносятся на текущую.
@@ -407,6 +414,8 @@ nhl_fantasy_planner/
 │       │   ├── PlanSteps        what is left to do on ESPN: planned moves by day
 │       │   ├── DayTotals        day totals like ESPN's TOTALS row
 │       │   ├── EspnLineup       a day's lineup as set on ESPN: slots and who is benched for nothing
+│       │   ├── PlanLineup       a day's lineup in the plan: choosing a slot, swapping, filling the slots
+│       │   ├── LineupMoves      slots chosen on the page by day: only what differs from ESPN
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
@@ -526,10 +535,16 @@ nhl_fantasy_planner/
   "В слотах на ESPN" (in slots on ESPN) row at the bottom compares the lineup on the site with the best possible one
   (`12/17`). It works for the current, future and previous matchups and refreshes with the data. The plan, player
   contribution and gain, and the comparison with the opponent still count the best lineup. "Игра" (game) instead of a
-  slot means the player is not on the ESPN roster yet or the slots did not load.
+  slot means the slots did not load.
+- **The lineup in the plan.** The "Расставить игроков" (set the lineup) button above the table seats everyone who plays
+  in the free slots on all remaining days of the matchup and moves as few others as possible; the day panel has a button
+  for one day. A slot can also be chosen by hand: click a player's cell, or his slot in the day panel. Slots that differ
+  from ESPN are outlined, and the "В слотах по расстановке" row shows the result. Players whose games have started and
+  those on IR stay put. The moves are saved with the plans; for now you make them on ESPN yourself. "Вернуть как на
+  ESPN" (back to ESPN's) removes them.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
   the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row
-  without the bench and IR, with goalies separate. Players only in the plan are marked "план". Three weeks are shown, plus the previous one.
+  without the bench and IR, with goalies separate. Players only in the plan are marked "на ESPN нет" (not on ESPN). Three weeks are shown, plus the previous one.
 - **Previous matchup tab**: the finished matchup, read-only. The daily roster comes from ESPN box scores (who was on the
   roster, who came and left, IR); the day panel has game stats and scores, the vs-opponent panel shows what happened.
   Past plans are not edited and are not carried into the current week.

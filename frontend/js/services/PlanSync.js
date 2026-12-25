@@ -22,6 +22,7 @@ class PlanSync {
     if (j.plans && Object.keys(j.plans).length) {
       this.app.replacePlans(PlanRepository.fromRaw(j.plans));
       if (Array.isArray(j.plans[FAVORITES_FILE_KEY])) this.app.replaceFavorites(new Favorites(j.plans[FAVORITES_FILE_KEY]));
+      if (j.plans[MOVES_FILE_KEY]) this.app.moves = new LineupMoves(j.plans[MOVES_FILE_KEY]);
       this.last = this.body();
       this.mtime = j.mt || 0;
     }
@@ -48,8 +49,8 @@ class PlanSync {
     }, 400);
   }
 
-  /** File contents: plans by week and favorite players. */
-  body() { return JSON.stringify({ ...this.app.plans, [FAVORITES_FILE_KEY]: this.app.favorites }); }
+  /** File contents: plans by week, favorite players and the slots chosen on the page. */
+  body() { return JSON.stringify({ ...this.app.plans, [FAVORITES_FILE_KEY]: this.app.favorites, [MOVES_FILE_KEY]: this.app.moves }); }
 
   /** On return to the window picks up changes made on another computer. */
   watch() {

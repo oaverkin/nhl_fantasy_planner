@@ -32,15 +32,17 @@ class DayPanel {
       .sort((x, y) => (DayPanel.groupOrder(x) - DayPanel.groupOrder(y)) || x.name.localeCompare(y.name));
   }
 
-  /** The day's rows by ESPN's lineup: its players in slot order, then those only in the plan (slot null). */
-  lineupRows(lineup, iso, players) {
-    const plan = new Map(players.map(p => [p.name, p])), first = this.app.week.firstIso;
-    const rows = lineup.rows.map(r => {
-      const p = plan.get(r.name);
-      return { ...r, gone: !lineup.past && !!p && !PlayerRules.presentOn(p, iso, first) };
-    });
-    const extra = lineup.past ? [] : this.playersOn(iso, players).filter(p => !lineup.byName.has(p.name));
-    return [...rows, ...extra.map(p => ({ ...p, slot: null, plays: true, planned: true }))];
+  /** The day's rows in the order of slots; of a day to come also those on ESPN's roster who are off it by the plan (gone). */
+  static lineupRows(lineup) {
+    return [...lineup.rows, ...(lineup.gone || []).map(r => ({ ...r, gone: true }))].sort(EspnLineup.compare);
+  }
+
+  /** The slot cell: a button with the slot menu if the player can be moved. */
+  static slotCell(p, iso, past) {
+    const name = EspnLineup.slotName(p.slot), can = !past && !p.gone && PlanLineup.movable(p);
+    const note = past || p.gone ? '' : p.espn === null ? 'на ESPN нет' : p.moved ? 'на ESPN: ' + EspnLineup.slotName(p.espn) : '';
+    return `<td class="l slot s${p.slot}">${can ? `<button type="button" class="slotb" data-lu="${iso}" data-name="${Html.escapeAttr(p.name)}" title="Выбрать слот">${name}</button>` : name}` +
+      `${note ? ` <small>${note}</small>` : ''}</td>`;
   }
 
   static groupOrder(p) { return { F: 0, D: 1, G: 2 }[PlayerRules.group(p)]; }
@@ -71,7 +73,7 @@ class DayPanel {
     return season ? { cells: goalie ? season : season.slice(1), tag: 'сезон' } : { cells: null, tag: 'нет данных' };
   }
 
-  /** lineup: the day as set on ESPN (EspnLineup.day) or null; with it the table starts with the slot column. */
+  /** lineup: the day's lineup (PlanLineup.day, a past day EspnLineup.day) or null; with it the table starts with the slot column. */
   groupTable(iso, rows, goalie, lineup) {
     const a = this.app;
     const labels = goalie ? GOALIE_STAT_LABELS : SKATER_STAT_LABELS.slice(1);
@@ -87,8 +89,7 @@ class DayPanel {
       const bench = !lineup && raw && DayTotals.slotOf(raw) === BENCH_SLOT_ID;
       const dim = p.gone || (p.dropped && iso >= (p.dropFrom || '9')) ? ' dm' : '';
       const sep = lineup && n && list[n - 1].slot !== p.slot ? ' sep' : '';
-      const slot = !lineup ? '' : p.planned ? '<td class="l slot" title="Есть в плане, но не в составе на ESPN">план</td>'
-        : `<td class="l slot s${p.slot}">${EspnLineup.slotName(p.slot)}</td>`;
+      const slot = lineup ? DayPanel.slotCell(p, iso, lineup.past) : '';
       const inj = iso < a.today ? '' : p.inj ?? a.data.injuryOf(p.name);   // the status is known only for now
       const marks = RosterTable.injuryTag(inj) + (p.lost ? ' <span class="tag r">играет, есть место</span>' : '') + (p.gone ? ' <span class="tag d">убран в плане</span>' : '');
       const note = tag === 'не играл' ? 'в протоколе матча статистики нет' : 'нажмите «Обновить данные»';
@@ -108,16 +109,17 @@ class DayPanel {
       labels.map((l, i) => '<td>' + PlayerStatsView.format(l, t.values[i]) + '</td>').join('') + '</tr>';
   }
 
-  /** The line about ESPN's lineup in the panel header. */
-  static lineupNote(x) {
+  /** The line about the lineup in the panel header; espn: the same day as set on ESPN. */
+  static lineupNote(x, espn) {
     if (x.past) return `в слотах сыграли: ${x.real}`;
-    if (x.real === x.best) return `<span class="tag">в слотах на ESPN: ${x.real}, больше не поставить</span>`;
-    return `<span class="tag r">в слотах на ESPN: ${x.real} из ${x.best} возможных</span> на скамейке с игрой: ${x.lost.map(p => Html.text(p.name)).join(', ')}`;
+    const where = x.rows.some(r => r.moved) ? `в слотах: ${x.real} (на ESPN: ${espn.real})` : `в слотах: ${x.real}`;
+    if (x.real === x.best) return `<span class="tag">${where}, больше не поставить</span>`;
+    return `<span class="tag r">${where}, можно ${x.best}</span> на скамейке с игрой: ${x.lost.map(p => Html.text(p.name)).join(', ')}`;
   }
 
   panelHtml(iso, players) {
-    const a = this.app, lineup = EspnLineup.day(a.data, iso, a.today);
-    const all = lineup ? this.lineupRows(lineup, iso, players) : this.playersOn(iso, players);
+    const a = this.app, espn = EspnLineup.day(a.data, iso, a.today), lineup = a.lineupDay(iso) || espn;
+    const all = lineup ? DayPanel.lineupRows(lineup) : this.playersOn(iso, players);
     const rows = lineup ? all.filter(p => p.plays && p.slot !== IR_SLOT_ID && !p.gone) : all;   // for the counts
     const goalies = rows.filter(p => PlayerRules.group(p) === 'G').length;
     const body = all.length
@@ -125,7 +127,8 @@ class DayPanel {
       : '<div class="stwrap dim">В этот день у ваших игроков нет игр.</div>';
     const note = iso >= a.today ? 'Статистика сезона, матч ещё не сыгран.' : 'Статистика за матч; «сезон» — если игрок в этот день ещё не играл.';
     return `<tr class="dayrow"><td colspan="${RosterTable.colCount(a.week.days)}"><div class="dayhead"><b>${DayPanel.dayLong(iso)}</b> · игроков с играми: ${rows.length} ` +
-      `(${rows.length - goalies} Полевые / ${goalies} Вратари) ${lineup ? '· ' + DayPanel.lineupNote(lineup) + ' ' : ''}<span class="dim">· ${note}</span> ` +
+      `(${rows.length - goalies} Полевые / ${goalies} Вратари) ${lineup ? '· ' + DayPanel.lineupNote(lineup, espn) + ' ' : ''}<span class="dim">· ${note}</span> ` +
+      (lineup && lineup.lost.length ? `<button type="button" class="add" data-a="lufill" data-date="${iso}">Расставить этот день</button> ` : '') +
       `<button type="button" class="sx" data-a="closeday" data-date="${iso}">×</button></div>${body}</td></tr>`;
   }
 }

@@ -15,6 +15,7 @@ class EventBinder {
       if (b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
     });
     a.rinkTip.bind();
+    a.slotMenu.bind();
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
     Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
     Html.byId('nhlGames').addEventListener('click', e => {
@@ -84,6 +85,8 @@ class EventBinder {
     if (action === 'cardclose') { a.playerCard.close(); return; }
     if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }
     if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
+    if (action === 'lufill') { a.fillLineup(b.dataset.date ? [b.dataset.date] : undefined); return; }
+    if (action === 'lureset') { a.resetLineup(); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
     if (action === 'add') {
       a.plan.add(a.data.findPlayer(b.dataset.name), a.week, a.today);
