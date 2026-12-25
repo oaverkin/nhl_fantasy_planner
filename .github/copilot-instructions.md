@@ -30,7 +30,7 @@
 
 ## Architecture
 
-The project is a Python/vanilla-JavaScript web app that runs locally or, with the server ported to JavaScript, on Cloudflare Workers. It reads ESPN data; the only thing it may change there is the slots of the user's own players, from the local version, after a confirmation on the page (`backend/lineup_writer.py`).
+The project is a Python/vanilla-JavaScript web app that runs locally or, with the server ported to JavaScript, on Cloudflare Workers. It reads ESPN data; the only thing it may change there is the slots of the user's own players, after a confirmation on the page (`backend/lineup_writer.py`; online `worker/src/lineup_writer.js`, for the site owner only).
 
 - `run.py` is the entry point; `backend/app.py` loads settings, starts the HTTP server, and opens the browser.
 - `backend/settings.py` owns project paths and ESPN/league constants. `backend/config_store.py` stores private cookies in the git-ignored `espn_config.json`.
@@ -51,7 +51,7 @@ The page gets all ESPN data from `/api/data` and plans from `/api/plans` of its 
 - ESPN data is often represented by numeric IDs and compact arrays. In the frontend, verify the existing row layouts and column contracts in `LeagueData`, `StatsPacker` output, `PlanMerger`, and `DayTotals` before changing payload fields.
 - `StatsPacker` preserves ESPN's skater/goalie stat-column order. Player-stat arrays are positional: update both the packer labels/constants and consumers together.
 - `PlannerDataBuilder.build()` is the server payload source. Optional week-history/game-result failures are intentionally converted to empty defaults, while required roster/team failures raise `EspnError`.
-- `EspnClient` and the public NHL requests must remain read-only. All writes to ESPN live in `backend/lineup_writer.py`: lineup slots only, never retried, checked against a fresh roster before and after. The Worker has no write route. Never log credentials.
+- `EspnClient` and the public NHL requests must remain read-only. All writes to ESPN live in `backend/lineup_writer.py` and its port `worker/src/lineup_writer.js` (change both): lineup slots only, never retried, checked against a fresh roster before and after. The Worker's write route answers 404 to everyone but the site owner on the default team (`writeSettings`). Never log credentials.
 
 ## Frontend extension patterns
 

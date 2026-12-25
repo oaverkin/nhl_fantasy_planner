@@ -22,6 +22,7 @@
   // separated. LEAGUE_ID and TEAM_ID: the default team; the plans of the one-user version go to its first user,
   // and without the ACCESS_* vars (local runs) it is the only team. ESPN keys are not needed for a league open for
   // viewing; if it is closed, set ESPN_S2 and SWID as secrets (Settings -> Variables and Secrets), never here
+  // Secrets OWNER_EMAIL, OWNER_ESPN_S2, OWNER_SWID let the site owner change his lineup on ESPN (docs/cloudflare.md)
   "vars": {
     "LEAGUE_ID": "1069086703",
     "TEAM_ID": "8",

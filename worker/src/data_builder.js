@@ -104,6 +104,11 @@ export class PlannerDataBuilder {
     return { lu };
   }
 
+  /** These days have just been changed on ESPN: the next /api/lineups reads them again. */
+  forgetLineups(days) {
+    for (const d of days) this.dayLineups.delete(d);
+  }
+
   /** Reads the days into dayLineups; a day that failed is dropped from it, so nothing stale is shown. */
   async readLineups(days, periods, now) {
     const results = await Promise.all(days.map(async (day) => {

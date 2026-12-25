@@ -19,7 +19,7 @@ class App {
     this.dayPanel = new DayPanel(this);
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
     this.live = false;
-    this.canWrite = false;  // the server can change the lineup on ESPN (local version)
+    this.canWrite = false;  // the server can change the lineup on ESPN (the local version; online only the site owner's team)
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
     this.connecting = true;   // until the server has answered on page load (or has not)
@@ -335,7 +335,8 @@ class App {
       return;
     }
     this.live = true;
-    this.canWrite = !!ping.write;
+    this.canWrite = !!(ping.write || (this.account.me && this.account.me.write));
+    if (this.canWrite) document.querySelectorAll('[data-write]').forEach(el => { el.hidden = false; });
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
     this.render();
     // on page load the server may hand back data another tab got less than 5 minutes ago (auto = reuse allowed)

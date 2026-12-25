@@ -6,6 +6,7 @@ import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
 import { LeagueDirectory } from '../worker/src/leagues.js';
+import { EspnWriteClient, LineupWriter } from '../worker/src/lineup_writer.js';
 import { EspnClient, EspnError } from '../worker/src/espn_client.js';
 import { addDays, etDate, parseIso, weekday } from '../worker/src/dates.js';
 import { pyRound } from '../worker/src/util.js';
@@ -532,6 +533,144 @@ await test('cut-off request: live score and data builds do not wait for it', asy
   b.build({ now: 1000 });
   eq((await noHang(() => b.build({ now: 1000 }), 'build')).n, 2, 'build');
   eq((await b.build({ now: 2000, auto: true })).n, 2, 'auto refresh reuses the last build');
+});
+
+// --- changing the owner's lineup on ESPN (mirrors LineupWriterTest in test_backend.py) ---
+
+const TODAY = etDate(Date.now());
+const OWNER_ENV = { ...CLOUD, OWNER_EMAIL: ' Boss@X.ru ', OWNER_ESPN_S2: 'KEY%2B1', OWNER_SWID: '{ME}' };
+
+/** Both sides of ESPN for LineupWriter: the roster to read and the write host's post(). Today is period 64. */
+function lineupEspn() {
+  const sp = (day) => 64 + Math.round((Date.parse(day) - Date.parse(TODAY)) / 86400000);
+  const e = {
+    current: 64, posts: [], fail: null, ignore: false, locked: [],
+    slots: { 1: 7, 2: 3, 3: 5, 4: 5, 5: 7, 6: 8 },
+    eligible: { 1: [3, 6, 7, 8], 2: [3, 6, 7, 8], 3: [5, 7, 8], 4: [5, 7, 8], 5: [5, 7, 8], 6: [3, 6, 7, 8] },
+    proSchedule: async () => ({ settings: { proTeams: [{ id: 9, abbrev: 'A',
+      proGamesByScoringPeriod: { [sp(TODAY)]: [{ date: Date.parse(TODAY + 'T20:00:00Z') }] } }] } }),
+    teamRoster: async () => ({ status: { transactionScoringPeriod: e.current }, teams: [{ id: 8, roster: {
+      entries: Object.entries(e.slots).map(([i, s]) => ({ playerId: +i, lineupSlotId: s, playerPoolEntry: {
+        lineupLocked: e.locked.includes(+i), player: { fullName: 'P' + i, eligibleSlots: e.eligible[i] } } })) } }] }),
+    post: async (body) => {
+      e.posts.push(body);
+      if (!e.ignore) for (const x of body.items) e.slots[x.playerId] = x.toLineupSlotId;
+      if (e.fail) throw e.fail;
+    },
+  };
+  return e;
+}
+const WS = { leagueId: 1, teamId: 8, season: 2027, espnS2: 'KEY', swid: 'ME' };
+const applyOn = async (e, moves, day = TODAY) => (await new LineupWriter(WS, e, e).apply({ [day]: moves }))[day];
+const has = (text, part) => { if (!String(text).includes(part)) throw new Error(`no "${part}" in "${text}"`); };
+
+await test('lineup writer: a swap today and later', async () => {
+  const e = lineupEspn();
+  eq(JSON.stringify(await applyOn(e, [[1, 7, 3], [2, 3, 7]])), '{"ok":1}', 'today');
+  eq(JSON.stringify(e.posts[0]), JSON.stringify({ isLeagueManager: false, teamId: 8, memberId: '{ME}', type: 'ROSTER',
+    scoringPeriodId: 64, executionType: 'EXECUTE', items: [      // the one leaving the slot goes first
+      { playerId: 2, type: 'LINEUP', fromLineupSlotId: 3, toLineupSlotId: 7 },
+      { playerId: 1, type: 'LINEUP', fromLineupSlotId: 7, toLineupSlotId: 3 }] }), 'body');
+  eq((await applyOn(e, [[1, 3, 6]], addDays(TODAY, 1))).ok, 1, 'tomorrow');
+  eq(e.posts[1].type + e.posts[1].scoringPeriodId, 'FUTURE_ROSTER65', 'later day');
+});
+
+await test('lineup writer: refused without a request', async () => {
+  const e = lineupEspn();
+  e.locked = [2];
+  for (const [moves, text] of [[[[1, 3, 7]], 'изменилась'], [[[99, 7, 3]], 'изменилась'], [[[2, 3, 7]], 'матч уже начался'],
+    [[[1, 7, 5]], 'не подходит'], [[[1, 7, 8]], 'не подходит'], [[[6, 8, 3]], 'не подходит'], [[[5, 7, 5]], 'больше, чем мест']]) {
+    has((await applyOn(e, moves)).error, text);
+  }
+  has((await applyOn(e, [[1, 7, 3]], addDays(TODAY, -1))).error, 'прошёл');
+  e.current = 65;
+  has((await applyOn(e, [[1, 7, 3]])).error, 'закрыл');
+  eq(e.posts.length, 0, 'posts');
+});
+
+await test('lineup writer: the result is read back, a failed day does not stop the others', async () => {
+  const e = lineupEspn();
+  e.fail = new EspnError('Нет ответа ESPN: timed out');
+  eq((await applyOn(e, [[1, 7, 3]])).ok, 1, 'the answer was lost, the change was made');
+  e.ignore = true;
+  has((await applyOn(e, [[1, 3, 7]])).error, 'timed out');
+  e.fail = null;
+  has((await applyOn(e, [[1, 3, 7]])).error, 'не поменялись');
+  const two = lineupEspn();
+  const out = await new LineupWriter(WS, two, two).apply({ [addDays(TODAY, 1)]: [[1, 7, 3]], [TODAY]: [[1, 3, 7]] });
+  eq(Object.values(out).map((x) => Object.keys(x)[0]).join(), 'error,ok', 'days');
+});
+
+await test('lineup writer: malformed bodies', async () => {
+  const ok = { id: 1, from: 7, to: 3 };
+  eq(JSON.stringify(LineupWriter.parse({ days: { '2027-01-05': [ok] } })), '{"2027-01-05":[[1,7,3]]}', 'parsed');
+  for (const bad of [[], {}, null, { days: {} }, { days: [ok] }, { days: { x: [ok] } }, { days: { '2027-01-05': [] } },
+    { days: { '2027-01-05': [ok, ok] } }, { days: { '2027-01-05': [{ ...ok, id: '1' }] } }, { days: { '2027-01-05': [{ ...ok, id: true }] } },
+    { days: { '2027-01-05': ['x'] } }]) {
+    let threw = false;
+    try { LineupWriter.parse(bad); } catch (e) { threw = true; }
+    if (!threw) throw new Error('accepted: ' + JSON.stringify(bad));
+  }
+});
+
+await test('write client: the request, errors never show the keys', async () => {
+  const seen = [];
+  const client = (status, body, s = WS) => new EspnWriteClient(s, async (url, init) => { seen.push({ url, init }); return new Response(body, { status }); });
+  const error = async (c) => { try { await c.post({ items: [] }); } catch (e) { if (!(e instanceof EspnError)) throw e; return e.message; } return ''; };
+  eq(await error(client(200, '{}')), '', 'ok');
+  eq(new URL(seen[0].url).host + seen[0].init.method, 'lm-api-writes.fantasy.espn.comPOST', 'address');
+  eq(seen[0].init.headers.Cookie, 'espn_s2=KEY; SWID={ME}', 'keys');
+  eq(seen[0].init.redirect, 'manual', 'keys do not follow a redirect');
+  for (const [status, body, text] of [[409, '{"messages":["Slot is full"]}', 'Slot is full'], [500, '<html>', '(500).'], [400, '[]', '(400).'],
+    [302, '', '(302).'], [401, '', 'ключи']]) {
+    const m = await error(client(status, status === 302 ? null : body));
+    has(m, text);
+    if (m.includes('KEY') && !m.includes('OWNER_')) throw new Error('key shown');
+  }
+  const n = seen.length, bad = await error(client(200, '{}', { ...WS, espnS2: 'SECRET\nX' }));
+  has(bad, 'с ошибкой');
+  if (bad.includes('SECRET')) throw new Error('key shown');
+  eq(seen.length, n, 'not sent');
+});
+
+await test('writing: only the owner on the default team, for the others there is no sign of it', async () => {
+  const env = { ...OWNER_ENV, LEAGUES: '1', DB: fakeD1() };
+  const e = lineupEspn(), forgot = [];
+  const makeBuilder = () => ({ forgetLineups: (d) => forgot.push(...d) });
+  let got = null;
+  const deps = { makeBuilder, directory: fakeDirectory().dir, auth: new AccessAuth(TEAM_DOMAIN, AUD, certs),
+    makeWriter: (s, reads) => { got = { s, reads }; return new LineupWriter(s, e, e); } };
+  const xbsr = { 'X-BSR': '1' };
+  const pick = (email, team) => cloudCall(env, deps, email, '/api/me', { method: 'POST', headers: xbsr, body: JSON.stringify({ league: 1, team }) });
+  const send = (email, body = { days: { [TODAY]: [{ id: 1, from: 7, to: 3 }] } }, headers = xbsr, on = env) =>
+    cloudCall(on, deps, email, '/api/espn/lineup', { method: 'POST', headers, body: JSON.stringify(body) });
+  const nope = JSON.stringify((await cloudCall(env, deps, 'a@x.ru', '/api/nope')).body);
+
+  eq((await send('boss@x.ru')).status, 404, 'owner without a team');
+  eq('write' in (await pick('a@x.ru', 8)).body, false, 'another user on the same team');
+  const other = await send('a@x.ru');
+  eq(other.status + JSON.stringify(other.body), 404 + nope, 'looks like any unknown address');
+  eq('write' in (await pick('boss@x.ru', 3)).body, false, 'the owner on another team');
+  eq((await send('boss@x.ru')).status, 404, 'the owner on another team cannot send');
+  eq((await pick('boss@x.ru', 8)).body.write, true, 'the owner on his team');
+  eq((await cloudCall(env, deps, 'boss@x.ru', '/api/me')).body.write, true, 'me');
+  eq(JSON.stringify((await cloudCall(env, deps, null, '/api/ping')).body), '{"live":true,"cloud":true}', 'ping says nothing');
+  for (const k of ['OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'ACCESS_AUD']) {
+    const off = { ...env, [k]: '' };
+    eq((await send('boss@x.ru', undefined, xbsr, off)).status, 404, 'off without ' + k);
+    eq('write' in (await cloudCall(off, deps, 'boss@x.ru', '/api/me')).body, false, 'no button without ' + k);
+  }
+  eq((await send(null)).status, 401, 'no sign-in');
+  eq((await send('boss@x.ru', undefined, {})).status, 403, 'no X-BSR');
+  eq((await send('boss@x.ru', { days: {} })).status, 400, 'malformed');
+  eq((await cloudCall(env, deps, 'boss@x.ru', '/api/espn/lineup')).status, 405, 'GET');
+  eq(got, null, 'ESPN not touched so far');
+
+  const ok = await send('boss@x.ru');
+  eq(ok.status + JSON.stringify(ok.body), `200{"days":{"${TODAY}":{"ok":1}}}`, 'sent');
+  eq(`${got.s.espnS2} ${got.s.swid} ${got.s.teamId}`, 'KEY%2B1 ME 8', 'written with the owner keys');
+  eq(got.reads.espnS2 + got.reads.swid, '', 'read without them');
+  eq(forgot.join(), TODAY, 'the day is read again');
 });
 
 console.log('Пройдено тестов: ' + passed);
