@@ -68,6 +68,7 @@ class SectionNav {
     const week = this.app.week.start, href = this.hrefFor(this.current, week);
     if (location.hash !== href) history.replaceState(null, '', href);
     document.querySelectorAll('section.view').forEach(v => { v.hidden = v.dataset.view !== this.current; });
+    document.querySelector('.main').dataset.section = this.current;   // the plan has its own page width (sidebar.css)
     document.querySelector('.topbtns').hidden = this.current !== 'plan';   // roster buttons only next to the roster
     document.querySelector('.top').hidden = this.current === 'nhl'         // the week's summary is not about the day's games
       || (this.current === 'cal' && this.app.calendarView.outlook);        // nor about several weeks
