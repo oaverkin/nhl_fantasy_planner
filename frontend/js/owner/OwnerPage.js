@@ -8,7 +8,7 @@ class OwnerPage {
     this.weeks = this.calendar.weeksFrom(this.today, WEEKS_SHOWN, '9999');   // the running matchup and the next two
     this.shown = null;       // start of the finished matchup in the log, or null for the current ones
     this.tasks = null;       // { list, ctx, failed } as last loaded
-    this.only = '';          // the part of the tasks to show: 'planned', 'todo' or '' for both
+    this.only = '';          // the part of the tasks to show: 'planned', 'todo', 'full' or '' for all
     this.busy = 0;
   }
 
@@ -62,8 +62,9 @@ class OwnerPage {
       data.apply(d.data);
       data.lineups = Object.assign({}, ...days.map(x => x.lu));
       const found = OwnerTasks.build({ data, plans: PlanRepository.fromRaw(d.plans), moves: new LineupMoves(d.plans[MOVES_FILE_KEY]), status: d.status }, weeks, calendar, today);
-      const { times } = await this.api.stampOwnerTasks(found.todo.map(x => x.key));
+      const { times } = await this.api.stampOwnerTasks([...found.todo, ...found.full].map(x => x.key));
       const list = OwnerTasks.order(found, { ...d.times, ...times });
+      // a full bench is a choice, not something to fix: not in the menu's number
       Html.byId('taskCount').textContent = list.planned.length + list.todo.length || '';
       document.querySelectorAll('[data-only]').forEach(b => { b.lastElementChild.textContent = list[b.dataset.only].length; });
       this.tasks = { list, ctx: { calendar, today, league: d.league, team: data.teamId }, failed: failed.map(([w, why]) => `<p class="ow-err" role="alert">Расстановка тура ${calendar.matchupId(w)} не загружена: ${Html.text(why)}</p>`).join('') };

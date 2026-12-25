@@ -1259,6 +1259,20 @@ test('задачи: на скамейке при свободном месте, 
   assert.deepStrictEqual(tasksOf(d).todo.map(x => [x.key, x.week, x.room]), [['bench|2026-12-26|A,C', '2026-12-21', 2]]);
 });
 
+test('задачи: на скамейке, когда мест нет', () => {
+  // three goalies for two slots
+  const g = (name, id) => [name, 5, 1, 0, '', '', '', id], lu = c => ({ [SAT]: [['A', 5, 1, 5, '', 1], ['B', 5, 1, 5, '', 2], ['C', 5, 1, 7, c, 3]] });
+  const roster = [g('A', 1), g('B', 2), g('C', 3)], keys = d => { const t = tasksOf(d); return [t.planned, t.todo, t.full].map(l => l.map(x => x.key)); };
+  assert.deepStrictEqual(keys(taskData(roster, lu(''))), [[], [], ['full|2026-12-26|C']]);
+  assert.deepStrictEqual(keys(taskData(roster, lu('OUT')))[2], []);
+  // the plan drops him: no such line; it drops another goalie: there is room for him
+  const plan = name => ({ '2026-12-21': { players: ['A', 'B', 'C'].map(n => inPlan(n, { pos: 5, ...(n === name ? { dropped: true, dropFrom: SAT } : {}) })) } });
+  assert.deepStrictEqual(keys(taskData(roster, lu(''), plan('C'))).slice(1), [[], []]);
+  assert.deepStrictEqual(keys(taskData(roster, lu(''), plan('A'))).slice(1), [['bench|2026-12-26|C'], []]);
+  const html = OwnerTasks.html({ planned: [], todo: [], full: tasksOf(taskData(roster, lu(''))).full }, { calendar: cal, today: TODAY });
+  assert.ok(html.includes('все места заняты') && html.includes('href="/#plan/2026-12-21/2026-12-26"') && !html.includes('только в плане'));
+});
+
 test('задачи: смена статуса, место в IR и здоровый в IR', () => {
   const now = Date.UTC(2026, 11, 25), day = 86400000;
   const roster = [mate('Dtd', 1, 'DTD'), mate('Old', 2, 'DTD'), mate('Hurt', 3, 'OUT'), mate('Well', 4, '', 1), mate('Fine', 5), mate('Same', 6, 'IR', 1)];
@@ -1275,17 +1289,17 @@ test('задачи: смена статуса, место в IR и здоров�
 
 test('задачи: порядок, ссылки на тур и день, безопасный текст', () => {
   const x = (kind, day, more = {}) => ({ kind, key: kind + day, week: '2026-12-21', day, name: '<X', from: 7, to: 3, blocked: '', due: day, ...more });
-  const o = OwnerTasks.order({ planned: [x('mv', '2026-12-26'), x('add', '2026-12-27', { ot: '', wv: true })], todo: [x('bench', '2026-12-27', { names: ['<Y'], room: 1 }), x('inj', '2026-12-26', { inj: 'DTD', was: '', t: 5 })] },
+  const o = OwnerTasks.order({ planned: [x('mv', '2026-12-26'), x('add', '2026-12-27', { ot: '', wv: true })], todo: [x('bench', '2026-12-27', { names: ['<Y'], room: 1 }), x('inj', '2026-12-26', { inj: 'DTD', was: '', t: 5 })], full: [x('full', '2026-12-27', { names: ['<Z'] })] },
     { 'mv2026-12-26': 1, 'add2026-12-27': 2 });
   assert.deepStrictEqual([o.planned.map(q => q.t), o.todo.map(q => q.kind)], [[2, 1], ['inj', 'bench']]);
   const html = OwnerTasks.html(o, { calendar: cal, today: TODAY, league: 5, team: 8 });
   assert.ok(html.includes('href="/#plan/2026-12-21/2026-12-26"') && html.includes('leagueId=5&teamId=8') && html.includes('тур 13') && html.includes('заявка на вейверы 27 декабря'));
   assert.ok(!html.includes('<X') && !html.includes('<Y') && html.split('только в плане').length === 3);
-  assert.ok(OwnerTasks.html({ planned: [], todo: [] }, {}).includes('Задач нет'));
+  assert.ok(OwnerTasks.html({ planned: [], todo: [], full: [] }, {}).includes('Задач нет'));
   const ctx = { calendar: cal, today: TODAY, league: 5, team: 8 }, rows = h => h.split('class="ow-ev').length - 1;
-  assert.deepStrictEqual(['', 'planned', 'todo'].map(f => rows(OwnerTasks.html(o, ctx, f))), [4, 2, 2]);
+  assert.deepStrictEqual(['', 'planned', 'todo', 'full'].map(f => rows(OwnerTasks.html(o, ctx, f))), [5, 2, 2, 1]);
   assert.ok(!OwnerTasks.html(o, ctx, 'todo').includes('только в плане'));
-  assert.ok(OwnerTasks.html({ planned: [], todo: o.todo }, ctx, 'planned').includes('уже сделано на ESPN') && OwnerTasks.html({ planned: [], todo: [] }, {}, 'todo').includes('Задач нет'));
+  assert.ok(OwnerTasks.html({ planned: [], todo: o.todo, full: [] }, ctx, 'planned').includes('уже сделано на ESPN') && OwnerTasks.html({ planned: [], todo: [], full: [] }, {}, 'todo').includes('Задач нет'));
 });
 
 console.log('\nПройдено тестов: ' + passed);
