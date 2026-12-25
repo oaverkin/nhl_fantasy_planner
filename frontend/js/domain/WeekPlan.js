@@ -109,6 +109,9 @@ class WeekPlan {
   /** Adds from free agents; another team's player (ot, a trade) does not use the limit. */
   get plannedAdds() { return this.players.filter(p => p.added && !p.dropped && !p.ot).length; }
 
+  /** Something is planned here that ESPN does not have: an add, a drop or an IR move (done on ESPN = locked). */
+  get changed() { return this.players.some(p => !p.locked && !!(p.added || p.dropped || p.irAt)); }
+
   has(name) { return this.players.some(p => p.name === name && !p.dropped); }
 
   // --- actions ---
