@@ -247,7 +247,9 @@ nhl_fantasy_planner/
   возвращает слоты тура, как они стоят на ESPN, а добавления и отчисления не трогает.
 - **«Обновить состав на ESPN»** (локальная версия; онлайн кнопку видит только владелец сайта в своей команде). Кнопка заново читает расстановку с сайта и показывает окно: что
   изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
-  подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Меняются только слоты: игроки не
+  подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Каждый день меняется
+  отдельно: если ESPN переносит изменение на следующий день, программа возвращает его как было. Ваш игрок не уходит из слота ради того,
+  кто есть только в плане: такой обмен отправится, когда новый игрок появится на ESPN. Меняются только слоты: игроки не
   добавляются, не убираются и не переводятся в IR.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
   скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
@@ -554,7 +556,9 @@ nhl_fantasy_planner/
   перестановки" (undo the moves) puts the matchup's slots back as on ESPN and leaves adds and drops alone.
 - **"Обновить состав на ESPN" (update the lineup on ESPN)**: the local version; online only the site owner sees it, on his own team. The button reads the lineup from the site
   again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes
-  out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Only slots
+  out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Each day is changed on its own: if ESPN
+  copies a change to the next day, the app puts that day back. Your player does not leave his slot for someone who is only in
+  the plan: that swap goes once the new player is on ESPN. Only slots
   change: no player is added, dropped or put on IR.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
   the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row

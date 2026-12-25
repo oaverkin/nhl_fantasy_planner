@@ -9,7 +9,7 @@ from datetime import date, datetime
 
 from .espn_client import EspnError
 from .scoring_periods import ScoringPeriods
-from .settings import BENCH_SLOT_ID, ESPN_WRITE_API, ET, LINEUP_SLOTS
+from .settings import BENCH_SLOT_ID, ESPN_WRITE_API, ET, IR_SLOT_ID, LINEUP_SLOTS
 
 
 class EspnWriteClient:
@@ -76,40 +76,67 @@ class LineupWriter:
         return out
 
     def apply(self, days):
-        """Applies parsed days one by one: {date: {'ok': 1} or {'error': text}}. A failed day does not stop the others."""
+        """Applies parsed days one by one: {date: {'ok': 1} or {'error': text}}; 'warn' next to 'ok' if the day after
+        could not be kept as it was. A failed day does not stop the others.
+        ESPN copies a day's lineup to the days after it that have none of their own, so the last day goes first
+        (then its own lineup is already set) and _day puts back the day after."""
         with self._lock:
             periods = ScoringPeriods(self.client.pro_schedule())
             out = {}
-            for day in sorted(days):
+            for day in sorted(days, reverse=True):
                 try:
-                    self._day(day, days[day], periods)
-                    out[day.isoformat()] = {'ok': 1}
+                    warn = self._day(day, days[day], periods)
+                    out[day.isoformat()] = {'ok': 1, 'warn': warn} if warn else {'ok': 1}
                 except EspnError as e:
                     out[day.isoformat()] = {'error': str(e)}
-            return out
+            return dict(sorted(out.items()))
 
     def _day(self, day, moves, periods):
+        """Changes one day and leaves the day after as it was. Returns a warning if the latter failed, otherwise ''."""
         period = periods.period_of(day)
         if period is None or day < datetime.now(tz=ET).date():
             raise EspnError('Этот день уже прошёл или для него нет расписания.')
-        entries, current = self._read(period)
+        entries, current, last = self._read(period)
         self._check(moves, entries)
         if period < current:
             raise EspnError('ESPN уже закрыл этот игровой день.')
+        after = self._slots(period + 1) if period < last else None   # not read: nothing is sent
         failure = None
         try:
             self.writer.post(self._body(moves, period, current))
         except EspnError as e:
             failure = e   # after a lost connection the change may still have been made: the roster tells
         try:
-            now = {pid: e.get('lineupSlotId') for pid, e in self._read(period)[0].items()}
+            now = self._slots(period)
         except EspnError as e:
-            raise failure or EspnError('Запрос отправлен, но проверить результат не удалось: %s Обновите данные с ESPN.' % e)
+            raise failure or EspnError('Запрос отправлен, но проверить результат не удалось: %s Проверьте на сайте этот и следующие дни.' % e)
         if any(now.get(pid) != to for pid, _, to in moves):
             raise failure or EspnError('ESPN принял запрос, но слоты не поменялись. Проверьте этот день на сайте.')
+        return self._keep(period + 1, after, current) if after else ''
+
+    def _keep(self, period, before, current):
+        """Puts the day back to its slots before the change of the day before it, if ESPN has copied that change here.
+        From then on the day has its own lineup, and the days after it follow it again."""
+        try:
+            def copied():
+                return [(pid, slot, before[pid]) for pid, slot in self._slots(period).items()
+                        if before.get(pid, slot) != slot and IR_SLOT_ID not in (slot, before[pid])]
+            moves = copied()
+            if moves:
+                try:
+                    self.writer.post(self._body(moves, period, current))
+                except EspnError:
+                    pass   # the roster tells
+                moves = copied()
+        except EspnError:
+            moves = True
+        return 'ESPN мог перенести эти изменения и на следующие дни. Проверьте их.' if moves else ''
+
+    def _slots(self, period):
+        return {pid: e.get('lineupSlotId') for pid, e in self._read(period)[0].items()}
 
     def _read(self, period):
-        """({player id: roster entry} of my team that day, ESPN's current period)."""
+        """({player id: roster entry} of my team that day, ESPN's current period, the season's last one)."""
         resp = self.client.team_roster(period) or {}
         team = next((t for t in resp.get('teams', []) if t.get('id') == self.s.team_id), None)
         entries = ((team or {}).get('roster') or {}).get('entries') or []
@@ -117,7 +144,7 @@ class LineupWriter:
         current = status.get('transactionScoringPeriod') or status.get('latestScoringPeriod')
         if not entries or not current:
             raise EspnError('ESPN не отдал состав на этот день.')
-        return {e.get('playerId'): e for e in entries}, current
+        return {e.get('playerId'): e for e in entries}, current, status.get('finalScoringPeriod') or 0
 
     @staticmethod
     def _check(moves, entries):

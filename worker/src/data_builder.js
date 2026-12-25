@@ -104,9 +104,11 @@ export class PlannerDataBuilder {
     return { lu };
   }
 
-  /** These days have just been changed on ESPN: the next /api/lineups reads them again. */
+  /** These days have just been changed on ESPN: the next /api/lineups reads them and all later ones again
+   *  (ESPN may have copied the change to the days after). */
   forgetLineups(days) {
-    for (const d of days) this.dayLineups.delete(d);
+    const first = [...days].sort()[0];
+    for (const d of [...this.dayLineups.keys()]) if (d >= first) this.dayLineups.delete(d);
   }
 
   /** Reads the days into dayLineups; a day that failed is dropped from it, so nothing stale is shown. */

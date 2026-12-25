@@ -963,6 +963,34 @@ test('отправка на ESPN: день не уходит, пока слот 
   assert.deepStrictEqual([1, 2, 5, 11, 21, 112].map(EspnUpdateDialog.plural), ['изменение', 'изменения', 'изменений', 'изменений', 'изменение', 'изменений']);
 });
 
+test('отправка на ESPN: слот не освобождается для игрока, которого там ещё нет', () => {
+  const f = 'ABCDEFGHI'.split('').map((n, i) => [n, 2, 1, 3, '', i + 1]), u = [['U1', 2, 1, 6, '', 11], ['U2', 2, 1, 6, '', 12]];
+  const add = { name: '<New', pos: 2, team: 1, added: true };
+  const send = (rows, act, players = [...planOf(rows), add]) => {
+    const d = planDay(rows, {}, players); act(d);
+    const m = PlanLineup.moves(d); return EspnUpdate.day(planDay(rows, m, players), m);
+  };
+  const short = x => [x.changes.map(c => `${c.name}${c.from}${c.to}`), x.skipped.map(s => s.name), x.blocked];
+  const full = [...f, ...u], x = send(full, d => assert.ok(PlanLineup.move(d, '<New', 3, 'A')));
+  assert.deepStrictEqual(short(x), [[], ['<New', 'A'], '']);          // A plays: he keeps his place until New is there
+  assert.ok(!x.lost.includes('A'));                                    // so he is not left on the bench
+  assert.ok(x.skipped[1].why.includes('место в плане занимает <New'));
+  assert.ok(EspnUpdateDialog.dayHtml(x, true).includes('занимает &lt;New'));
+  // through UTIL: A to UTIL, U1 to the bench, New to F: both stay
+  const chain = send(full, d => { PlanLineup.move(d, 'A', 6, 'U1'); PlanLineup.move(d, '<New', 3, 'U1'); });
+  assert.deepStrictEqual(short(chain), [[], ['<New', 'U1', 'A'], '']);
+  // another player takes a place as well: that swap is sent
+  const both = [...full, ['Z', 2, 1, 7, '', 20]];
+  const y = send(both, d => { PlanLineup.move(d, '<New', 3, 'A'); PlanLineup.move(d, 'Z', 3, 'B'); });
+  assert.deepStrictEqual(short(y), [['B37', 'Z73'], ['<New', 'A'], '']);
+  // a player without a game may leave, and so may one the user benches while there is room
+  const idle = [['A', 2, 3, 3, '', 1], ...full.slice(1)];
+  assert.deepStrictEqual(short(send(idle, d => PlanLineup.move(d, '<New', 3, 'A')))[0], ['A37']);
+  assert.deepStrictEqual(short(send(f.slice(0, 5), d => PlanLineup.move(d, 'A', 7)))[0], ['A37']);
+  // on the ESPN roster at last: the whole swap goes
+  assert.deepStrictEqual(short(send([...full, ['<New', 2, 1, 7, '', 30]], d => PlanLineup.move(d, '<New', 3, 'A'), planOf([...full, ['<New', 2, 1, 7]])))[0], ['A37', '<New73']);
+});
+
 test('перестановки: если слот на ESPN с тех пор поменялся, прав ESPN', () => {
   const m = new LineupMoves(), row = (name, slot) => [name, 4, 1, slot, '', 1];
   m.set(LD, { Walker: 7, Same: 7, New: 3 }, { Walker: 6, Same: 6, New: null });

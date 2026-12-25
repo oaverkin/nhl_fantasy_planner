@@ -44,7 +44,8 @@ Checked in December 2026.
 - Do not put the owner's keys into `ESPN_S2`/`SWID`: those are used to read for everyone.
 - When ESPN answers 401 or 403, the keys have expired: copy fresh ones from espn.com and replace the secrets.
 - Previews never write: they have no `ACCESS_*` vars, and without sign-in writing is off.
-- Three ESPN requests per changed day plus the schedule.
+- Per changed day: five ESPN requests, two or three more if ESPN has copied the change to the day after and it is put back;
+  plus the schedule. ESPN accepts writes from Cloudflare (checked on 2026-12-25).
 
 ## Two leagues
 

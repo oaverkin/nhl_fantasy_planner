@@ -890,27 +890,34 @@ class PlanStoreTest(unittest.TestCase):
 
 
 class LineupClient(FakeClient):
-    """Both sides of ESPN for LineupWriter: the roster to read and the write host's post()."""
+    """Both sides of ESPN for LineupWriter: the roster to read and the write host's post().
+    As on ESPN, a period without a lineup of its own (own) has that of the one before it."""
     current = 64
+    last = 194
 
     def __init__(self):
         self.posts = []
         self.fail = None        # raised by post()
         self.ignore = False     # accept the request but change nothing
         self.locked = ()
-        self.slots = {1: 7, 2: 3, 3: 5, 4: 5, 5: 7, 6: 8}
+        self.own = {0: {1: 7, 2: 3, 3: 5, 4: 5, 5: 7, 6: 8}}
+        self.stuck = ()         # periods whose changes are accepted but not made
         self.eligible = {1: [3, 6, 7, 8], 2: [3, 6, 7, 8], 3: [5, 7, 8], 4: [5, 7, 8], 5: [5, 7, 8], 6: [3, 6, 7, 8]}
 
+    def slots(self, period):
+        return self.own[max(p for p in self.own if p <= period)]
+
     def team_roster(self, scoring_period=None):
-        return {'status': {'transactionScoringPeriod': self.current}, 'teams': [{'id': 8, 'roster': {'entries': [
+        return {'status': {'transactionScoringPeriod': self.current, 'finalScoringPeriod': self.last}, 'teams': [{'id': 8, 'roster': {'entries': [
             {'playerId': i, 'lineupSlotId': s, 'playerPoolEntry': {'lineupLocked': i in self.locked, 'player': {
                 'id': i, 'fullName': 'P%d' % i, 'defaultPositionId': 2, 'proTeamId': 9, 'eligibleSlots': self.eligible[i]}}}
-            for i, s in self.slots.items()]}}]}
+            for i, s in self.slots(scoring_period).items()]}}]}
 
     def post(self, body):
         self.posts.append(body)
-        if not self.ignore:
-            self.slots.update({x['playerId']: x['toLineupSlotId'] for x in body['items']})
+        p = body['scoringPeriodId']
+        if not self.ignore and p not in self.stuck:
+            self.own[p] = {**self.slots(p), **{x['playerId']: x['toLineupSlotId'] for x in body['items']}}
         if self.fail:
             raise self.fail
 
@@ -932,8 +939,34 @@ class LineupWriterTest(unittest.TestCase):
             'executionType': 'EXECUTE', 'items': [      # the one leaving the slot goes first
                 {'playerId': 2, 'type': 'LINEUP', 'fromLineupSlotId': 3, 'toLineupSlotId': 7},
                 {'playerId': 1, 'type': 'LINEUP', 'fromLineupSlotId': 7, 'toLineupSlotId': 3}]})
-        self.assertEqual(self._apply((1, 3, 6), day=self.today + timedelta(days=1)), {'ok': 1})
-        self.assertEqual([self.client.posts[1][k] for k in ('type', 'scoringPeriodId')], ['FUTURE_ROSTER', 65])
+        self.client.posts.clear()
+        self.assertEqual(self._apply((1, 7, 6), day=self.today + timedelta(days=1)), {'ok': 1})
+        self.assertEqual([self.client.posts[0][k] for k in ('type', 'scoringPeriodId')], ['FUTURE_ROSTER', 65])
+
+    def test_other_days_stay_as_they_were(self):
+        c, before = self.client, dict(self.client.slots(64))
+        self.assertEqual(self._apply((1, 7, 3), (2, 3, 7)), {'ok': 1})
+        self.assertEqual([p['scoringPeriodId'] for p in c.posts], [64, 65])      # the day after is put back
+        self.assertEqual([(c.slots(64)[1], c.slots(64)[2]), c.slots(65), c.slots(90)], [(3, 7), before, before])
+        c.posts.clear()
+        self.assertEqual(self._apply((1, 3, 6)), {'ok': 1})
+        self.assertEqual(len(c.posts), 1)                                       # it has its own lineup now
+
+    def test_several_days_at_once(self):
+        c, days = self.client, [self.today + timedelta(days=i) for i in range(4)]
+        before = dict(c.slots(64))
+        out = self.writer.apply({days[0]: [(1, 7, 3)], days[1]: [(1, 7, 6)], days[3]: [(1, 7, 3), (2, 3, 7)]})
+        self.assertEqual(out, {d.isoformat(): {'ok': 1} for d in (days[0], days[1], days[3])})
+        self.assertEqual([c.slots(p)[1] for p in range(64, 70)], [3, 6, 7, 3, 7, 7])
+        self.assertEqual([c.slots(66), c.slots(68)], [before, before])
+
+    def test_the_day_after_could_not_be_kept(self):
+        self.client.stuck = (65,)
+        r = self._apply((1, 7, 3))
+        self.assertEqual(r['ok'], 1)
+        self.assertIn('следующие дни', r['warn'])
+        self.client.last = 64                                                   # nothing after the season's last day
+        self.assertEqual(self._apply((1, 3, 7)), {'ok': 1})
 
     def test_refused_without_a_request(self):
         self.client.locked = (2,)
