@@ -1,5 +1,5 @@
 """Local HTTP server: serves frontend/, ESPN data at /api/data, today's score at /api/live,
-my lineups by day at /api/lineups, player search at /api/search, the player card at /api/player and plans at /api/plans."""
+my lineups by day at /api/lineups, changing them on ESPN at /api/espn/lineup, player search at /api/search, the player card at /api/player and plans at /api/plans."""
 import json
 import mimetypes
 import os
@@ -19,6 +19,7 @@ MIN_SEARCH, MAX_SEARCH = 3, 40   # player search text length
 class PlannerHandler(BaseHTTPRequestHandler):
     builder = None          # PlannerDataBuilder, set when the server is created
     plans = None            # PlanStore
+    lineup_writer = None    # LineupWriter, or None: lineups cannot be changed on ESPN
     static_dir = FRONTEND_DIR
 
     def log_message(self, *a):
@@ -49,7 +50,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
             return self._send(403, 'forbidden', 'text/plain')
         path = self.path.split('?')[0]
         if path == '/api/ping':
-            return self._json(200, {'live': True})
+            return self._json(200, {'live': True, 'write': self.lineup_writer is not None})
         if path == '/api/data':
             return self._api_data()
         if path == '/api/live':
@@ -70,16 +71,38 @@ class PlannerHandler(BaseHTTPRequestHandler):
         # the X-BSR header makes the browser send a preflight, so other sites cannot write plans
         if host not in ALLOWED_HOSTS or self.headers.get('X-BSR') != '1':
             return self._send(403, 'forbidden', 'text/plain')
-        if self.path.split('?')[0] != '/api/plans':
+        path = self.path.split('?')[0]
+        if path == '/api/espn/lineup' and self.lineup_writer:
+            return self._api_espn_lineup()
+        if path != '/api/plans':
             return self._send(404, 'not found', 'text/plain')
         try:
-            n = int(self.headers.get('Content-Length') or 0)
-            if not 0 < n <= MAX_BYTES:
-                raise ValueError('размер')
-            mtime = self.plans.write(json.loads(self.rfile.read(n).decode('utf-8')))
+            mtime = self.plans.write(self._body())
         except (ValueError, OSError) as e:
             return self._json(400, {'error': 'Не удалось сохранить планы: %s' % e})
         self._json(200, {'mt': mtime})
+
+    def _body(self):
+        """The JSON body of a POST; ValueError if it is missing, too long or not JSON."""
+        n = int(self.headers.get('Content-Length') or 0)
+        if not 0 < n <= MAX_BYTES:
+            raise ValueError('размер')
+        return json.loads(self.rfile.read(n).decode('utf-8'))
+
+    def _api_espn_lineup(self):
+        """Changes my lineup on ESPN: {'days': {date: [{id, from, to}]}} -> {'days': {date: {'ok': 1} or {'error': text}}}."""
+        try:
+            days = self.lineup_writer.parse(self._body())
+        except ValueError as e:
+            return self._json(400, {'error': 'Не удалось прочитать изменения: %s' % e})
+        try:
+            self._json(200, {'days': self.lineup_writer.apply(days)})
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка обновления состава: %s' % e})
+        finally:
+            self.builder.forget_lineups(days)
 
     def _api_data(self):
         query = self.path.partition('?')[2]
@@ -153,6 +176,6 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._send(200, f.read(), ctype)
 
 
-def make_server(builder, port, host='127.0.0.1', plans=None):
-    handler = type('BoundHandler', (PlannerHandler,), {'builder': builder, 'plans': plans or PlanStore()})
+def make_server(builder, port, host='127.0.0.1', plans=None, lineup_writer=None):
+    handler = type('BoundHandler', (PlannerHandler,), {'builder': builder, 'plans': plans or PlanStore(), 'lineup_writer': lineup_writer})
     return ThreadingHTTPServer((host, int(port)), handler)

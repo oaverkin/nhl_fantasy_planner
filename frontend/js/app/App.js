@@ -18,6 +18,7 @@ class App {
     this.dayPanel = new DayPanel(this);
     this.compare = new MatchupCompare(this.data, this.calendar, this.today);
     this.live = false;
+    this.canWrite = false;  // the server can change the lineup on ESPN (local version)
     this.lastSync = 0;      // time of the last successful ESPN refresh (ms)
     this.syncing = false;
     this.connecting = true;   // until the server has answered on page load (or has not)
@@ -29,6 +30,7 @@ class App {
     this.roster = new RosterTable(this);
     this.lineupBar = new LineupBar(this);
     this.slotMenu = new SlotMenu(this);
+    this.espnUpdate = new EspnUpdateDialog(this);
     this.matchupPanel = new MatchupPanel(this);
     this.scoreCard = new ScoreCard(this);
     this.nhl = new NhlScores(this);
@@ -292,9 +294,22 @@ class App {
     }
     state.loading.delete(start);
     if (state !== this.lineups) return;   // a newer sync has asked again
+    this._takeLineups(isos, lu);
+    if (!state.error) this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
+    this.render();
+  }
+
+  _takeLineups(isos, lu) {
     this.data.setLineups(isos, lu);
     isos.forEach(iso => { if (lu[iso]) this.moves.settle(iso, lu[iso]); });
-    if (!state.error) this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
+  }
+
+  /** Reads the lineups of the week on screen from ESPN right now; an error goes to the caller. */
+  async refreshLineups() {
+    const { days, firstIso, lastIso } = this.week;
+    const { lu } = await this.liveApi.fetchLineups(firstIso, lastIso, false);
+    this._takeLineups(days.map(d => d.iso), lu);
+    this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
     this.render();
   }
 
@@ -314,6 +329,7 @@ class App {
       return;
     }
     this.live = true;
+    this.canWrite = !!ping.write;
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
     this.render();
     // on page load the server may hand back data another tab got less than 5 minutes ago (auto = reuse allowed)

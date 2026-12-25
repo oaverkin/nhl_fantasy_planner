@@ -12,11 +12,13 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 from datetime import date, datetime, timedelta
 from backend.data_builder import PlannerDataBuilder  # noqa: E402
 from backend.espn_client import EspnError  # noqa: E402
 from backend.game_results import GameResults  # noqa: E402
 from backend.http_server import make_server  # noqa: E402
+from backend.lineup_writer import EspnWriteClient, LineupWriter  # noqa: E402
 from backend.matchup_score import MatchupScore  # noqa: E402
 from backend.opponents import Opponents  # noqa: E402
 from backend.player_card import PlayerCard  # noqa: E402
@@ -887,12 +889,114 @@ class PlanStoreTest(unittest.TestCase):
                 store.write([1])
 
 
+class LineupClient(FakeClient):
+    """Both sides of ESPN for LineupWriter: the roster to read and the write host's post()."""
+    current = 64
+
+    def __init__(self):
+        self.posts = []
+        self.fail = None        # raised by post()
+        self.ignore = False     # accept the request but change nothing
+        self.locked = ()
+        self.slots = {1: 7, 2: 3, 3: 5, 4: 5, 5: 7, 6: 8}
+        self.eligible = {1: [3, 6, 7, 8], 2: [3, 6, 7, 8], 3: [5, 7, 8], 4: [5, 7, 8], 5: [5, 7, 8], 6: [3, 6, 7, 8]}
+
+    def team_roster(self, scoring_period=None):
+        return {'status': {'transactionScoringPeriod': self.current}, 'teams': [{'id': 8, 'roster': {'entries': [
+            {'playerId': i, 'lineupSlotId': s, 'playerPoolEntry': {'lineupLocked': i in self.locked, 'player': {
+                'id': i, 'fullName': 'P%d' % i, 'defaultPositionId': 2, 'proTeamId': 9, 'eligibleSlots': self.eligible[i]}}}
+            for i, s in self.slots.items()]}}]}
+
+    def post(self, body):
+        self.posts.append(body)
+        if not self.ignore:
+            self.slots.update({x['playerId']: x['toLineupSlotId'] for x in body['items']})
+        if self.fail:
+            raise self.fail
+
+
+class LineupWriterTest(unittest.TestCase):
+    def setUp(self):
+        self.client = LineupClient()
+        self.writer = LineupWriter(Settings(swid='ME'), self.client, self.client)
+        self.today = datetime.now(tz=ET).date()
+
+    def _apply(self, *moves, day=None):
+        day = day or self.today
+        return self.writer.apply({day: list(moves)})[day.isoformat()]
+
+    def test_swap_today_and_later(self):
+        self.assertEqual(self._apply((1, 7, 3), (2, 3, 7)), {'ok': 1})
+        self.assertEqual(self.client.posts[0], {
+            'isLeagueManager': False, 'teamId': 8, 'memberId': '{ME}', 'type': 'ROSTER', 'scoringPeriodId': 64,
+            'executionType': 'EXECUTE', 'items': [      # the one leaving the slot goes first
+                {'playerId': 2, 'type': 'LINEUP', 'fromLineupSlotId': 3, 'toLineupSlotId': 7},
+                {'playerId': 1, 'type': 'LINEUP', 'fromLineupSlotId': 7, 'toLineupSlotId': 3}]})
+        self.assertEqual(self._apply((1, 3, 6), day=self.today + timedelta(days=1)), {'ok': 1})
+        self.assertEqual([self.client.posts[1][k] for k in ('type', 'scoringPeriodId')], ['FUTURE_ROSTER', 65])
+
+    def test_refused_without_a_request(self):
+        self.client.locked = (2,)
+        for moves, text in (
+                (((1, 3, 7),), 'изменилась'),            # another slot on ESPN than the user has seen
+                (((99, 7, 3),), 'изменилась'),           # not on the roster
+                (((2, 3, 7),), 'матч уже начался'),
+                (((1, 7, 5),), 'не подходит'),
+                (((1, 7, 8),), 'не подходит'),           # IR is never touched
+                (((6, 8, 3),), 'не подходит'),
+                (((5, 7, 5),), 'больше, чем мест')):     # a third goalie
+            self.assertIn(text, self._apply(*moves)['error'])
+        self.assertIn('прошёл', self._apply((1, 7, 3), day=self.today - timedelta(days=1))['error'])
+        self.client.current = 65
+        self.assertIn('закрыл', self._apply((1, 7, 3))['error'])
+        self.assertEqual(self.client.posts, [])
+
+    def test_result_is_read_back(self):
+        self.client.fail = EspnError('Нет ответа ESPN: timed out')
+        self.assertEqual(self._apply((1, 7, 3)), {'ok': 1})      # the answer was lost, the change was made
+        self.client.ignore = True
+        self.assertIn('timed out', self._apply((1, 3, 7))['error'])
+        self.client.fail = None
+        self.assertIn('не поменялись', self._apply((1, 3, 7))['error'])
+
+    def test_a_failed_day_does_not_stop_the_others(self):
+        tomorrow = self.today + timedelta(days=1)
+        out = self.writer.apply({self.today: [(1, 3, 7)], tomorrow: [(1, 7, 3)]})
+        self.assertEqual([list(x) for x in out.values()], [['error'], ['ok']])
+
+    def test_parse(self):
+        ok = {'id': 1, 'from': 7, 'to': 3}
+        self.assertEqual(LineupWriter.parse({'days': {'2027-01-05': [ok]}}), {date(2027, 1, 5): [(1, 7, 3)]})
+        for bad in ([], {}, {'days': {}}, {'days': {'x': [ok]}}, {'days': {'2027-01-05': []}}, {'days': {'2027-01-05': [ok, ok]}},
+                    {'days': {'2027-01-05': [{'id': '1', 'from': 7, 'to': 3}]}}, {'days': {'2027-01-05': [{'id': True, 'from': 7, 'to': 3}]}},
+                    {'days': {'2027-01-05': ['x']}}):
+            with self.assertRaises(ValueError):
+                LineupWriter.parse(bad)
+
+    def test_request_and_errors(self):
+        seen = []
+
+        def answer(code, body):
+            def urlopen(req, timeout=None):
+                seen.append(req)
+                raise urllib.error.HTTPError(req.full_url, code, '', {}, io.BytesIO(body))
+            return urlopen
+        c = EspnWriteClient(Settings(espn_s2='KEY', swid='{ME}'))
+        for code, body, text in ((409, b'{"messages": ["Slot is full"]}', 'Slot is full'), (500, b'<html>', '(500).'),
+                                 (400, b'[]', '(400).'), (401, b'', 'ключи')):
+            with mock.patch('backend.lineup_writer.urllib.request.urlopen', answer(code, body)), self.assertRaises(EspnError) as e:
+                c.post({'items': []})
+            self.assertIn(text, str(e.exception))
+            self.assertNotIn('KEY', str(e.exception))
+        self.assertEqual((seen[0].get_method(), seen[0].host), ('POST', 'lm-api-writes.fantasy.espn.com'))
+
+
 class ServerTest(unittest.TestCase):
-    def _run(self, client):
+    def _run(self, client, writer=None):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         srv = make_server(PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())), 0,
-                          plans=PlanStore(os.path.join(self._tmp.name, 'plans.json')))
+                          plans=PlanStore(os.path.join(self._tmp.name, 'plans.json')), lineup_writer=writer)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.shutdown)
         port = srv.server_address[1]
@@ -900,7 +1004,7 @@ class ServerTest(unittest.TestCase):
 
     def test_routes(self):
         get = self._run(FakeClient())
-        self.assertEqual(json.load(get('/api/ping')), {'live': True})
+        self.assertEqual(json.load(get('/api/ping')), {'live': True, 'write': False})
         self.assertIn('roster', json.load(get('/api/data')))
         self.assertEqual(json.load(get('/api/data?want=500,x'))['pa'], [])
         self.assertIn('hs', json.load(get('/api/data?from=bad')))
@@ -932,6 +1036,26 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(c.exception.code, 400)
         post(b'{"w": {"players": []}}', {'X-BSR': '1'})
         self.assertEqual(json.load(get('/api/plans'))['plans'], {'w': {'players': []}})
+
+    def test_espn_lineup_route(self):
+        client = LineupClient()
+        writer = LineupWriter(Settings(swid='{ME}'), client, client)
+        url = self._run(client, writer)('/api/ping').url.rsplit('/api', 1)[0]
+        self.assertEqual(json.load(urllib.request.urlopen(url + '/api/ping')), {'live': True, 'write': True})
+        day = datetime.now(tz=ET).date().isoformat()
+        body = json.dumps({'days': {day: [{'id': 1, 'from': 7, 'to': 3}]}}).encode()
+        post = lambda b, hdr, base=url: urllib.request.urlopen(urllib.request.Request(
+            base + '/api/espn/lineup', data=b, headers=hdr, method='POST'))
+        for b, hdr, code in ((body, {}, 403), (b'{}', {'X-BSR': '1'}, 400), (b'x', {'X-BSR': '1'}, 400)):
+            with self.assertRaises(urllib.error.HTTPError) as c:
+                post(b, hdr)
+            self.assertEqual(c.exception.code, code)
+        self.assertEqual(client.posts, [])
+        self.assertEqual(json.load(post(body, {'X-BSR': '1'})), {'days': {day: {'ok': 1}}})
+        other = self._run(LineupClient())('/api/ping').url.rsplit('/api', 1)[0]     # a server without the writer
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            post(body, {'X-BSR': '1'}, other)
+        self.assertEqual(c.exception.code, 404)
 
     def test_player_card_route(self):
         get = self._run(CardClient())
@@ -973,7 +1097,7 @@ class ServerTest(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             release.set()
             time.sleep(0.3)                      # the build finishes and the server tries to answer
-            self.assertEqual(json.load(get('/api/ping')), {'live': True})
+            self.assertEqual(json.load(get('/api/ping')), {'live': True, 'write': False})
         self.assertEqual(err.getvalue(), '')
 
 

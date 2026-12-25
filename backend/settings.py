@@ -15,8 +15,11 @@ CONFIG_PATH = os.path.join(PROJECT_ROOT, 'espn_config.json')
 PLANS_PATH = os.path.join(PROJECT_ROOT, 'espn_plans.json')   # week plans; kept next to the project (for example in OneDrive)
 
 ESPN_API = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/fhl/seasons/{season}'
+ESPN_WRITE_API = 'https://lm-api-writes.fantasy.espn.com/apis/v3/games/fhl/seasons/{season}'   # see lineup_writer.py
 GOALIE_POSITION_ID = 5
 IR_SLOT_ID = 8
+BENCH_SLOT_ID = 7
+LINEUP_SLOTS = {3: 9, 4: 6, 6: 2, 5: 2}   # {slot id: places}: F, D, UTIL, G (SLOT_LIMITS on the page)
 FORECAST_DAYS = 60            # how many days of schedule the page gets
 WAIVER_STATUS = 'WAIVERS'
 BOARD_URL = 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=%s'   # public scoreboard, no keys

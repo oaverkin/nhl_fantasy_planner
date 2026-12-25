@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/SlotMenu.js', 'ui/LineupBar.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
-const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
+const { IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -936,6 +936,31 @@ test('перестановки: хранение, прошедшие дни, с�
   m.clear([LD]);
   assert.deepStrictEqual([m.toJSON(), new LineupMoves(null).toJSON(), new LineupMoves([1]).toJSON()], [{}, {}, {}]);
   assert.deepStrictEqual(PlanRepository.fromRaw({ _lineup: { [LD]: { A: 3 } } }), {});   // not taken for a week's plan
+});
+
+test('отправка на ESPN: только перестановки, остальное с причиной', () => {
+  const rows = [['A', 2, 1, 7, '', 11], ['B', 2, 2, 3, '', 12], ['On', 2, 3, 7, '', 13], ['Ir', 4, 1, 8, 'IR', 14], ['NoId', 4, 1, 7, '', null]];
+  const players = planOf(rows); Object.assign(players[3], { ir: false, ir0: true, irAt: '2026-12-24' });
+  players.push({ name: 'New', pos: 2, team: 1, added: true, from: '2026-12-25' });
+  const moves = { A: 3, B: 7, On: 3, Ir: 4, NoId: 4, New: 3 }, d = lineupData(rows, { 3: { [LD]: ['X', 1, 5, 1] } });
+  d.schedule = new Schedule({ 1: ['AAA', [LD]], 2: ['BBB', []], 3: ['CCC', [LD]] });
+  const u = EspnUpdate.day(PlanLineup.day(d, players, LD, LD, '2026-12-21', moves), moves);
+  assert.deepStrictEqual(u.changes, [{ id: 11, name: 'A', from: 7, to: 3 }, { id: 12, name: 'B', from: 3, to: 7 }]);
+  assert.deepStrictEqual(u.skipped.map(s => s.name), ['On', 'Ir', 'NoId', 'New']);
+  assert.deepStrictEqual(EspnUpdate.body([u]), { days: { [LD]: [{ id: 11, from: 7, to: 3 }, { id: 12, from: 3, to: 7 }] } });
+});
+
+test('отправка на ESPN: день не уходит, пока слот на ESPN держит убранный в плане', () => {
+  const rows = [['Old', 5, 1, 5, '', 1], ['G2', 5, 1, 5, '', 2], ['G3', 5, 1, 7, '', 3]], players = planOf(rows), moves = { G3: 5 };
+  Object.assign(players[0], { dropped: true, dropFrom: '2026-12-25' });
+  const u = EspnUpdate.day(planDay(rows, moves, players), moves);
+  assert.ok(u.changes.length === 1 && u.blocked.includes('Old') && u.blocked.includes('G'));
+  assert.strictEqual(EspnUpdate.day(planDay(rows), {}).blocked, '');
+  const html = EspnUpdateDialog.dayHtml(u, true);
+  assert.ok(!html.includes('checkbox') && html.includes('Не будет отправлено'));
+  assert.ok(EspnUpdateDialog.dayHtml({ ...u, blocked: '' }, true).includes('G3: Bench → <b>G</b>'));
+  assert.ok(EspnUpdateDialog.dayHtml(u, true, { error: '<b>x' }).includes('Не применено: &lt;b&gt;x'));
+  assert.deepStrictEqual([1, 2, 5, 11, 21, 112].map(EspnUpdateDialog.plural), ['изменение', 'изменения', 'изменений', 'изменений', 'изменение', 'изменений']);
 });
 
 test('меню слота и строка над таблицей: тексты и экранирование', () => {

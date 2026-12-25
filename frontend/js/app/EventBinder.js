@@ -50,9 +50,12 @@ class EventBinder {
     Html.byId('playerCard').addEventListener('click', e => { if (e.target === e.currentTarget) a.playerCard.close(); });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (a.playerCard.isOpen) a.playerCard.close();
+      if (a.espnUpdate.isOpen) a.espnUpdate.close();
+      else if (a.playerCard.isOpen) a.playerCard.close();
       else if (a.teamPicker.isOpen) a.teamPicker.close();
     });
+    Html.byId('espnUpdate').addEventListener('click', e => a.espnUpdate.onClick(e));
+    Html.byId('espnUpdate').addEventListener('change', e => a.espnUpdate.onDay(e));
     // cloud version: the league and team picker (the first choice cannot be closed without choosing)
     Html.byId('teamChange').addEventListener('click', () => a.teamPicker.open(false));
     Html.byId('tpLeague').addEventListener('change', () => a.teamPicker.fillTeams());
@@ -86,6 +89,7 @@ class EventBinder {
     if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }
     if (action === 'fav') { a.toggleFavorite(b.dataset.name); return; }
     if (action === 'lufill') { a.fillLineup(b.dataset.date ? [b.dataset.date] : undefined); return; }
+    if (action === 'espnupdate') { a.espnUpdate.open(); return; }
     if (action === 'lureset') { a.resetLineup(); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
     if (action === 'add') {

@@ -8,6 +8,7 @@ from .config_store import ConfigStore
 from .data_builder import PlannerDataBuilder
 from .espn_client import EspnClient, EspnError
 from .http_server import make_server
+from .lineup_writer import LineupWriter
 from .plan_store import PlanStore
 from .team_lookup import find_team_id
 
@@ -38,7 +39,7 @@ def main():
     builder = PlannerDataBuilder(settings, client)
     try:
         plans = PlanStore()
-        server = make_server(builder, settings.port, plans=plans)
+        server = make_server(builder, settings.port, plans=plans, lineup_writer=LineupWriter(settings, client))
     except OSError:
         sys.exit('Порт %s занят. Закройте другой запуск программы или смените port в espn_config.json.' % settings.port)
     url = 'http://127.0.0.1:%s/' % settings.port
