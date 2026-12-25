@@ -50,6 +50,18 @@ Checked in December 2026.
 - An opening asks ESPN for today's and yesterday's transactions, the names of the players in them and the last two matchups.
 - Previews have no Access and no database, so the panel cannot be opened there.
 
+### Tasks (`frontend/js/owner/OwnerTasks.js`, `worker/src/owner_tasks.js`)
+
+- The page works the tasks out itself with the planner's own classes (`PlanSteps`, `PlanLineup`, `EspnUpdate`), from the owner's plans saved
+  in D1 and fresh ESPN data: `/api/owner/plan` and `/api/owner/lineups`. So a move made on ESPN is no longer a task. Nothing is
+  written back to the plans.
+- The Worker keeps only the times, in `owner_cache` (kind `tasks`): `planned` is stamped when the owner saves the plans, `found` when the
+  panel first sees a task, `status` holds the last injury status of each player, the one before it and when the change was noticed.
+- Until the hourly check exists, a status change is noticed only when the panel is opened.
+- Links open the plan at the matchup and the day: `/#plan/<Monday>/<day>`. The day is used once and leaves the address.
+- An opening costs the same ESPN requests as opening the planner on each of the three matchups; answers up to 5 minutes old are
+  reused, except after "Обновить".
+
 ### Errors and users (`worker/src/site_log.js`)
 
 - **Errors.** `handleApi` saves every 5xx answer in the D1 table `site_errors` with the same text that goes to the log (`logText`: no

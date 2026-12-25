@@ -11,6 +11,16 @@ class WeekPlan {
     return new WeekPlan([...WeekPlan._rosterRows(roster, weekStart, weekEnd), ...drops.filter(g => WeekPlan._playedIn(g, weekStart)).map(g => ({ ...g }))]);
   }
 
+  /** The plan of a week that is not over: the saved one (or a fresh one if fresh) from the current roster, with players dropped
+   *  during the week and with adds and drops planned on earlier (not finished) weeks.
+   *  plans: { week: WeekPlan }, weeks: starts of the weeks in order, data: LeagueData. */
+  static forWeek(start, { plans, weeks, data, calendar, today }, fresh = false) {
+    const end = calendar.end(start), drops = data.dropsFor(start, end);
+    const earlier = weeks.filter(w => w < start && !calendar.isPast(w, today)).map(w => plans[w]);
+    const base = (!fresh && plans[start]) || WeekPlan.fresh(data.roster, start, drops, end);
+    return base.withDrops(drops, data.roster, start, end).carryFrom(earlier, data.roster, start, end);
+  }
+
   /** A dropped player's ghost has days in the week: he left after its first day. */
   static _playedIn(ghost, weekStart) { return ghost.dropFrom > weekStart; }
 

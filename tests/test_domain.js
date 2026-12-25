@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnUpdateDialog.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/OwnerTasks.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
-const { OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
+const api = new Function(src + '\nreturn {OwnerTasks,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS};')();
+const { OwnerTasks, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -772,10 +772,11 @@ test('перебор состава: все дни, худший день в ш�
 });
 
 test('адрес страницы: раздел и тур', () => {
-  assert.deepStrictEqual(SectionNav.parse('#vs/2026-12-28'), { section: 'vs', week: '2026-12-28' });
-  assert.deepStrictEqual(SectionNav.parse('#agents'), { section: 'agents', week: '' });   // old bookmarks
-  assert.deepStrictEqual(SectionNav.parse('#nope/2026-12-28'), { section: '', week: '' });
-  assert.deepStrictEqual(SectionNav.parse(''), { section: '', week: '' });
+  assert.deepStrictEqual(SectionNav.parse('#vs/2026-12-28'), { section: 'vs', week: '2026-12-28', day: '' });
+  assert.strictEqual(SectionNav.parse('#plan/2026-12-28/2026-12-30').day, '2026-12-30');
+  assert.deepStrictEqual(SectionNav.parse('#agents'), { section: 'agents', week: '', day: '' });   // old bookmarks
+  assert.deepStrictEqual(SectionNav.parse('#nope/2026-12-28'), { section: '', week: '', day: '' });
+  assert.deepStrictEqual(SectionNav.parse(''), { section: '', week: '', day: '' });
   // the default week is not written to the address
   const nav = Object.create(SectionNav.prototype);
   nav.app = { defaultWeekStart: () => '2026-12-21', isPastWeek: w => w < '2026-12-21' };
@@ -1227,6 +1228,60 @@ test('пользователи: визит словами, доступ, под�
   assert.ok(html.includes('&lt;T') && !html.includes('<T') && html.split('доступ закрыт').length === 2 && html.includes('команда не выбрана'));
   assert.deepStrictEqual([SiteUsers.count({ users, access: 'ok' }), SiteUsers.count({ users, access: 'off' })], [2, 3]);
   assert.ok(SiteUsers.note({ access: 'off' }).includes('CF_ACCESS_TOKEN') && SiteUsers.note({ access: 'код <403' }).includes('&lt;403'));
+});
+
+/** What the owner's tasks are built from: team 1 plays on December 26 and January 2. roster rows as in /api/data. */
+const taskData = (roster, lu, raw = {}, status = {}) => {
+  const data = new LeagueData();
+  data.apply({ roster, sk: [['New', 2, 1, 5, '', 0, 50]], g: [], start: '2026-12-21', tid: 8, teams: { 1: ['AAA', ['2026-12-26', '2027-01-02']] } });
+  data.lineups = lu;
+  return { data, plans: PlanRepository.fromRaw(raw), moves: new LineupMoves(raw._lineup), status };
+};
+const TW = ['2026-12-21', '2026-12-28'], TODAY = '2026-12-25', SAT = '2026-12-26';
+const tasksOf = d => OwnerTasks.build(d, TW, cal, TODAY, Date.UTC(2026, 11, 25));
+const mate = (name, id, inj = '', ir = 0) => [name, 2, 1, ir, '', '', inj, id];
+const inPlan = (name, more = {}) => ({ name, pos: 2, team: 1, ir: false, ir0: false, added: false, dropped: false, ...more });
+
+test('задачи: перестановка и добавление только из плана, сделанное на ESPN уходит', () => {
+  const roster = [mate('A', 1), mate('B', 2)], rows = (a, b) => ({ [SAT]: [['A', 2, 1, a, '', 1], ['B', 2, 1, b, '', 2]] });
+  const raw = { '2026-12-21': { players: [inPlan('A'), inPlan('B', { dropped: true, dropFrom: '2026-12-27' }), inPlan('New', { id: 50, added: true, from: '2026-12-27' })] }, _lineup: { [SAT]: { A: [3, 7] } } };
+  const { planned, todo } = tasksOf(taskData(roster, rows(7, 3), raw));
+  assert.deepStrictEqual(planned.map(x => x.key).sort(), ['add|2026-12-21|New', 'drop|2026-12-21|B', 'mv|2026-12-26|A|3']);
+  assert.deepStrictEqual(todo, []);   // A is on ESPN's bench, but the plan already seats him
+  assert.deepStrictEqual(tasksOf(taskData(roster, rows(3, 3), raw)).planned.map(x => x.kind).sort(), ['add', 'drop']);
+  // New came and B left on ESPN
+  assert.deepStrictEqual(tasksOf(taskData([mate('A', 1), mate('New', 50)], {}, { ...raw, _lineup: {} })).planned, []);
+});
+
+test('задачи: на скамейке при свободном месте, по дням', () => {
+  const lu = { [SAT]: [['A', 2, 1, 7, '', 1], ['B', 2, 1, 7, 'OUT', 2], ['C', 2, 1, 7, '', 3]], '2027-01-02': [['A', 2, 1, 3, '', 1]] };
+  const d = taskData([mate('A', 1), mate('B', 2, 'OUT', 1), mate('C', 3)], lu);
+  assert.deepStrictEqual(tasksOf(d).todo.map(x => [x.key, x.week, x.room]), [['bench|2026-12-26|A,C', '2026-12-21', 2]]);
+});
+
+test('задачи: смена статуса, место в IR и здоровый в IR', () => {
+  const now = Date.UTC(2026, 11, 25), day = 86400000;
+  const roster = [mate('Dtd', 1, 'DTD'), mate('Old', 2, 'DTD'), mate('Hurt', 3, 'OUT'), mate('Well', 4, '', 1), mate('Fine', 5), mate('Same', 6, 'IR', 1)];
+  const status = { Dtd: { was: '', t: now - day }, Old: { was: '', t: now - 8 * day }, Fine: { was: 'DTD', t: now - day } };
+  assert.deepStrictEqual(tasksOf(taskData(roster, {}, {}, status)).todo.map(x => [x.name, x.canIR, x.back]), [['Dtd', false, false], ['Well', false, true]]);   // both IR slots are taken
+  const todo = tasksOf(taskData(roster.slice(0, 4), {}, {}, status)).todo, hurt = todo.find(x => x.name === 'Hurt');
+  assert.ok(hurt.canIR && hurt.t === null && OwnerTasks.text(hurt) === '<b>Hurt</b> <span class="ow-tag b">OUT</span>');
+  assert.strictEqual(OwnerTasks.text(todo.find(x => x.name === 'Dtd')), '<b>Dtd</b> теперь <span class="ow-tag k">DTD</span>, был здоров');
+  assert.ok(OwnerTasks.text(todo.find(x => x.name === 'Well')).includes('здоров, а стоит в IR'));
+  const raw = { '2026-12-21': { players: [inPlan('Hurt', { ir: true, irAt: SAT })] } };
+  const both = tasksOf(taskData([mate('Hurt', 3, 'OUT')], {}, raw));
+  assert.deepStrictEqual([both.planned.map(x => x.key), both.todo], [['ir|2026-12-21|Hurt'], []]);   // one task, not two
+});
+
+test('задачи: порядок, ссылки на тур и день, безопасный текст', () => {
+  const x = (kind, day, more = {}) => ({ kind, key: kind + day, week: '2026-12-21', day, name: '<X', from: 7, to: 3, blocked: '', due: day, ...more });
+  const o = OwnerTasks.order({ planned: [x('mv', '2026-12-26'), x('add', '2026-12-27', { ot: '', wv: true })], todo: [x('bench', '2026-12-27', { names: ['<Y'], room: 1 }), x('inj', '2026-12-26', { inj: 'DTD', was: '', t: 5 })] },
+    { 'mv2026-12-26': 1, 'add2026-12-27': 2 });
+  assert.deepStrictEqual([o.planned.map(q => q.t), o.todo.map(q => q.kind)], [[2, 1], ['inj', 'bench']]);
+  const html = OwnerTasks.html(o, { calendar: cal, today: TODAY, league: 5, team: 8 });
+  assert.ok(html.includes('href="/#plan/2026-12-21/2026-12-26"') && html.includes('leagueId=5&teamId=8') && html.includes('тур 13') && html.includes('заявка на вейверы 27 декабря'));
+  assert.ok(!html.includes('<X') && !html.includes('<Y') && html.split('только в плане').length === 3);
+  assert.ok(OwnerTasks.html({ planned: [], todo: [] }, {}).includes('Задач нет'));
 });
 
 console.log('\nПройдено тестов: ' + passed);

@@ -61,6 +61,17 @@ class LiveApi {
   /** The owner's panel: { team, r: [[matchup, opponent, won, lost, tied, result]] } up to the running matchup. */
   fetchOwnerResults(matchup) { return LiveApi.json('/api/owner/results?p=' + matchup); }
 
+  /** The owner's panel: { data (as fetchData), plans, times: { key: ms }, status: { name: { was, t } }, league }. */
+  fetchOwnerPlan(from, auto) { return LiveApi.json(`/api/owner/plan?from=${from}${auto ? '&auto=1' : ''}`); }
+
+  /** The same as fetchLineups for the owner's team, whatever team is chosen. */
+  fetchOwnerLineups(from, to, auto) { return LiveApi.json(`/api/owner/lineups?from=${from}&to=${to}${auto ? '&auto=1' : ''}`); }
+
+  /** { times: { key: ms } }: when each of these tasks was first seen; the others are forgotten. */
+  stampOwnerTasks(keys) {
+    return LiveApi.json('/api/owner/tasks', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ keys }) });
+  }
+
   /** The owner's panel: { errors: [rows of SiteErrors.rowHtml] }. */
   fetchOwnerErrors() { return LiveApi.json('/api/owner/errors'); }
 

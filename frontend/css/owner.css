@@ -27,6 +27,9 @@
 .ow-t small{font-size:12px}
 .ow-ev code{font-size:12px;user-select:all}
 .ow-fixed p{color:var(--mut)}
+/* tasks: planned ones stand out */
+.ow-plan{background:var(--acc-s);margin:0 -8px 4px;padding:8px;border-radius:8px;border:0}
+.ow-plan .step-ic,.ow-plan .ow-tag.a{background:#fff}
 /* users */
 .ow-us{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:8px 0;border-top:1px solid var(--line2);font-size:14px}
 .ow-us:first-child{border-top:0}
@@ -36,6 +39,7 @@
 .ow-tag{display:inline-block;border-radius:5px;padding:0 6px;font-size:12px;font-weight:650;white-space:nowrap}
 .ow-tag.a{background:var(--acc-s);color:var(--acc)}
 .ow-tag.k{background:var(--amb-s);color:var(--amb)}
+.ow-tag.b{background:var(--bad-s);color:var(--bad)}
 .ow-tag.m{background:var(--past);color:var(--mut)}
 @media (min-width:1101px){.ow{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.ow-full{grid-column:1/-1}}
 /* the season's results */
