@@ -104,11 +104,11 @@ Expected, not a problem:
 - outcome `canceled`: the page was closed or reloaded before the answer;
 - `/favicon.ico` 404.
 
-## Changing the lineup on ESPN
+## Changing the lineup and the roster on ESPN
 
 - **Only the site owner can do it online**, on the default team (`LEAGUE_ID`/`TEAM_ID`): the ESPN keys give access to a whole
   ESPN account, so the members' keys are not stored. `writeSettings` in `worker/src/lineup_writer.js` checks each request;
-  for everyone else `/api/espn/lineup` answers 404 and the page and the guide do not mention it.
+  for everyone else `/api/espn/lineup` and `/api/espn/swaps` answer 404 and the page and the guide do not mention it.
 - **Secrets of the Worker** (Settings → Variables and Secrets, type Secret): `OWNER_EMAIL` (the e-mail he signs in with),
   `OWNER_ESPN_S2`, `OWNER_SWID`. If one is missing, writing is off for him too. The public repository must not name the e-mail.
 - Do not put the owner's keys into `ESPN_S2`/`SWID`: those are used to read for everyone.
@@ -116,6 +116,8 @@ Expected, not a problem:
 - Previews never write: they have no `ACCESS_*` vars, and without sign-in writing is off.
 - Per changed day: five ESPN requests, two or three more if ESPN has copied the change to the day after and it is put back;
   plus the schedule. ESPN accepts writes from Cloudflare (checked on 2026-12-25).
+- Per swap (`roster_writer.js`): six ESPN requests, up to four more while the roster does not show the change yet, one more
+  for the team names if the player is taken. Hence at most 7 swaps in one request.
 
 ## Two leagues
 

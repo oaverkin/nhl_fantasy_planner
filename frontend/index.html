@@ -164,10 +164,19 @@
 
 <div class="pc-back" id="espnUpdate" hidden>
   <div class="pc card eu" role="dialog" aria-modal="true" aria-labelledby="euTitle">
-    <button type="button" class="pc-close" id="euClose" data-eu="close" aria-label="Закрыть">×</button>
-    <h2 id="euTitle">Обновить состав на ESPN</h2>
-    <div id="euBody" aria-live="polite"></div>
-    <div class="tpbtns" id="euBtns"></div>
+    <button type="button" class="pc-close" data-eu="close" aria-label="Закрыть">×</button>
+    <h2 class="eu-title" id="euTitle">Обновить состав на ESPN</h2>
+    <div class="eu-body" aria-live="polite"></div>
+    <div class="tpbtns eu-btns"></div>
+  </div>
+</div>
+
+<div class="pc-back" id="espnSwaps" hidden>
+  <div class="pc card eu" role="dialog" aria-modal="true" aria-labelledby="esTitle">
+    <button type="button" class="pc-close" data-eu="close" aria-label="Закрыть">×</button>
+    <h2 class="eu-title" id="esTitle">Сделать замены на ESPN</h2>
+    <div class="eu-body" aria-live="polite"></div>
+    <div class="tpbtns eu-btns"></div>
   </div>
 </div>
 
@@ -198,6 +207,7 @@
 <script src="js/domain/WeekPlan.js"></script>
 <script src="js/domain/PlanSummary.js"></script>
 <script src="js/domain/PlanSteps.js"></script>
+<script src="js/domain/EspnSwaps.js"></script>
 <script src="js/domain/DayTotals.js"></script>
 <script src="js/domain/EspnLineup.js"></script>
 <script src="js/domain/LineupMoves.js"></script>
@@ -226,7 +236,9 @@
 <script src="js/ui/RosterTable.js"></script>
 <script src="js/ui/LineupBar.js"></script>
 <script src="js/ui/SlotMenu.js"></script>
+<script src="js/ui/EspnDialog.js"></script>
 <script src="js/ui/EspnUpdateDialog.js"></script>
+<script src="js/ui/EspnSwapsDialog.js"></script>
 <script src="js/ui/RinkTip.js"></script>
 <script src="js/ui/WeekBoard.js"></script>
 <script src="js/ui/StepsStrip.js"></script>

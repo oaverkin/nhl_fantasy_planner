@@ -30,7 +30,7 @@
 
 ## Architecture
 
-The project is a Python/vanilla-JavaScript web app that runs locally or, with the server ported to JavaScript, on Cloudflare Workers. It reads ESPN data; the only thing it may change there is the slots of the user's own players, after a confirmation on the page (`backend/lineup_writer.py`; online `worker/src/lineup_writer.js`, for the site owner only).
+The project is a Python/vanilla-JavaScript web app that runs locally or, with the server ported to JavaScript, on Cloudflare Workers. It reads ESPN data; all it may change there is the slots of the user's own players and, for free agents, the roster (add and drop), after a confirmation on the page (`backend/lineup_writer.py`, `backend/roster_writer.py`; online the same names in `worker/src/`, for the site owner only).
 
 - `run.py` is the entry point; `backend/app.py` loads settings, starts the HTTP server, and opens the browser.
 - `backend/settings.py` owns project paths and ESPN/league constants. `backend/config_store.py` stores private cookies in the git-ignored `espn_config.json`.
@@ -46,12 +46,12 @@ The page gets all ESPN data from `/api/data` and plans from `/api/plans` of its 
 ## Data and calculation conventions
 
 - Dates used by schedule and action calculations are Eastern Time dates (`America/New_York`). Use `backend.settings.ET` or `frontend/js/utils/DateUtil.js`; do not substitute host-local dates.
-- The `LeagueCalendar`, `Week`, `AcquisitionLimit`, `SlotCalculator`, `PlayerRules`, `WeekPlan`, `PlanSummary`, and `DayTotals` classes are the core weekly-plan model. `EspnLineup` holds the real ESPN lineup of a day and `PlanLineup` the same day with the plan's roster moves and the slots chosen on the page (`LineupMoves`); neither must feed the plan's numbers. `EspnUpdate` turns the difference between the two into the changes to send. A week's plan with what carries over from the earlier weeks is made by `WeekPlan.forWeek` only. `NhlCalendar` derives its gains from the plan's slot state (`SlotCalculator.roomFor`), so they match the free agent list. Put calculation logic in `frontend/js/domain/`, not UI classes.
+- The `LeagueCalendar`, `Week`, `AcquisitionLimit`, `SlotCalculator`, `PlayerRules`, `WeekPlan`, `PlanSummary`, and `DayTotals` classes are the core weekly-plan model. `EspnLineup` holds the real ESPN lineup of a day and `PlanLineup` the same day with the plan's roster moves and the slots chosen on the page (`LineupMoves`); neither must feed the plan's numbers. `EspnUpdate` turns the difference between the two into the changes to send, and `EspnSwaps` the due adds and drops of `PlanSteps` into swaps. A week's plan with what carries over from the earlier weeks is made by `WeekPlan.forWeek` only. `NhlCalendar` derives its gains from the plan's slot state (`SlotCalculator.roomFor`), so they match the free agent list. Put calculation logic in `frontend/js/domain/`, not UI classes.
 - The current league setup is 9 F, 6 D, 2 UTIL, 2 G, 2 IR, and 24 active roster slots. Acquisition rules also depend on matchup game days, not calendar days.
 - ESPN data is often represented by numeric IDs and compact arrays. In the frontend, verify the existing row layouts and column contracts in `LeagueData`, `StatsPacker` output, `PlanMerger`, and `DayTotals` before changing payload fields.
 - `StatsPacker` preserves ESPN's skater/goalie stat-column order. Player-stat arrays are positional: update both the packer labels/constants and consumers together.
 - `PlannerDataBuilder.build()` is the server payload source. Optional week-history/game-result failures are intentionally converted to empty defaults, while required roster/team failures raise `EspnError`.
-- `EspnClient` and the public NHL requests must remain read-only. All writes to ESPN live in `backend/lineup_writer.py` and its port `worker/src/lineup_writer.js` (change both): lineup slots only, never retried, checked against a fresh roster before and after. The Worker's write route answers 404 to everyone but the site owner on the default team (`writeSettings`). Never log credentials.
+- `EspnClient` and the public NHL requests must remain read-only. All writes to ESPN live in `backend/lineup_writer.py` (lineup slots only) and `backend/roster_writer.py` (free agent adds and drops) and their ports in `worker/src/` (change both): never retried, checked against a fresh roster before and after. The Worker's write routes answer 404 to everyone but the site owner on the default team (`writeSettings`). Never log credentials.
 
 ## Frontend extension patterns
 
