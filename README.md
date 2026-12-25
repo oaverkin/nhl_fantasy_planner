@@ -3,7 +3,8 @@
 Планировщик недели для команды в ESPN NHL Fantasy (H2H Most Categories). Настроен на лигу Radio Tkachiki 66.
 Есть онлайн-версия для участников лиги и локальный запуск на своём компьютере; для другой лиги при первом локальном запуске указывается ссылка на команду.
 Показывает игры по дням, заполнение слотов (9 F, 6 D, 2 UTIL, 2 G), свободных агентов с прибавкой игр, лимит добавлений
-и статистику игроков. Программа **только читает** данные ESPN, ничего на сайте не меняет.
+и статистику игроков. Программа читает данные ESPN; единственное, что она может изменить
+на сайте, — слоты ваших игроков, только в локальной версии, по кнопке и после подтверждения.
 
 ![Планировщик: слева меню разделов и туров, сверху счёт матча, «Сегодня», «Замечания» и неделя площадками по слотам, ниже состав со статистикой по дням](docs/screenshot.png)
 
@@ -20,7 +21,7 @@
 4. **Дождитесь загрузки.** Состав, свободные агенты и расписание подтянутся с ESPN за несколько секунд. Свежие данные
    в любой момент загружает кнопка «Обновить данные с ESPN».
 5. **Составьте план.** Выберите тур в меню, уберите игрока кнопкой ✕, добавьте свободного агента кнопкой +. Полоса
-   «Что сделать» покажет, какие замены и в какой день нужно сделать на самом ESPN: планировщик там ничего не меняет.
+   «Что сделать» покажет, какие замены и в какой день нужно сделать на самом ESPN: добавления и замены планировщик не делает.
 
 Подробная справка со снимками экрана открывается по ссылке «Как пользоваться» в меню. Планы и избранное хранятся в
 облаке отдельно для каждого пользователя и каждой команды, поэтому они одинаковы на всех устройствах, где вы вошли под
@@ -78,6 +79,7 @@ nhl_fantasy_planner/
 │   ├── config_store.py          ConfigStore: чтение и запись ключей и настроек espn_config.json
 │   ├── team_lookup.py           ссылка на команду → лига и команда; поиск своей команды по SWID
 │   ├── espn_client.py           EspnClient: GET-запросы к ESPN, EspnError
+│   ├── lineup_writer.py         единственная запись на ESPN: слоты своих игроков, после подтверждения
 │   ├── stats_packer.py          StatsPacker: статистика игрока в порядке колонок ESPN
 │   ├── utils.py                 вспомогательные функции (дата по ET, название команды)
 │   ├── scoring_periods.py       ScoringPeriods: соответствие даты и игрового периода ESPN, дни игр команд НХЛ
@@ -240,8 +242,11 @@ nhl_fantasy_planner/
 - **Расстановка в плане.** Кнопка «Расставить игроков» над таблицей сажает играющих в свободные слоты на все оставшиеся
   дни тура и почти не трогает остальных. Для одного дня есть кнопка в панели дня. Слот можно выбрать и вручную: нажмите
   на клетку игрока или на слот в панели дня. Слоты, которые отличаются от ESPN, обведены, строка «В слотах по
-  расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами, на ESPN их пока
-  нужно переносить самому. «Вернуть как на ESPN» убирает их.
+  расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами. «Вернуть как на ESPN» убирает их.
+- **«Обновить состав на ESPN»** (только локальная версия). Кнопка заново читает расстановку с сайта и показывает окно: что
+  изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
+  подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Меняются только слоты: игроки не
+  добавляются, не убираются и не переводятся в IR. Онлайн-версия ESPN не меняет.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
   скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
   (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «на ESPN нет». Показываются три недели и прошлая.
@@ -378,6 +383,7 @@ nhl_fantasy_planner/
 │   ├── config_store.py          ConfigStore: reads and writes the keys and settings in espn_config.json
 │   ├── team_lookup.py           team link → league and team; finding your team by SWID
 │   ├── espn_client.py           EspnClient: GET requests to ESPN, EspnError
+│   ├── lineup_writer.py         the only writes to ESPN: my players' slots, after a confirmation
 │   ├── stats_packer.py          StatsPacker: player stats in ESPN column order
 │   ├── utils.py                 helpers (ET date, team name)
 │   ├── scoring_periods.py       ScoringPeriods: maps dates to ESPN scoring periods, NHL teams' game days
@@ -540,8 +546,12 @@ nhl_fantasy_planner/
   in the free slots on all remaining days of the matchup and moves as few others as possible; the day panel has a button
   for one day. A slot can also be chosen by hand: click a player's cell, or his slot in the day panel. Slots that differ
   from ESPN are outlined, and the "В слотах по расстановке" row shows the result. Players whose games have started and
-  those on IR stay put. The moves are saved with the plans; for now you make them on ESPN yourself. "Вернуть как на
+  those on IR stay put. The moves are saved with the plans. "Вернуть как на
   ESPN" (back to ESPN's) removes them.
+- **"Обновить состав на ESPN" (update the lineup on ESPN), local version only.** The button reads the lineup from the site
+  again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes
+  out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Only slots
+  change: no player is added, dropped or put on IR. The online version never changes anything on ESPN.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
   the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row
   without the bench and IR, with goalies separate. Players only in the plan are marked "на ESPN нет" (not on ESPN). Three weeks are shown, plus the previous one.

@@ -1,6 +1,6 @@
 // Link to the local program (backend): live ESPN sync with one button.
 class LiveApi {
-  /** The server's ping answer ({ live, cloud } in the cloud version), or null if the page runs without a server. */
+  /** The server's ping answer ({ live, cloud } in the cloud version; write: it can change the lineup on ESPN), or null if the page runs without a server. */
   async ping() {
     try {
       const r = await fetch('/api/ping');
@@ -52,6 +52,11 @@ class LiveApi {
   /** My lineups set on ESPN for the days from..to (today and later): { lu: { date: roster rows } }.
    *  auto: as in fetchData, days read less than 5 minutes ago may come from the server's memory. */
   fetchLineups(from, to, auto) { return LiveApi.json(`/api/lineups?from=${from}&to=${to}${auto ? '&auto=1' : ''}`); }
+
+  /** Local version only: changes my lineup on ESPN (body: EspnUpdate.body). { days: { date: { ok } or { error } } }. */
+  updateLineup(body) {
+    return LiveApi.json('/api/espn/lineup', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
 
   /** Player name search across all league teams: { p: rows like sk/g + owner, st: stats }. */
   async searchPlayers(query) {

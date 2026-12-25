@@ -205,6 +205,12 @@ class PlannerDataBuilder:
                 self._read_lineups(ask, ScoringPeriods(schedule))
             return {'lu': {d.isoformat(): self._lineups[d][1] for d in days if d in self._lineups}}
 
+    def forget_lineups(self, days):
+        """These days have just been changed on ESPN: the next /api/lineups reads them again."""
+        with self._lineups_lock:
+            for d in days:
+                self._lineups.pop(d, None)
+
     def _read_lineups(self, days, periods):
         """Reads the days into self._lineups; a day that failed is dropped from it, so nothing stale is shown."""
         def read(day):
