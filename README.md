@@ -242,7 +242,8 @@ nhl_fantasy_planner/
 - **Расстановка в плане.** Кнопка «Расставить игроков» над таблицей сажает играющих в свободные слоты на все оставшиеся
   дни тура и почти не трогает остальных. Для одного дня есть кнопка в панели дня. Слот можно выбрать и вручную: нажмите
   на клетку игрока или на слот в панели дня. Слоты, которые отличаются от ESPN, обведены, строка «В слотах по
-  расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами. «Вернуть как на ESPN» убирает их.
+  расстановке» показывает итог. Начатые матчи и IR не двигаются. Перестановки хранятся вместе с планами. Если
+  игрока потом переставили на самом ESPN, его старая перестановка в плане убирается, и над таблицей появляется сообщение. «Вернуть как на ESPN» убирает их.
 - **«Обновить состав на ESPN»** (только локальная версия). Кнопка заново читает расстановку с сайта и показывает окно: что
   изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
   подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Меняются только слоты: игроки не
@@ -546,7 +547,8 @@ nhl_fantasy_planner/
   in the free slots on all remaining days of the matchup and moves as few others as possible; the day panel has a button
   for one day. A slot can also be chosen by hand: click a player's cell, or his slot in the day panel. Slots that differ
   from ESPN are outlined, and the "В слотах по расстановке" row shows the result. Players whose games have started and
-  those on IR stay put. The moves are saved with the plans. "Вернуть как на
+  those on IR stay put. The moves are saved with the plans; if a player
+  is moved on ESPN after that, his old move is dropped from the plan and a message above the table says so. "Вернуть как на
   ESPN" (back to ESPN's) removes them.
 - **"Обновить состав на ESPN" (update the lineup on ESPN), local version only.** The button reads the lineup from the site
   again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes

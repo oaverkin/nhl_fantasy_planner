@@ -12,6 +12,7 @@ class App {
     this.favorites = this.favRepo.load();
     this.movesRepo = new MovesRepository();
     this.moves = this.movesRepo.load();   // slots chosen on the page (LineupMoves)
+    this.staleMoves = [];   // moves just forgotten because ESPN has changed since: [{ iso, name, slot, espn }]
     this.favNotice = '';     // message under the agent list filters (for example about the favorites limit)
     this.liveApi = new LiveApi();
     this.planSync = new PlanSync(this);
@@ -168,6 +169,7 @@ class App {
   switchWeek(start) {
     this._keepPlan();
     this.setWeek(start);
+    this.staleMoves = [];
     this.plan = this.planFor(start);
     this.loadLineups();   // before the render, so that it knows the slots are on the way
     this.render();
@@ -199,12 +201,14 @@ class App {
 
   /** Forgets the slots chosen on the page for the week on screen. */
   resetLineup() {
+    this.staleMoves = [];
     this.moves.clear(this.week.days.map(d => d.iso));
     this.render();
   }
 
   _keepMoves(days) {
-    days.forEach(day => this.moves.set(day.iso, PlanLineup.moves(day)));
+    this.staleMoves = [];   // the user has seen the message and moved on
+    days.forEach(day => this.moves.set(day.iso, PlanLineup.moves(day), PlanLineup.espnSlots(day)));
     this.render();
   }
 
@@ -301,7 +305,9 @@ class App {
 
   _takeLineups(isos, lu) {
     this.data.setLineups(isos, lu);
-    isos.forEach(iso => { if (lu[iso]) this.moves.settle(iso, lu[iso]); });
+    isos.forEach(iso => {
+      if (lu[iso]) this.staleMoves.push(...this.moves.settle(iso, lu[iso]).map(x => ({ iso, ...x })));
+    });
   }
 
   /** Reads the lineups of the week on screen from ESPN right now; an error goes to the caller. */

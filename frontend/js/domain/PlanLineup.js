@@ -137,6 +137,9 @@ class PlanLineup {
     PlanLineup._done(day);
   }
 
+  /** { name: slot on ESPN } of the day, for LineupMoves.set. */
+  static espnSlots(day) { return Object.fromEntries(day.rows.filter(r => r.espn !== null).map(r => [r.name, r.espn])); }
+
   /** What to keep of the day (LineupMoves.set): slots that differ from ESPN's, and every slot of a planned player who plays. */
   static moves(day) {
     return Object.fromEntries(day.rows
