@@ -17,10 +17,10 @@ import { addDays, etDate, parseIso, weekday } from '../worker/src/dates.js';
 import { pyRound } from '../worker/src/util.js';
 import { currentSeason, leaguesFromEnv } from '../worker/src/settings.js';
 
-let passed = 0;
+let passed = 0, failed = 0;
 async function test(name, fn) {
   try { await fn(); passed++; console.log('  ✓ ' + name); }
-  catch (e) { console.error('  ✗ ' + name + '\n    ' + e.message); process.exitCode = 1; }
+  catch (e) { console.error('  ✗ ' + name + '\n    ' + e.message); failed++; process.exitCode = 1; }
 }
 function eq(a, b, what) { if (a !== b) throw new Error(what + ': ' + a + ' !== ' + b); }
 const has = (text, part) => { if (!String(text).includes(part)) throw new Error(`no "${part}" in "${text}"`); };
@@ -354,14 +354,14 @@ await test('Access token: forged, foreign, expired and missing tokens are refuse
 });
 
 /** A league directory without ESPN: league 1 has teams 8 and 3, league 2 is not answering. */
-function fakeDirectory() {
+function fakeDirectory(more = []) {
   let asked = 0;
   const dir = new LeagueDirectory((id) => ({
     leagueTeams: async () => {
       asked++;
       if (id === 2) throw new EspnError('ESPN ответил ошибкой 503.');
       return { settings: { name: 'Radio Tkachiki 66' },
-        teams: [{ id: 8, name: 'Ястребы', abbrev: 'YAS' }, { id: 3, location: 'Big', nickname: 'Bears', abbrev: 'BB' }] };
+        teams: [{ id: 8, name: 'Ястребы', abbrev: 'YAS' }, { id: 3, location: 'Big', nickname: 'Bears', abbrev: 'BB' }, ...more] };
     },
   }));
   return { dir, asked: () => asked };
@@ -816,10 +816,10 @@ await test('roster writer: check and malformed bodies', async () => {
 });
 
 await test('swaps route: only the owner on the default team', async () => {
-  const env = { ...OWNER_ENV, LEAGUES: '1', DB: fakeD1() };
+  const env = { ...OWNER_ENV, TEAM_ID: '66', LEAGUES: '1', DB: fakeD1() };   // a team of its own: builders are kept between tests
   const e = swapEspn(), forgot = [];
   let got = null;
-  const deps = { makeBuilder: () => ({ forgetLineups: (d) => forgot.push(...d) }), directory: fakeDirectory().dir,
+  const deps = { makeBuilder: () => ({ forgetLineups: (d) => forgot.push(...d) }), directory: fakeDirectory([{ id: 66, name: 'Swaps' }]).dir,
     auth: new AccessAuth(TEAM_DOMAIN, AUD, certs), makeRosterWriter: (s, reads) => { got = { s, reads }; return rosterWriter(e); } };
   const xbsr = { 'X-BSR': '1' };
   const pick = (email, team) => cloudCall(env, deps, email, '/api/me', { method: 'POST', headers: xbsr, body: JSON.stringify({ league: 1, team }) });
@@ -827,14 +827,14 @@ await test('swaps route: only the owner on the default team', async () => {
   const send = (email, body = { swaps: [{ add: 11, drop: 1 }] }, headers = xbsr) =>
     cloudCall(env, deps, email, '/api/espn/swaps', { method: 'POST', headers, body: JSON.stringify(body) });
   const nope = JSON.stringify((await cloudCall(env, deps, 'a@x.ru', '/api/nope')).body);
-  await pick('a@x.ru', 8);
+  await pick('a@x.ru', 66);
   for (const call of [check, send]) {
     const other = await call('a@x.ru');
     eq(other.status + JSON.stringify(other.body), 404 + nope, 'looks like any unknown address');
   }
-  await pick('boss@x.ru', 3);
-  eq((await check('boss@x.ru')).status + (await send('boss@x.ru')).status, 808, 'the owner on another team');
   await pick('boss@x.ru', 8);
+  eq((await check('boss@x.ru')).status + (await send('boss@x.ru')).status, 808, 'the owner on another team');
+  await pick('boss@x.ru', 66);
   eq((await send('boss@x.ru', undefined, {})).status, 403, 'no X-BSR');
   eq((await send('boss@x.ru', { swaps: [] })).status, 400, 'malformed');
   eq(got, null, 'ESPN not touched so far');
@@ -1086,4 +1086,4 @@ await test('hourly check: one roster request, changed statuses with their hour, 
   eq(asked.length, 0, 'nothing on previews');
 });
 
-console.log('Пройдено тестов: ' + passed);
+console.log('Пройдено тестов: ' + passed + (failed ? ', упало: ' + failed : ''));
