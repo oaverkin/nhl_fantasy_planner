@@ -230,6 +230,8 @@ nhl_fantasy_planner/
   (статистика есть в карточке игрока). Над составом — счёт матча, блок «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под заголовком тура — его итоги одной строкой.
   Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
+  У добавленного в плане есть ещё «Сбросить»: взять игрока и отпустить его в том же туре, не дожидаясь его прихода на ESPN.
+  День сброса выбирается в его строке, не раньше чем на следующий день после прихода; добавление всё равно идёт в лимит.
   Кнопка «Отменить добавления и отчисления» возвращает состав выбранного тура, как он есть на ESPN (переводы в IR тоже отменяются, перестановки по слотам остаются). Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: блок над составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на него, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
@@ -554,7 +556,8 @@ nhl_fantasy_planner/
   "NHL games", "NHL calendar" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
   (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" block (today's games in slots,
   yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The matchup's totals fit in one line under its
-  title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), ↺ brings a dropped one
+  title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), «Сбросить» (Drop) on a planned add
+  lets him go later in the same matchup before ESPN even has him (the day after he comes at the earliest; the add still counts), ↺ brings a dropped one
   back, IR moves to IR. "Отменить добавления и отчисления" (undo adds and drops) returns the selected matchup to the ESPN roster; planned IR moves are undone too, chosen slots stay. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
 - **Matchup score**: a block above the roster, the category score (W-L-T) against the opponent with their season
   record and standing, as on ESPN. Click it to open all 20 categories with each team's overall score; won categories are green.

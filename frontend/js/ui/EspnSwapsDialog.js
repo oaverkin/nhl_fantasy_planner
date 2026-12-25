@@ -35,7 +35,8 @@ class EspnSwapsDialog extends EspnDialog {
   _review() {
     const s = this.swaps, n = s.chosen.length, any = s.rows.some(r => !s.blocked(r));
     const list = s.rows.map((r, i) => EspnSwapsDialog.rowHtml(s, r, i)).join('') +
-      (s.gone.length ? `<p class="note">Уже не в вашем составе: ${s.gone.map(x => Html.text(x)).join(', ')}.</p>` : '');
+      (s.gone.length ? `<p class="note">Уже не в вашем составе: ${s.gone.map(x => Html.text(x)).join(', ')}.</p>` : '') +
+      (s.waiting.length ? `<p class="note">Сбросить можно будет, когда игрок придёт в состав на ESPN: ${s.waiting.map(x => `${Html.text(x.name)} (${DateUtil.formatDay(x.iso)})`).join(', ')}.</p>` : '');
     if (!any) return this._draw((s.rows.length ? '' : '<p>В плане нет замен.</p>') + list, EspnDialog.CLOSE);
     const full = s.noRoom, wait = s.mustWait(), clock = wait ? ' через <span class="eu-clock"></span>' : `: ${n}`;
     const notes = full ? `<p class="eu-bad">Для ${Html.text(full)} нет места в составе: выберите, кого сбросить вместо него.</p>` : '';

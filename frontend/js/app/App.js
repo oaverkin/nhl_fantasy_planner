@@ -256,7 +256,7 @@ class App {
     const ids = new Set();
     this._keepPlan();
     Object.keys(this.plans).filter(w => !this.isPastWeek(w)).map(w => this.plans[w]).forEach(w => (w && w.players || [])
-      .forEach(p => { if (p.added && !p.dropped && p.id) ids.add(p.id); }));
+      .forEach(p => { if (p.added && p.id) ids.add(p.id); }));
     return [...ids];
   }
 
