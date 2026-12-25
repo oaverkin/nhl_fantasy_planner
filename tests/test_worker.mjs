@@ -749,6 +749,9 @@ function swapEspn(over = {}) {
     },
     playersByIds: async (ids) => ({ players: ids.filter((i) => e.pool[i])
       .map((i) => ({ id: i, status: e.pool[i][0], onTeamId: e.pool[i][1], player: { fullName: 'P' + i } })) }),
+    first: Date.now() - 1000,      // start of the day's first game
+    proSchedule: async () => ({ settings: { proTeams: [{ id: 9, abbrev: 'DAL', proGamesByScoringPeriod: {
+      64: e.first ? [{ date: e.first + 1000 }, { date: e.first }] : [], 63: [{ date: Date.now() - 86400000 }] } }] } }),
     teams: async () => [{ id: 3, name: 'Rivals' }, { id: 8, name: 'Mine' }],
     post: async (body) => {
       e.posts.push(body);
@@ -802,7 +805,12 @@ await test('roster writer: check and malformed bodies', async () => {
   const e = swapEspn({ undroppable: [2] });
   e.pool[1] = ['ONTEAM', 8];
   const c = await rosterWriter(e).check([11, 13, 14, 1, 99]);
-  eq(JSON.stringify(c.roster) + c.used, '[[1,"P1",3,1],[2,"P2",7,0],[3,"P3",8,1]]2', 'roster');
+  eq(JSON.stringify(c.roster) + JSON.stringify(c.used), '[[1,"P1",3,1],[2,"P2",7,0],[3,"P3",8,1]]{"10":2}', 'roster');
+  eq(`${c.day} ${c.next}`, addDays(TODAY, 1) + ' null', 'the first game has started');
+  const later = async (first) => { e.first = first; const x = await rosterWriter(e).check([]); return `${x.day} ${x.next}`; };
+  const soon = Date.now() + 5000;
+  eq(await later(soon), `${TODAY} ${soon}`, 'before it');
+  eq(await later(null), TODAY + ' null', 'no games that day');
   eq([11, 13, 14, 1, 99].map((i) => c.players[i].st + (c.players[i].team || '')).join(), 'free,waivers,takenRivals,mine,none', 'players');
   eq(JSON.stringify((await rosterWriter(e).check([])).players) + e.posts.length, '{}0', 'nobody to add');
   eq(JSON.stringify(RosterWriter.parse({ swaps: [{ add: 11, drop: 1 }, { add: 12, drop: null }, { drop: 2 }] })), '[[11,1],[12,null],[null,2]]', 'parsed');

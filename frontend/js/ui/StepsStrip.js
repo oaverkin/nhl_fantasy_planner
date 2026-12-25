@@ -11,15 +11,14 @@ class StepsStrip {
     const days = this.app.planSteps(), card = Html.byId('stepsCard');
     card.hidden = !days.length;
     card.innerHTML = days.length
-      ? `<h3>Что сделать</h3><div class="strip-clip"><div class="strip-days">${days.map(d => this.dayHtml(d)).join('')}</div></div>${this.app.canWrite ? StepsStrip.swapsHtml(days, this.app.today) : ''}` : '';
+      ? `<h3>Что сделать</h3><div class="strip-clip"><div class="strip-days">${days.map(d => this.dayHtml(d)).join('')}</div></div>${this.app.canWrite ? StepsStrip.swapsHtml(days) : ''}` : '';
   }
 
-  /** The button that makes the adds and drops on ESPN: only on their day, before it the day is named. */
-  static swapsHtml(days, today) {
-    const later = EspnSwaps.later(days, today)[0], due = EspnSwaps.due(days, today).length;
-    if (!due && !later) return '';
-    return `<div class="swapbar"><button type="button" data-a="espnswaps"${due ? '' : ' disabled'}>Сделать замены на ESPN</button>` +
-      `<span class="note">${due ? 'Покажет список и спросит подтверждение.' : `Можно будет ${DateUtil.formatDay(later.iso)}: ESPN делает замену сразу.`}</span></div>`;
+  /** The button that makes the planned adds and drops on ESPN, whatever their day. */
+  static swapsHtml(days) {
+    if (!EspnSwaps.moves(days).length) return '';
+    return '<div class="swapbar"><button type="button" data-a="espnswaps">Сделать замены на ESPN</button>' +
+      '<span class="note">Покажет список и спросит подтверждение.</span></div>';
   }
 
   dayHtml(day) {

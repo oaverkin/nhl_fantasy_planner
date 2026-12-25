@@ -1,5 +1,5 @@
 // Maps ESPN scoring periods to ET dates (backend/scoring_periods.py).
-import { addDays, dayNum, etDate } from './dates.js';
+import { addDays, dayNum, etDate, isoOf } from './dates.js';
 
 export class ScoringPeriods {
   /** Period number = date - offset; the offset comes from the game schedule, not from today. */
@@ -21,6 +21,17 @@ export class ScoringPeriods {
 
   periodOf(day) {
     return this.offset === null ? null : dayNum(day) - this.offset;
+  }
+
+  /** The date of a scoring period, or null without a schedule. */
+  dayOf(period) {
+    return this.offset === null ? null : isoOf(period + this.offset);
+  }
+
+  /** When the period's first NHL game starts (ms), or null if there are no games. */
+  firstGame(period) {
+    const starts = this.schedule.settings.proTeams.flatMap((t) => ((t.proGamesByScoringPeriod || {})[period] || []).map((g) => g.date));
+    return starts.length ? Math.min(...starts) : null;
   }
 
   /** {NHL team id: [abbreviation, [ET dates with a game from start to end]]}. */

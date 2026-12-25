@@ -3,10 +3,12 @@ confirmed the list of swaps on the page. No waiver claims, no trades, no IR move
 A swap is one ESPN transaction: the player is dropped only if the other one is added."""
 import threading
 import time
+from datetime import timedelta
 
 from .espn_client import EspnError
 from .lineup_writer import EspnRefused, EspnWriteClient
 from .my_team import MyTeam
+from .scoring_periods import ScoringPeriods
 from .settings import WAIVER_STATUS
 from .utils import team_name
 
@@ -36,32 +38,40 @@ class RosterWriter:
         return rows
 
     def check(self, ids):
-        """What the page shows before sending: {'roster': [[id, name, slot, 1 if ESPN lets me drop him]], 'used': adds made
-        in the current matchup, 'players': {id: {'st': free, waivers, taken, mine or none, 'team': the owner's name}}}."""
-        roster, _, used = self._read()
+        """What the page shows before sending: {'roster': [[id, name, slot, 1 if ESPN lets me drop him]], 'used': {matchup:
+        adds made}, 'players': {id: {'st': free, waivers, taken, mine or none, 'team': the owner's name}}, 'day': the date a swap
+        made now counts from, 'next': when that becomes the day after (the start of the day's first NHL game, ms) or None,
+        'now': the server's time}."""
+        roster, current, used = self._read()
+        periods, now = ScoringPeriods(self.client.pro_schedule()), int(time.time() * 1000)
+        day, first = periods.day_of(current), periods.first_game(current)
+        if day and first and first <= now:
+            day, first = day + timedelta(days=1), None
         return {'roster': [[i, self._name(p, i), slot, 0 if p.get('droppable') is False else 1] for i, (slot, p) in roster.items()],
-                'used': used, 'players': {i: {'st': st, **({'team': team} if team else {})}
+                'used': used, 'day': day and day.isoformat(), 'next': first, 'now': now, 'players': {i: {'st': st, **({'team': team} if team else {})}
                                           for i, (st, team, _) in self._players(ids).items()}}
 
     def apply(self, swaps):
         """Makes parsed swaps one by one: [{'ok': 1} or {'error': text}] in the same order. A failed swap does not stop
         the others, but after one whose result is unknown nothing more is sent."""
         with self._lock:
-            out, unknown = [], False
+            out, unknown, state = [], '', None
             for add, drop in swaps:
                 if unknown:
                     out.append({'error': 'Не отправлено: неизвестно, чем закончилась предыдущая замена.'})
                     continue
                 try:
-                    unknown = self._swap(add, drop)
+                    state = state or self._read()        # the roster after a swap is the one before the next
+                    unknown, state = self._swap(add, drop, state)
                     out.append({'error': unknown} if unknown else {'ok': 1})
                 except EspnError as e:
                     out.append({'error': str(e)})
             return out
 
-    def _swap(self, add, drop):
-        """One swap. EspnError: it was not made. Returns '' if it was, or the text for an unknown result."""
-        roster, current, _ = self._read()
+    def _swap(self, add, drop, state):
+        """One swap on the roster just read (state). EspnError: it was not made. Returns ('', the new state) if it was,
+        or the text for an unknown result instead of ''."""
+        roster, current, _ = state
         if drop is not None:
             if drop not in roster:
                 raise EspnError('Игрока, которого вы сбрасываете, уже нет в вашем составе.')
@@ -83,14 +93,14 @@ class RosterWriter:
             if i:
                 self.sleep(self.PAUSE)
             try:
-                now = self._read()[0]
+                state = self._read()
             except EspnError as e:
-                return 'Запрос отправлен, но проверить результат не удалось: %s Проверьте состав на сайте ESPN.' % e
-            if (add is None or add in now) and (drop is None or drop not in now):
-                return ''
+                return 'Запрос отправлен, но проверить результат не удалось: %s Проверьте состав на сайте ESPN.' % e, None
+            if (add is None or add in state[0]) and (drop is None or drop not in state[0]):
+                return '', state
         if failure:
-            return '%s Замена могла примениться позже: проверьте состав на сайте ESPN.' % failure
-        return 'ESPN принял запрос, но состав не поменялся. Проверьте его на сайте ESPN.'
+            return '%s Замена могла примениться позже: проверьте состав на сайте ESPN.' % failure, None
+        return 'ESPN принял запрос, но состав не поменялся. Проверьте его на сайте ESPN.', None
 
     @staticmethod
     def _refusal(st, name, team):
@@ -113,21 +123,21 @@ class RosterWriter:
         return out
 
     def _read(self):
-        """({player id: (slot, player)}, ESPN's current period, adds made in the current matchup). The roster is that of
+        """({player id: (slot, player)}, ESPN's current period, {matchup: adds made}). The roster is that of
         the next period: after the day's first game ESPN makes the changes from the next day."""
         resp = self.client.team_roster() or {}
         status = resp.get('status') or {}
         current = status.get('transactionScoringPeriod') or status.get('latestScoringPeriod')
         if not current:
             raise EspnError('ESPN не отдал состав.')
-        acq = MyTeam(self.s, resp, None).acquisitions()
+        used = MyTeam(self.s, resp, None).acquisitions()['used']
         if current < (status.get('finalScoringPeriod') or 0):
             resp = self.client.team_roster(current + 1)
         entries = (MyTeam(self.s, resp, None).team.get('roster') or {}).get('entries') or []
         if not entries:
             raise EspnError('ESPN не отдал состав.')
         return ({e.get('playerId'): (e.get('lineupSlotId'), (e.get('playerPoolEntry') or {}).get('player') or {}) for e in entries},
-                current, acq['used'].get(str(acq['cur'])) or 0)
+                current, used)
 
     @staticmethod
     def _name(player, pid):

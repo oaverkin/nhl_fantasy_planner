@@ -116,8 +116,8 @@ Expected, not a problem:
 - Previews never write: they have no `ACCESS_*` vars, and without sign-in writing is off.
 - Per changed day: five ESPN requests, two or three more if ESPN has copied the change to the day after and it is put back;
   plus the schedule. ESPN accepts writes from Cloudflare (checked on 2026-12-25).
-- Per swap (`roster_writer.js`): six ESPN requests, up to four more while the roster does not show the change yet, one more
-  for the team names if the player is taken. Hence at most 7 swaps in one request.
+- Per swap (`roster_writer.js`): four ESPN requests, up to four more while the roster does not show the change yet, one more
+  for the team names if the player is taken; two for the first roster. Opening the window: four or five. Hence at most 7 swaps in one request.
 
 ## Two leagues
 

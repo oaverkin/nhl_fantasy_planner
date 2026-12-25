@@ -4,7 +4,9 @@
 import { EspnError } from './espn_client.js';
 import { EspnRefused, EspnWriteClient } from './lineup_writer.js';
 import { MyTeam } from './my_team.js';
+import { ScoringPeriods } from './scoring_periods.js';
 import { WAIVER_STATUS } from './settings.js';
+import { addDays } from './dates.js';
 import { teamName } from './util.js';
 
 const nameOf = (player, pid) => player.fullName || `Игрок ${pid}`;
@@ -36,13 +38,21 @@ export class RosterWriter {
     return rows;
   }
 
-  /** What the page shows before sending: {roster: [[id, name, slot, 1 if ESPN lets me drop him]], used: adds made
-   *  in the current matchup, players: {id: {st: free, waivers, taken, mine or none, team: the owner's name}}}. */
-  async check(ids) {
-    const { roster, used } = await this.read();
+  /** What the page shows before sending: {roster: [[id, name, slot, 1 if ESPN lets me drop him]], used: {matchup: adds
+   *  made}, players: {id: {st: free, waivers, taken, mine or none, team: the owner's name}}, day: the date a swap made now
+   *  counts from, next: when that becomes the day after (the start of the day's first NHL game, ms) or null, now: the server's time}. */
+  async check(ids, now = Date.now()) {
+    const { roster, current, used } = await this.read();
+    const periods = new ScoringPeriods(await this.client.proSchedule());
+    let day = periods.dayOf(current);
+    let next = periods.firstGame(current);
+    if (day && next && next <= now) { day = addDays(day, 1); next = null; }
     return {
       roster: [...roster].map(([i, { slot, player }]) => [i, nameOf(player, i), slot, player.droppable === false ? 0 : 1]),
       used,
+      day,
+      next,
+      now,
       players: Object.fromEntries([...await this.players(ids)].map(([i, { st, team }]) => [i, team ? { st, team } : { st }])),
     };
   }
@@ -52,13 +62,15 @@ export class RosterWriter {
   async apply(swaps) {
     const out = [];
     let unknown = '';
+    let state = null;
     for (const [add, drop] of swaps) {
       if (unknown) {
         out.push({ error: 'Не отправлено: неизвестно, чем закончилась предыдущая замена.' });
         continue;
       }
       try {
-        unknown = await this.swap(add, drop);
+        state = state || await this.read();     // the roster after a swap is the one before the next
+        ({ unknown, state } = await this.swap(add, drop, state));
         out.push(unknown ? { error: unknown } : { ok: 1 });
       } catch (e) {
         if (!(e instanceof EspnError)) throw e;
@@ -68,9 +80,10 @@ export class RosterWriter {
     return out;
   }
 
-  /** One swap. EspnError: it was not made. Returns '' if it was, or the text for an unknown result. */
-  async swap(add, drop) {
-    const { roster, current } = await this.read();
+  /** One swap on the roster just read (state). EspnError: it was not made. Returns {unknown: '', state: the new one}
+   *  if it was, or the text for an unknown result in unknown. */
+  async swap(add, drop, state) {
+    const { roster, current } = state;
     if (drop !== null) {
       if (!roster.has(drop)) throw new EspnError('Игрока, которого вы сбрасываете, уже нет в вашем составе.');
       const { player } = roster.get(drop);
@@ -89,17 +102,17 @@ export class RosterWriter {
     }
     for (let i = 0; i < RosterWriter.READS; i++) {
       if (i) await this.sleep(RosterWriter.PAUSE_MS);
-      let now;
       try {
-        now = (await this.read()).roster;
+        state = await this.read();
       } catch (e) {
         if (!(e instanceof EspnError)) throw e;
-        return `Запрос отправлен, но проверить результат не удалось: ${e.message} Проверьте состав на сайте ESPN.`;
+        return { unknown: `Запрос отправлен, но проверить результат не удалось: ${e.message} Проверьте состав на сайте ESPN.`, state: null };
       }
-      if ((add === null || now.has(add)) && (drop === null || !now.has(drop))) return '';
+      const now = state.roster;
+      if ((add === null || now.has(add)) && (drop === null || !now.has(drop))) return { unknown: '', state };
     }
-    if (failure) return `${failure.message} Замена могла примениться позже: проверьте состав на сайте ESPN.`;
-    return 'ESPN принял запрос, но состав не поменялся. Проверьте его на сайте ESPN.';
+    if (failure) return { unknown: `${failure.message} Замена могла примениться позже: проверьте состав на сайте ESPN.`, state: null };
+    return { unknown: 'ESPN принял запрос, но состав не поменялся. Проверьте его на сайте ESPN.', state: null };
   }
 
   static refusal(st, name, team) {
@@ -125,21 +138,21 @@ export class RosterWriter {
     return out;
   }
 
-  /** {roster: Map of player id to {slot, player}, current: ESPN's current period, used: adds made in the current matchup}.
+  /** {roster: Map of player id to {slot, player}, current: ESPN's current period, used: {matchup: adds made}}.
    *  The roster is that of the next period: after the day's first game ESPN makes the changes from the next day. */
   async read() {
     let resp = (await this.client.teamRoster()) || {};
     const status = resp.status || {};
     const current = status.transactionScoringPeriod || status.latestScoringPeriod;
     if (!current) throw new EspnError('ESPN не отдал состав.');
-    const acq = new MyTeam(this.s, resp, null).acquisitions();
+    const { used } = new MyTeam(this.s, resp, null).acquisitions();
     if (current < (status.finalScoringPeriod || 0)) resp = await this.client.teamRoster(current + 1);
     const entries = (new MyTeam(this.s, resp, null).team.roster || {}).entries || [];
     if (!entries.length) throw new EspnError('ESPN не отдал состав.');
     return {
       roster: new Map(entries.map((e) => [e.playerId, { slot: e.lineupSlotId, player: (e.playerPoolEntry || {}).player || {} }])),
       current,
-      used: acq.used[String(acq.cur)] || 0,
+      used,
     };
   }
 

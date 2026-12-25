@@ -1,5 +1,5 @@
 """Maps ESPN scoring periods to calendar dates (ET)."""
-from datetime import timedelta
+from datetime import date, timedelta
 
 from .utils import et_date
 
@@ -21,6 +21,15 @@ class ScoringPeriods:
     def period_of(self, day):
         """Scoring period number for a date, or None without a schedule."""
         return None if self.offset is None else day.toordinal() - self.offset
+
+    def day_of(self, period):
+        """The date of a scoring period, or None without a schedule."""
+        return None if self.offset is None else date.fromordinal(period + self.offset)
+
+    def first_game(self, period):
+        """When the period's first NHL game starts (ms), or None if there are no games."""
+        return min((g['date'] for t in self.schedule['settings']['proTeams']
+                    for g in (t.get('proGamesByScoringPeriod') or {}).get(str(period), [])), default=None)
 
     def game_days(self, start, end):
         """{NHL team id: [abbreviation, [ET dates with a game from start to end]]}; teams without games are left out."""

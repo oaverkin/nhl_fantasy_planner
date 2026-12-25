@@ -260,9 +260,13 @@ nhl_fantasy_planner/
   отдельно: если ESPN переносит изменение на следующий день, программа возвращает его как было. Ваш игрок не уходит из слота ради того,
   кто есть только в плане: такой обмен отправится, когда новый игрок появится на ESPN. Меняются только слоты: игроки не
   добавляются, не убираются и не переводятся в IR.
-- **«Сделать замены на ESPN»** (локальная версия) в блоке «Что сделать». Берёт свободных агентов и сбрасывает игроков
-  по плану, когда наступил день замены: ESPN делает её сразу, отложить нельзя. Окно сначала проверяет на сайте, свободен
-  ли каждый игрок, и показывает замены парами «взять, сбросить»; кого сбросить, можно поменять. Если игрока уже забрали,
+- **«Сделать замены на ESPN»** (локальная версия) в блоке «Что сделать». Берёт свободных агентов из плана и сбрасывает
+  игроков в любой момент, пока есть добавления: дата в плане только решает, какие замены отмечены сначала. ESPN делает
+  замену сразу. Окно сначала проверяет на сайте, свободен ли каждый игрок, и показывает замены парами «взять, сбросить»:
+  галочкой выберите, кого взять, в списке — кого сбросить (любого из состава), стрелкой — кто уйдёт первым.
+  Окно пишет, с какого дня замена начнёт действовать и сколько добавлений осталось: с началом первого матча НХЛ она
+  считается со следующего дня. Поэтому в последний день тура с первым матчем открывается лимит следующего тура; если
+  добавлений в этом туре не осталось, окно можно открыть заранее: кнопка включится по отсчёту. Если игрока уже забрали,
   видно какая команда, и за него никто не сбрасывается: из двух намеченных на сброс выберите одного за того, кто остался.
   Перед отправкой каждой замены игрок проверяется ещё раз, «взять» и «сбросить» уходят одним запросом, результат
   сверяется с составом на ESPN. Игроков с вейверов, обмены и переводы в IR делайте на сайте ESPN.
@@ -584,9 +588,12 @@ nhl_fantasy_planner/
   the plan: that swap goes once the new player is on ESPN. Only slots
   change: no player is added, dropped or put on IR.
 - **"Сделать замены на ESPN" (make the swaps on ESPN)**: the local version, in the "What to do" block. It adds free agents
-  and drops players as planned once the day of the swap has come: ESPN makes it at once, it cannot be scheduled. The window
-  first checks on the site whether each player is still free and lists the swaps as pairs, "add, drop"; whom to drop can be
-  changed. If a player has been taken, the window names the team, and nobody is dropped for him: of the two players you
+  from the plan and drops players at any moment while there are adds left: the date in the plan only decides which swaps are
+  ticked at first. ESPN makes a swap at once. The window first checks on the site whether each player is still free and
+  lists the swaps as pairs, "add, drop": tick whom to add, choose whom to drop (anyone on the roster) and use the arrow to
+  send a swap earlier. It says from what day the swaps count and how many adds are left: once the day's first NHL game has
+  started, a swap counts from the next day. So on the last day of a matchup the first game opens the next matchup's limit;
+  if no adds are left in this one, open the window in advance: the button turns on when the countdown ends. If a player has been taken, the window names the team, and nobody is dropped for him: of the two players you
   meant to drop, choose one for the player who is left. Each player is checked again right before his swap is sent, the add
   and the drop go in one request, and the result is compared with the roster on ESPN. Make waiver claims, trades and IR
   moves on the ESPN site.
