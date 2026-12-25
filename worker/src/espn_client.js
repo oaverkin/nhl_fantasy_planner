@@ -17,7 +17,11 @@ export class EspnClient {
     const headers = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' };
     // a league open for viewing needs no keys; they are a fallback set as Worker secrets
     if (this.s.espnS2 && this.s.swid) headers.Cookie = `espn_s2=${this.s.espnS2}; SWID=${this.s.swid}`;
-    if (filt !== undefined) headers['x-fantasy-filter'] = JSON.stringify(filt);
+    // a header takes ASCII only: other letters of a searched name go as \uXXXX, as Python's json.dumps writes them
+    if (filt !== undefined) {
+      headers['x-fantasy-filter'] = JSON.stringify(filt)
+        .replace(/[^\x00-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    }
     this.requests++;
     let r;
     try {
