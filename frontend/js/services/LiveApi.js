@@ -80,6 +80,9 @@ class LiveApi {
     return LiveApi.json('/api/owner/errors', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ id, last, fixed }) });
   }
 
+  /** The owner's panel: { players: [{ name, inj, since, back, season }] }, my players who are out (OwnerSummary.injuredHtml). */
+  fetchOwnerInjured() { return LiveApi.json('/api/owner/injured'); }
+
   /** The owner's panel: { users, access, more? }, see SiteUsers. */
   fetchOwnerUsers() { return LiveApi.json('/api/owner/users'); }
 

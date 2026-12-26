@@ -53,7 +53,12 @@ Checked in December 2026.
 ### Summary (`frontend/js/owner/OwnerSummary.js`)
 
 - The running matchup's score, today and the plan's notes, drawn by the main page's own classes (`ScoreCard`, `TodayCard`, `WarningsBox`), so the
-  numbers are the same. It uses the data loaded for the tasks: no requests of its own.
+  numbers are the same. These three use the data loaded for the tasks: no requests of their own.
+- **The injured** (`/api/owner/injured`, `worker/src/injured.js`): my players with OUT, IR or SUSP. The return date is ESPN's estimate from the
+  player card. **ESPN has no date an injury was announced**: the one in its public injury list is the date of the latest news. So it is the
+  first news of the player's ESPN Fantasy feed that names the injury ("Samuelsson (lower body) ...") after the start of the last
+  game he played; a dash if there is none. The date is kept in `owner_cache` (kind `tasks`, key `since`) until he is no longer out, which
+  the hourly check notices too. An opening costs two requests, plus the NHL schedule and one for the news of each newly injured player.
 
 ### Tasks (`frontend/js/owner/OwnerTasks.js`, `worker/src/owner_tasks.js`)
 

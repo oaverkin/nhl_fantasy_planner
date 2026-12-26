@@ -1,5 +1,5 @@
 // ESPN client (backend/espn_client.py): GET requests only, it never changes anything on the site.
-import { ESPN_API } from './settings.js';
+import { ESPN_API, ESPN_NEWS_API } from './settings.js';
 
 /** An ESPN request error with a message the user can understand. */
 export class EspnError extends Error {}
@@ -13,10 +13,11 @@ export class EspnClient {
     this.requests = 0;    // subrequests made: the Workers plan limits them per request
   }
 
-  async get(url, filt) {
+  /** keys: false for a public address that is not about the league. */
+  async get(url, filt, keys = true) {
     const headers = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' };
     // a league open for viewing needs no keys; they are a fallback set as Worker secrets
-    if (this.s.espnS2 && this.s.swid) headers.Cookie = `espn_s2=${this.s.espnS2}; SWID=${this.s.swid}`;
+    if (keys && this.s.espnS2 && this.s.swid) headers.Cookie = `espn_s2=${this.s.espnS2}; SWID=${this.s.swid}`;
     // a header takes ASCII only: other letters of a searched name go as \uXXXX, as Python's json.dumps writes them
     if (filt !== undefined) {
       headers['x-fantasy-filter'] = JSON.stringify(filt)
@@ -111,13 +112,18 @@ export class EspnClient {
     return this.get(`${this.league}?view=kona_player_info`, f);
   }
 
-  /** One player as in ESPN's player card pop-up: season and last 7 days totals, single games, ownership. */
+  /** A player (or several: an array of ids) as in ESPN's player card pop-up: season and last 7 days totals, single games, ownership. */
   playerCard(playerId, scoringPeriod) {
     const s = this.s.season;
-    const f = { players: { filterIds: { value: [playerId] },
+    const f = { players: { filterIds: { value: [playerId].flat() },
       filterStatsForTopScoringPeriodIds: { value: EspnClient.CARD_GAMES, additionalValue: [`00${s}`, `01${s}`] } } };
     const url = `${this.league}?view=kona_playercard`;
     return this.get(url + (scoringPeriod ? `&scoringPeriodId=${scoringPeriod}` : ''), f);
+  }
+
+  /** News about a player since before the season, the newest first: {feed: [{headline, published, ...}]}. */
+  playerNews(playerId) {
+    return this.get(`${ESPN_NEWS_API}?playerId=${playerId}&days=300&limit=100`, undefined, false);
   }
 
   static CARD_GAMES = 82;   // single games in the player card answer: a whole season, as the ESPN site asks
