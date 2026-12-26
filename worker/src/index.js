@@ -14,6 +14,7 @@ import { LeagueDirectory } from './leagues.js';
 import { LineupWriter, writeSettings } from './lineup_writer.js';
 import { RosterWriter } from './roster_writer.js';
 import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
+import { Injured } from './injured.js';
 import { TaskTimes, checkStatuses } from './owner_tasks.js';
 import { AccessList, ErrorLog, VisitLog, siteUsers } from './site_log.js';
 import { UserStore } from './users.js';
@@ -331,6 +332,7 @@ const MAX_MATCHUP = 40;
 /** The owner's panel, always about the default team: GET /api/owner/log?from=&to= -> {log} (OwnerLog.build) and
  *  /api/owner/results?p=<running matchup> -> {team, r} (OwnerResults.build); about the site: /api/owner/users (siteUsers) and
  *  /api/owner/errors -> {errors} (ErrorLog.list), where POST {id, last, fixed} (X-BSR) marks one. For the tasks:
+ *  /api/owner/injured -> {players} (Injured.build),
  *  /api/owner/plan?from=&auto= -> {data (as /api/data), plans, times, status, league}, /api/owner/lineups (as /api/lineups) and
  *  POST /api/owner/tasks {keys} -> {times}. For everyone else the addresses do not exist. */
 export async function apiOwner(request, env, who, { makeBuilder, makeClient = (s) => new EspnClient(s), directory: dir = directoryFor(env), accessFetch } = {}) {
@@ -350,6 +352,7 @@ export async function apiOwner(request, env, who, { makeBuilder, makeClient = (s
     const s = settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
     if (pathname === '/api/owner/plan') return json(200, await ownerPlan(q, env, who, builderFor(s, makeBuilder)));
     const parts = [s, makeClient(s), new OwnerCache(env.DB, s)];
+    if (pathname === '/api/owner/injured') return json(200, await new Injured(...parts).build());
     if (url.pathname === '/api/owner/results') {
       const p = Number(q.get('p'));
       if (!Number.isInteger(p) || p < 1 || p > MAX_MATCHUP) return json(400, { error: 'Нужен номер тура' });
@@ -426,7 +429,7 @@ const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/espn/swaps', '/api/owner/log', '/api/owner/results',
-  '/api/owner/errors', '/api/owner/users', '/api/owner/plan', '/api/owner/lineups', '/api/owner/tasks']);
+  '/api/owner/errors', '/api/owner/users', '/api/owner/injured', '/api/owner/plan', '/api/owner/lineups', '/api/owner/tasks']);
 
 const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'CF_ACCOUNT_ID', 'CF_ACCESS_TOKEN'];
 

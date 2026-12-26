@@ -1486,7 +1486,7 @@ test('сводка владельца: счёт, сегодня и замеча�
   const d = taskData(roster, lu);
   d.data.opp = { m: { 13: 5 }, t: { 5: { n: '<Opp', r: [['Foe', 2, 1, 3, '', 9]] } }, p: {} };
   const sum = () => OwnerSummary.build(d, OwnerTasks.build(d, TW, cal, day).weeks[0], cal, day);
-  const s = sum(), html = OwnerSummary.html(s, cal, day);
+  const s = sum(), html = OwnerSummary.html(s, { players: [] }, cal, day);
   assert.deepStrictEqual([s.today.me.sk, s.today.op.sk], [2, 1]);   // the plan's numbers do not depend on injuries
   assert.deepStrictEqual(s.notes, ['Hurt (IR) сейчас не играет, но стоит в слоте: Сб 26 декабря. Посадите его на скамейку или переведите в IR.']);
   assert.ok(html.includes('href="/#score"') && html.includes('href="/#vs"') && html.includes('2 : 1') && html.includes('&lt;Opp') && !html.includes('<Opp'));
@@ -1495,8 +1495,16 @@ test('сводка владельца: счёт, сегодня и замеча�
   d.data.lineups = {};                                              // not loaded: no false "all is well"
   assert.ok(sum().notes[0].includes('загружена не полностью'));
   d.data.opp = { m: {}, t: {}, p: {} };
-  const empty = OwnerSummary.html(sum(), cal, day);
+  const empty = OwnerSummary.html(sum(), { error: '<E' }, cal, day);
+  assert.ok(html.includes('Никого, кроме DTD') && empty.includes('&lt;E'));
   assert.ok(empty.includes('Соперник пока неизвестен') && !empty.includes('today-card'));
+});
+
+test('сводка владельца: травмированные по дате возвращения', () => {
+  const p = (name, back, more = {}) => ({ name, inj: 'IR', since: '2026-12-04', back, season: false, ...more });
+  const html = OwnerSummary.injuredHtml({ players: [p('Season', '', { season: true }), p('Unknown', '', { since: '' }), p('Later', '2027-01-04'), p('<Late', '2026-12-20')] }, TODAY);
+  const text = html.replace(/<\/small>/g, ' ').replace(/<\/div><\/div>/g, '\n').replace(/<[^>]+>/g, '').trim().split('\n').map(x => x.trim());
+  assert.deepStrictEqual(text, ['&lt;Late IRс 4 декабря ожидался 20 декабря', 'Later IRс 4 декабря ≈ 4 января', 'Unknown IRс — срок неизвестен', 'Season IRс 4 декабря до конца сезона']);
 });
 
 test('задачи: порядок, ссылки на тур и день, безопасный текст', () => {

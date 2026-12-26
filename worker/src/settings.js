@@ -3,6 +3,7 @@
 import { etDate } from './dates.js';
 
 export const ESPN_API = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/fhl/seasons/';
+export const ESPN_NEWS_API = 'https://site.api.espn.com/apis/fantasy/v2/games/fhl/news/players';   // public
 export const GOALIE_POSITION_ID = 5;
 export const IR_SLOT_ID = 8;
 export const ESPN_WRITE_API = 'https://lm-api-writes.fantasy.espn.com/apis/v3/games/fhl/seasons/';   // lineup_writer.js only

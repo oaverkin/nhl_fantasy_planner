@@ -7,6 +7,7 @@ import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
 import { LeagueDirectory } from '../worker/src/leagues.js';
 import { OwnerCache, OwnerLog, OwnerResults } from '../worker/src/owner.js';
+import { Injured } from '../worker/src/injured.js';
 import { TaskTimes } from '../worker/src/owner_tasks.js';
 import { ErrorLog, VisitLog } from '../worker/src/site_log.js';
 import { UserStore } from '../worker/src/users.js';
@@ -1070,6 +1071,42 @@ await test('owner tasks: the plan of the default team with times; only the owner
   eq((await post([], own, {})).status, 403, 'header');
   eq((await ask(env, own, '/api/owner/tasks')).status, 405, 'method');
   for (const p of ['/api/owner/plan', '/api/owner/lineups?from=2026-12-28&to=2027-01-03', '/api/owner/tasks']) eq((await ask(env, asUser('b@x.ru', { makeBuilder }), p)).status, 404, p);
+});
+
+await test('injured: the first news after the last game played', async () => {
+  const at = (h) => Date.UTC(2026, 11, 3, h), news = (h, headline) => ({ headline, published: new Date(at(h)).toISOString() });
+  const feed = [news(60, 'Coach said Van Dyk (lower body) is a week away.'), news(28, 'Van Dyk (undisclosed) is a game-time decision.'),
+    news(14, 'Van Dyk scored twice in a 4-0 win.'), news(5, 'Van Dyk (illness) is expected to play.')];
+  eq(Injured.announced('Bo Van Dyk', feed, at(8)), '2026-12-03', 'ET date, not the one before the game');
+  eq(Injured.announced('Bo Van Dyk', feed.slice(2), at(8)), '', 'no news of it');
+});
+
+await test('injured of the owner: no DTD, dates kept until he plays again, others get 404', async () => {
+  const env = { ...SITE, TEAM_ID: '8', SEASON: '2027', DB: fakeD1() }, asked = [];
+  const st = { 11: 'INJURY_RESERVE', 12: 'DAY_TO_DAY', 13: 'ACTIVE' }, names = { 11: 'Al Hurt', 12: 'Bo Maybe', 13: 'Cy Fine' };
+  let newsFail = false;
+  const player = (id) => ({ id: +id, fullName: names[id], defaultPositionId: 2, proTeamId: 1, injuryStatus: st[id] });
+  const client = { ...panelEspn({}),
+    teamRoster: async () => ({ teams: [{ id: 8, roster: { entries: Object.keys(st).map((id) => ({ playerId: +id, lineupSlotId: 3, playerPoolEntry: { player: player(id) } })) } }] }),
+    playerCard: async (ids) => { asked.push('card ' + ids); return { players: ids.map((id) => ({ id, player: { ...player(id), stats: [], injuryDetails: { expectedReturnDate: [2027, 1, 4], type: 'Knee' } } })) }; },
+    playerNews: async (id) => { asked.push('news ' + id); if (newsFail) throw new Error('down'); return { feed: [{ headline: `${names[id].split(' ')[1]} (knee) is out.`, published: '2026-12-05T01:00:00Z' }] }; } };
+  const get = async (email = 'owner@x.ru') => { const r = await ask(env, asUser(email, { makeClient: () => client }), '/api/owner/injured'); return r.status === 200 ? JSON.stringify(r.body.players) : r.status; };
+  const row = (since) => JSON.stringify([{ name: 'Al Hurt', inj: 'IR', since, back: '2027-01-04', season: false }]);
+  newsFail = true;
+  eq(await get(), row(''), 'shown without the date');
+  newsFail = false;
+  eq(await get(), row('2026-12-04'), 'ET date');
+  eq(await get(), row('2026-12-04'), 'again');
+  eq(asked.join(), 'card 11,news 11,card 11,news 11,card 11', 'the news once');
+  st[11] = 'ACTIVE';
+  await hourly(env, { makeClient: () => client });
+  asked.length = 0;
+  eq(await get(), '[]', 'healthy');
+  eq(asked.length, 0, 'no cards to ask for');
+  st[11] = 'OUT';
+  await get();
+  eq(asked.join(), 'card 11,news 11', 'a new injury has its own date');
+  eq(await get('b@x.ru'), 404, 'others');
 });
 
 await test('hourly check: one roster request, changed statuses with their hour, a failure is an error of the site', async () => {

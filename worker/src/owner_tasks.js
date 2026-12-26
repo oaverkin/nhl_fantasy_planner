@@ -2,6 +2,7 @@
 // here is what it cannot know: when each one appeared and how the injury statuses have changed. In D1 (OwnerCache, kind 'tasks').
 import { isDict } from './db.js';
 import { dayNum, etDate } from './dates.js';
+import { Injured, isOut } from './injured.js';
 import { Opponents } from './opponents.js';
 import { OwnerLog } from './owner.js';
 
@@ -80,6 +81,7 @@ export async function checkStatuses(settings, client, cache, now = Date.now()) {
   if (!rows.length) throw new Error('ESPN прислал пустой состав');
   // the columns of /api/data that statuses() reads
   const roster = rows.map(([name, pos, proTeam, , inj, id]) => [name, pos, proTeam, 0, '', '', inj, id]);
+  await Injured.prune(cache, roster.filter((r) => isOut(r[INJURY])).map((r) => r[PLAYER_ID]));
   const known = await new TaskTimes(cache).statuses({ ts: new Date(now).toISOString(), roster });
   return { players: roster.length, changed: Object.keys(known).length };
 }

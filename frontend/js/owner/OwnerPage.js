@@ -100,9 +100,11 @@ class OwnerPage {
   }
 
   loadSummary(plan) {
+    const asked = this.api.fetchOwnerInjured().catch(e => ({ error: e.message }));   // the rest is shown without it
     return this.block('summary', async () => {
-      const x = await plan, { calendar, today } = this;
-      return OwnerSummary.html(OwnerSummary.build(x, x.found.weeks[0], calendar, today), calendar, today);
+      const [x, injured] = await Promise.all([plan, asked]), { calendar, today } = this;
+      Html.byId('injCount').textContent = (injured.players || []).length || '';
+      return OwnerSummary.html(OwnerSummary.build(x, x.found.weeks[0], calendar, today), injured, calendar, today);
     });
   }
 
