@@ -111,8 +111,7 @@ Group the events by status, address and message; request headers hold the user's
 
 Expected, not a problem:
 - `/api/plans` 500 on `*.workers.dev`: previews have no database;
-- outcome `canceled`: the page was closed or reloaded before the answer;
-- `/favicon.ico` 404.
+- outcome `canceled`: the page was closed or reloaded before the answer.
 
 ## Changing the lineup and the roster on ESPN
 
