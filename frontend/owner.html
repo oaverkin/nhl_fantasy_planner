@@ -17,6 +17,7 @@
   <div class="brand"><span id="teamName">Ваша команда</span><small>Панель владельца</small></div>
   <div class="sec">Блоки</div>
   <div class="navlist">
+    <a class="it" href="#summary">Сводка</a>
     <a class="it" href="#tasks">Задачи<span class="ct" id="taskCount"></span></a>
     <a class="it" href="#log">Журнал ESPN</a>
     <a class="it" href="#results">Результаты<span class="ct" id="recCount"></span></a>
@@ -36,6 +37,9 @@
     <div class="lead" id="lead"></div>
   </div></div>
   <div class="ow">
+    <section class="card box ow-full" id="summary" aria-label="Сводка">
+      <div class="ow-sum" id="summaryBody"><p class="note">Загружаю…</p></div>
+    </section>
     <section class="card box" id="tasks" aria-labelledby="tasksTitle">
       <div class="ow-head"><h2 id="tasksTitle">Задачи</h2><div class="ow-tabs" role="group" aria-label="Какие задачи показать">
         <button type="button" data-only="planned" aria-pressed="false">Только в плане <span></span></button>
@@ -86,15 +90,23 @@
 <script src="/js/domain/LineupMoves.js"></script>
 <script src="/js/domain/PlanLineup.js"></script>
 <script src="/js/domain/EspnUpdate.js"></script>
+<script src="/js/domain/AcquisitionLimit.js"></script>
+<script src="/js/domain/MatchupCompare.js"></script>
+<script src="/js/domain/MatchupScore.js"></script>
 <script src="/js/services/LocalStore.js"></script>
 <script src="/js/services/Repositories.js"></script>
 <script src="/js/services/PlanMerger.js"></script>
 <script src="/js/services/LiveApi.js"></script>
+<script src="/js/ui/MatchupPanel.js"></script>
+<script src="/js/ui/ScoreCard.js"></script>
+<script src="/js/ui/TodayCard.js"></script>
+<script src="/js/ui/SummaryTiles.js"></script>
 <script src="/js/owner/OwnerLog.js"></script>
 <script src="/js/owner/OwnerTasks.js"></script>
 <script src="/js/owner/SeasonResults.js"></script>
 <script src="/js/owner/SiteErrors.js"></script>
 <script src="/js/owner/SiteUsers.js"></script>
+<script src="/js/owner/OwnerSummary.js"></script>
 <script src="/js/owner/OwnerPage.js"></script>
 <script>new OwnerPage().start();</script>
 </body>

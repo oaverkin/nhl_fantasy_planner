@@ -50,6 +50,11 @@ Checked in December 2026.
 - An opening asks ESPN for today's and yesterday's transactions, the names of the players in them and the last two matchups.
 - Previews have no Access and no database, so the panel cannot be opened there.
 
+### Summary (`frontend/js/owner/OwnerSummary.js`)
+
+- The running matchup's score, today and the plan's notes, drawn by the main page's own classes (`ScoreCard`, `TodayCard`, `WarningsBox`), so the
+  numbers are the same. It uses the data loaded for the tasks: no requests of its own.
+
 ### Tasks (`frontend/js/owner/OwnerTasks.js`, `worker/src/owner_tasks.js`)
 
 - The page works the tasks out itself with the planner's own classes (`PlanSteps`, `PlanLineup`, `EspnUpdate`), from the owner's plans saved

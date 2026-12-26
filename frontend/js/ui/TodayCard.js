@@ -8,12 +8,16 @@ class TodayCard {
     const start = a.calendar.weekContaining(a.today, a.weeks);
     const x = start && (a.compareFor(start) || []).find(d => d.today);
     card.hidden = !x;
-    if (!x) return;
+    if (x) card.innerHTML = TodayCard.html(x);
+  }
+
+  /** The card's content, also in the owner's panel. x: today in MatchupCompare.days. */
+  static html(x) {
     const me = x.me.sk + x.me.g, op = x.op.sk + x.op.g;
     const lead = me > op ? 'pos' : me < op ? 'neg' : '';
     const bench = [['у вас', x.me], ['у соперника', x.op]].filter(([, s]) => s.names.length)
       .map(([who, s]) => `<span class="o">Скамейка ${who}: ${s.names.map(n => MatchupPanel.nameText(n)).join(', ')}</span>`).join('');
-    card.innerHTML = `<h3>Сегодня, ${PlanSummary.dayLabel(x.iso)}</h3>` +
+    return `<h3>Сегодня, ${PlanSummary.dayLabel(x.iso)}</h3>` +
       (me + op
         ? `<span class="score"><b class="${lead}">${me} : ${op}</b><span class="o">игр в слотах<br>вы : соперник</span></span>` +
           `<span class="o">Полевые <b>${x.me.sk}</b> : ${x.op.sk} · вратари <b>${x.me.g}</b> : ${x.op.g}</span>` +

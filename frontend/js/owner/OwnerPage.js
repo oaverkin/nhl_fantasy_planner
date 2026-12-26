@@ -31,7 +31,7 @@ class OwnerPage {
   }
 
   /** auto: ESPN answers up to 5 minutes old will do. */
-  load(auto = true) { return Promise.all([this.loadTasks(auto), this.loadLog(), this.loadResults(), this.loadErrors(), this.loadUsers()]); }
+  load(auto = true) { return Promise.all([this.loadPlan(auto), this.loadLog(), this.loadResults(), this.loadErrors(), this.loadUsers()]); }
 
   /** The finished matchup before the ones in the log now, or null at the start of the season. */
   previous() {
@@ -81,15 +81,34 @@ class OwnerPage {
     });
   }
 
-  loadTasks(auto) {
+  /** The summary and the tasks are worked out from the same data, asked for once. */
+  loadPlan(auto) {
+    const plan = this.fetchPlan(auto);
+    return Promise.all([this.loadSummary(plan), this.loadTasks(plan)]);
+  }
+
+  /** { d: the answer of /api/owner/plan, data, moves, found: OwnerTasks.build, failed: [[week, why]] without a lineup }. */
+  async fetchPlan(auto) {
+    const failed = [], { calendar, today, weeks } = this;
+    const lineups = w => this.api.fetchOwnerLineups(w, calendar.end(w), auto).catch(e => { failed.push([w, e.message]); return { lu: {} }; });
+    const [d, ...days] = await Promise.all([this.api.fetchOwnerPlan(calendar.historyStart(today, WEEKS_SHOWN, WEEKS_PAST), auto), ...weeks.map(lineups)]);
+    const data = new LeagueData(), moves = new LineupMoves(d.plans[MOVES_FILE_KEY]);
+    data.apply(d.data);
+    data.lineups = Object.assign({}, ...days.map(x => x.lu));
+    const found = OwnerTasks.build({ data, plans: PlanRepository.fromRaw(d.plans), moves, status: d.status }, weeks, calendar, today);
+    return { d, data, moves, found, failed };
+  }
+
+  loadSummary(plan) {
+    return this.block('summary', async () => {
+      const x = await plan, { calendar, today } = this;
+      return OwnerSummary.html(OwnerSummary.build(x, x.found.weeks[0], calendar, today), calendar, today);
+    });
+  }
+
+  loadTasks(plan) {
     return this.block('tasks', async () => {
-      const failed = [], { calendar, today, weeks } = this;
-      const lineups = w => this.api.fetchOwnerLineups(w, calendar.end(w), auto).catch(e => { failed.push([w, e.message]); return { lu: {} }; });
-      const [d, ...days] = await Promise.all([this.api.fetchOwnerPlan(calendar.historyStart(today, WEEKS_SHOWN, WEEKS_PAST), auto), ...weeks.map(lineups)]);
-      const data = new LeagueData();
-      data.apply(d.data);
-      data.lineups = Object.assign({}, ...days.map(x => x.lu));
-      const found = OwnerTasks.build({ data, plans: PlanRepository.fromRaw(d.plans), moves: new LineupMoves(d.plans[MOVES_FILE_KEY]), status: d.status }, weeks, calendar, today);
+      const { d, data, found, failed } = await plan, { calendar, today } = this;
       const { times } = await this.api.stampOwnerTasks([...found.todo, ...found.full].map(x => x.key));
       const list = OwnerTasks.order(found, { ...d.times, ...times });
       // a full bench is a choice, not something to fix: not in the menu's number
