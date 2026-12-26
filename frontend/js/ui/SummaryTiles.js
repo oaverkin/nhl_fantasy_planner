@@ -21,7 +21,7 @@ class WarningsBox {
     const msgs = summary.warnings();
     if (noData) msgs.unshift('Данных ещё нет: нажмите «Обновить данные с ESPN», чтобы загрузить состав, вейверы и статистику.');
     Html.byId('warn').innerHTML = msgs.length
-      ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${m}</div></div>`).join('')
+      ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${Html.text(m)}</div></div>`).join('')
       : '<div class="todo"><span class="ic a">✓</span><div>Замечаний к плану нет</div></div>';
   }
 }

@@ -1,6 +1,7 @@
 // Summary numbers of the week's plan for the tiles and warnings.
 class PlanSummary {
-  constructor(plan, calc, limits, today) {
+  /** lineups: PlanLineup days of the week (null: over or not loaded); only for the note about the injured, not for the numbers. */
+  constructor(plan, calc, limits, today, lineups = []) {
     const P = plan.players, week = calc.week;
     this.total = calc.weekTotal(P);
     this.bench = calc.benchTotal(P);
@@ -16,6 +17,7 @@ class PlanSummary {
     this.activeCount = plan.active.length;
     this.irCount = plan.irPlayers.length;
     this.overDays = PlanSummary.overDays(P, week, today);
+    this.injured = PlanSummary.injuredInSlots(lineups);
   }
 
   get addsOver() { return this.adds > this.limit; }
@@ -32,6 +34,21 @@ class PlanSummary {
     return week.days.filter(d => d.iso >= today)
       .map(({ iso }) => ({ iso, n: players.filter(p => PlayerRules.presentOn(p, iso, week.firstIso) && !PlayerRules.isIR(p, iso)).length }))
       .filter(x => x.n > SLOT_LIMITS.ACTIVE);
+  }
+
+  /**
+   * Who takes a slot on a day of his team's game but does not play (OUT, IR, SUSP): [{ name, inj, days: [iso] }].
+   * Not after the game has started: he cannot be moved any more.
+   */
+  static injuredInSlots(lineups) {
+    const out = new Map();
+    lineups.filter(Boolean).forEach(day => day.rows
+      .filter(r => EspnLineup.inSlot(r) && r.plays && r.out && !r.started)
+      .forEach(r => {
+        if (!out.has(r.name)) out.set(r.name, { name: r.name, inj: r.inj, days: [] });
+        out.get(r.name).days.push(day.iso);
+      }));
+    return [...out.values()];
   }
 
   /** Neighbouring over-limit days with the same count as one range: [{ from, to, n }]. */
@@ -58,7 +75,7 @@ class PlanSummary {
   /** «Пт 25 декабря» */
   static dayLabel(iso) { return WEEKDAYS[DateUtil.weekdayIndex(iso)] + ' ' + DateUtil.formatDay(iso); }
 
-  /** Warning texts. */
+  /** Warning texts, plain (not markup). */
   warnings() {
     const m = [];
     if (this.addsOver) {
@@ -70,6 +87,8 @@ class PlanSummary {
         m.push(`${PlanSummary.rangeLabel(from, to)}: в составе ${n} игроков при максимуме ${SLOT_LIMITS.ACTIVE}. Добавьте игрока позже или уберите кого-то раньше.`));
     }
     if (this.irOver) m.push(`В IR ${this.irCount} игроков, мест только ${SLOT_LIMITS.IR}.`);
+    this.injured.forEach(({ name, inj, days }) =>
+      m.push(`${name} (${inj}) сейчас не играет, но стоит в слоте: ${days.map(PlanSummary.dayLabel).join(', ')}. Посадите его на скамейку или переведите в IR.`));
     // only today and later: past days can't be changed
     this.benchDays.filter(x => !x.past).forEach(x => {
       const day = PlanSummary.dayLabel(x.iso);
