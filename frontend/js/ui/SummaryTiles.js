@@ -20,7 +20,12 @@ class WarningsBox {
   render(summary, noData) {
     const msgs = summary.warnings();
     if (noData) msgs.unshift('Данных ещё нет: нажмите «Обновить данные с ESPN», чтобы загрузить состав, вейверы и статистику.');
-    Html.byId('warn').innerHTML = msgs.length
+    Html.byId('warn').innerHTML = WarningsBox.html(msgs);
+  }
+
+  /** The notes, also in the owner's panel. msgs: plain texts. */
+  static html(msgs) {
+    return msgs.length
       ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${Html.text(m)}</div></div>`).join('')
       : '<div class="todo"><span class="ic a">✓</span><div>Замечаний к плану нет</div></div>';
   }

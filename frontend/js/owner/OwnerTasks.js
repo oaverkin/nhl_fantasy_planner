@@ -6,7 +6,8 @@ class OwnerTasks {
   /**
    * @param d { data: LeagueData, plans: { week: WeekPlan }, moves: LineupMoves, status: { name: { was, t } } }; plans and moves as saved
    * @param weeks starts of the matchups to look at, the running one first
-   * @returns { planned, todo, full }: [{ kind, key, week, day, ... }], see text(); full: days with players on the bench as all slots are taken
+   * @returns { planned, todo, full, weeks }: [{ kind, key, week, day, ... }], see text(); full: days with players on the bench as all slots are taken;
+   *  weeks: [{ start, week, plan }], the matchups with their plans on the fresh roster (for OwnerSummary)
    */
   static build(d, weeks, calendar, today, now = Date.now()) {
     const { data, moves } = d;
@@ -31,7 +32,7 @@ class OwnerTasks {
       add(bench, 'bench', true);
       add(full, 'full', false);
     }));
-    return { planned: [...steps, ...slots], todo: [...bench, ...OwnerTasks.injuries(d, steps, weeks[0], today, now)], full };
+    return { planned: [...steps, ...slots], todo: [...bench, ...OwnerTasks.injuries(d, steps, weeks[0], today, now)], full, weeks: list };
   }
 
   /** The roster the plans were saved with, for PlanMerger: rows that are not planned adds. */

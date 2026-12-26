@@ -8,20 +8,24 @@ class ScoreCard {
     card.hidden = box.hidden = !found;
     Html.byId('scoreEmpty').hidden = !!found;
     if (!found) return;
-    const s = found.score, cur = a.today >= found.start && a.today <= a.calendar.end(found.start);
+    card.innerHTML = ScoreCard.cardHtml(found, a.compareFor(found.start), a.calendar, a.today);
+    Html.byId('scoreTable').innerHTML = this.tableHtml(found.score);
+  }
+
+  /** The card's content, also in the owner's panel. found: MatchupScore.pick; days: MatchupCompare.days or null. */
+  static cardHtml(found, days, calendar, today) {
+    const s = found.score, cur = today >= found.start && today <= calendar.end(found.start);
     const rec = MatchupScore.recordText(s.op);
     const head = s.upcoming ? 'Матч не начался' : cur ? 'Матч недели' : 'Итог матча';
-    card.innerHTML = `<h3>${head}, ${a.calendar.rangeLabel(found.start)}</h3>` +
+    return `<h3>${head}, ${calendar.rangeLabel(found.start)}</h3>` +
       `<span class="score"><b class="${s.me.wlt[0] > s.op.wlt[0] ? 'lead' : ''}" title="Ваш счёт по категориям">${MatchupScore.wltText(s.me.wlt)}</b>` +
       `<i class="ops" title="Счёт соперника по категориям">${MatchupScore.wltText(s.op.wlt)}</i>` +
-      `<span class="o">vs <b>${Html.text(s.op.name)}</b>${rec ? `<br>${rec}` : ''}</span></span>` + this.gamesHtml(found.start) +
+      `<span class="o">vs <b>${Html.text(s.op.name)}</b>${rec ? `<br>${rec}` : ''}</span></span>` + ScoreCard.gamesHtml(days) +
       '<span class="more">Счёт по категориям</span>';
-    Html.byId('scoreTable').innerHTML = this.tableHtml(s);
   }
 
   /** Games in slots for the week, mine against the opponent's, as a bar. */
-  gamesHtml(start) {
-    const days = this.app.compareFor(start);
+  static gamesHtml(days) {
     if (!days) return '';
     const t = MatchupCompare.totals(days), sum = t.me.sk + t.op.sk || 1;
     return `<span class="meter"><i style="width:${(t.me.sk / sum * 100).toFixed(1)}%"></i></span>` +

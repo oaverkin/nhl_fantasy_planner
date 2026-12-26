@@ -4,11 +4,11 @@ const root = path.join(__dirname, '..', 'frontend', 'js');
 const order = [
   'config/constants.js', 'config/matchups.js', 'utils/DateUtil.js', 'utils/Html.js', 'utils/SnapshotParser.js', 'data/snapshot.js',
   'domain/LeagueCalendar.js', 'domain/Week.js', 'domain/Schedule.js', 'domain/LeagueData.js', 'domain/AcquisitionLimit.js',
-  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/EspnSwaps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnDialog.js', 'ui/EspnUpdateDialog.js', 'ui/EspnSwapsDialog.js', 'ui/StepsStrip.js', 'ui/LineupBar.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/OwnerTasks.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js', 'services/PlanSync.js',
+  'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/EspnSwaps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/EspnDialog.js', 'ui/EspnUpdateDialog.js', 'ui/EspnSwapsDialog.js', 'ui/StepsStrip.js', 'ui/LineupBar.js', 'ui/MatchupPanel.js', 'ui/ScoreCard.js', 'ui/TodayCard.js', 'ui/SummaryTiles.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/OwnerTasks.js', 'owner/OwnerSummary.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js', 'services/PlanSync.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {OwnerTasks,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,EspnSwaps,EspnSwapsDialog,StepsStrip,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS,PlanSync};')();
-const { OwnerTasks, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, EspnSwaps, EspnSwapsDialog, StepsStrip, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS, PlanSync } = api;
+const api = new Function(src + '\nreturn {OwnerTasks,OwnerSummary,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,EspnSwaps,EspnSwapsDialog,StepsStrip,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS,PlanSync};')();
+const { OwnerTasks, OwnerSummary, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, EspnSwaps, EspnSwapsDialog, StepsStrip, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS, PlanSync } = api;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
@@ -1478,6 +1478,25 @@ test('задачи: смена статуса, место в IR и здоров�
   const raw = { '2026-12-21': { players: [inPlan('Hurt', { ir: true, irAt: SAT })] } };
   const both = tasksOf(taskData([mate('Hurt', 3, 'OUT')], {}, raw));
   assert.deepStrictEqual([both.planned.map(x => x.key), both.todo], [['ir|2026-12-21|Hurt'], []]);   // one task, not two
+});
+
+test('сводка владельца: счёт, сегодня и замечания, как на главной', () => {
+  const day = SAT, roster = [mate('Hurt', 1, 'IR'), mate('Fit', 2)], lu = {};
+  ['2026-12-26', '2026-12-27'].forEach(iso => { lu[iso] = [['Hurt', 2, 1, 3, 'IR', 1], ['Fit', 2, 1, 3, '', 2]]; });
+  const d = taskData(roster, lu);
+  d.data.opp = { m: { 13: 5 }, t: { 5: { n: '<Opp', r: [['Foe', 2, 1, 3, '', 9]] } }, p: {} };
+  const sum = () => OwnerSummary.build(d, OwnerTasks.build(d, TW, cal, day).weeks[0], cal, day);
+  const s = sum(), html = OwnerSummary.html(s, cal, day);
+  assert.deepStrictEqual([s.today.me.sk, s.today.op.sk], [2, 1]);   // the plan's numbers do not depend on injuries
+  assert.deepStrictEqual(s.notes, ['Hurt (IR) сейчас не играет, но стоит в слоте: Сб 26 декабря. Посадите его на скамейку или переведите в IR.']);
+  assert.ok(html.includes('href="/#score"') && html.includes('href="/#vs"') && html.includes('2 : 1') && html.includes('&lt;Opp') && !html.includes('<Opp'));
+  d.moves = new LineupMoves({ [SAT]: { Hurt: [7, 3] } });           // benched in the plan
+  assert.deepStrictEqual(sum().notes, []);
+  d.data.lineups = {};                                              // not loaded: no false "all is well"
+  assert.ok(sum().notes[0].includes('загружена не полностью'));
+  d.data.opp = { m: {}, t: {}, p: {} };
+  const empty = OwnerSummary.html(sum(), cal, day);
+  assert.ok(empty.includes('Соперник пока неизвестен') && !empty.includes('today-card'));
 });
 
 test('задачи: порядок, ссылки на тур и день, безопасный текст', () => {

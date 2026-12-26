@@ -8,6 +8,19 @@
 .ow-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .ow [aria-busy]{opacity:.55}
 .ow-err{margin:0;background:var(--bad-s);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px}
+/* summary: the main page's score, today and notes side by side; on a phone the notes go first */
+.ow-sum{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 28px;min-height:198px}
+.ow-sum>*+*{border-left:1px solid var(--line);padding-left:28px}
+.ow-sum>.ow-err{align-self:start}
+.ow-sum a{color:inherit;text-decoration:none}
+.ow-sum a:hover .more{text-decoration:underline}
+.ow-sum a:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+@media (max-width:900px){
+  .ow-sum{grid-auto-flow:row;gap:16px;min-height:0}
+  .ow-sum>*+*{border-left:0;padding-left:0}
+  .ow-sum>.score-card{border-top:1px solid var(--line);padding-top:14px}
+  .ow-sum .notes{order:-1}
+}
 /* the log scrolls inside its block */
 .ow-list{max-height:430px;overflow-y:auto;margin:0 -16px;padding:0 16px}
 .ow-sub{font-size:13px;font-weight:650;color:var(--mut);padding:12px 0 4px}
