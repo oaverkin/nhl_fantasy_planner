@@ -244,7 +244,8 @@ nhl_fantasy_planner/
   DTD считаются играющими. Во вкладках туров («Тур 14 (28 Декабря – 3 Января)») видно соперника и общий счёт игр на текущую и две следующие недели.
 - **Статус игрока.** Рядом с именем в составе, в панели дня и у свободных агентов стоит метка с ESPN: жёлтая DTD (может
   сыграть), красные OUT, IR (список травмированных НХЛ, а не слот IR) и SUSP (дисквалификация). Статус текущий, поэтому
-  у прошедших дней и туров его нет. На расчёт плана он не влияет.
+  у прошедших дней и туров его нет. На расчёт плана он не влияет, но если игрок с красной меткой стоит в слоте в день
+  игры, об этом скажет блок «Замечания».
 - **Слоты с ESPN.** В клетках таблицы состава видно, где игрок стоит на ESPN в день игры: F, D, UTIL, G или Bench.
   Красный Bench — игра есть и место для игрока тоже, жёлтый — слоты заняты играющими. Строка «В слотах на ESPN»
   внизу сравнивает расстановку на сайте с лучшей возможной (`12/17`). Работает для текущего, будущих и прошлого туров,
@@ -571,7 +572,8 @@ nhl_fantasy_planner/
   DTD players count as playing. Week tabs ("Тур 14 (28 Декабря – 3 Января)": matchup number and dates) show the opponent and the total game count for the current and next two weeks.
 - **Player status.** A mark from ESPN next to the name in the roster, the day panel and the free agents: amber DTD (may
   play), red OUT, IR (the NHL injured reserve, not the IR slot) and SUSP (suspended). It is the current status, so past
-  days and matchups do not show it. It does not affect the plan's numbers.
+  days and matchups do not show it. It does not affect the plan's numbers, but if a player with a red mark is in a slot on
+  a game day, the "Notes" block says so.
 - **ESPN slots.** The roster table shows where a player stands on ESPN on each game day: F, D, UTIL, G or Bench. A red
   Bench means he has a game and there is room for him, a yellow one that the slots are taken by playing players. The
   "В слотах на ESPN" (in slots on ESPN) row at the bottom compares the lineup on the site with the best possible one

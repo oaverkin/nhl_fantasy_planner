@@ -369,7 +369,7 @@ class App {
     this.scoreCard.render();
     this.nhl.render();
     this.todayCard.render();
-    const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today);
+    const summary = new PlanSummary(this.plan, this.calc, this.limits, this.today, this.week.days.map(d => this.lineupDay(d.iso)));
     this.tiles.render(summary, this.benchNames());
     this.warnings.render(summary, this.data.roster.length === 0);
     this.weekBoard.render();

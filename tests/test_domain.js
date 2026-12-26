@@ -1028,6 +1028,21 @@ test('расстановка плана: без перестановок как 
   assert.strictEqual(PlanLineup.day(lineupData(rows), planOf(rows), '2026-12-27', LT, '2026-12-21'), null);
 });
 
+test('замечание: травмированный в слоте в день игры', () => {
+  const rows = [['Hurt', 2, 1, 3, 'IR', 1], ['Susp', 4, 1, 6, 'SUSP', 2], ['Dtd', 2, 1, 3, 'DTD', 3], ['Bench', 2, 1, 7, 'OUT', 4], ['InIR', 2, 1, 8, 'IR', 5], ['Idle', 2, 2, 3, 'OUT', 6]];
+  const names = (...a) => PlanSummary.injuredInSlots([null, planDay(...a)]).map(x => x.name);
+  assert.deepStrictEqual(names(rows), ['Hurt', 'Susp']);
+  assert.deepStrictEqual(names(rows, { Hurt: 7 }), ['Susp']);                 // benched on the page
+  assert.deepStrictEqual(names(rows, {}, planOf(rows).slice(1)), ['Susp']);   // dropped in the plan
+  assert.deepStrictEqual(names(rows, {}, planOf(rows), { 1: { [LD]: ['BBB', 1, 5, 1, 0, 0, '', 0, ''] } }, LD), []);   // the game has started
+  const week = new Week('2026-12-21', cal), plan = new WeekPlan(planOf(rows)), one = planDay(rows.slice(0, 1));
+  const sum = (...lineups) => new PlanSummary(plan, new SlotCalculator(week, lineupData(rows)), { used: () => 0, limit: () => 5 }, LT, lineups);
+  assert.deepStrictEqual(sum(one, { ...one, iso: '2026-12-27' }).warnings(),
+    ['Hurt (IR) сейчас не играет, но стоит в слоте: Сб 26 декабря, Вс 27 декабря. Посадите его на скамейку или переведите в IR.']);
+  assert.deepStrictEqual(sum().warnings(), []);
+  assert.strictEqual(sum(one).total, sum().total);   // the plan's numbers do not depend on it
+});
+
 test('расстановка плана: перестановка, обмен слотами, недопустимый слот', () => {
   const rows = [...fill(9, 2, 3), ['U1', 2, 1, 6, '', 0], ['U2', 4, 1, 6, '', 0], ['Bn', 3, 1, 7, '', 0], ['Gl', 5, 1, 7, '', 0]];
   const x = planDay(rows);
