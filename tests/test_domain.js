@@ -1447,10 +1447,10 @@ test('журнал владельца: строки по турам, свежи�
     { t: 2, day: '2026-12-26', add: ['C'], drop: ['D'], how: 'fa' },
     { t: 1, day: '2026-12-14', mv: [['E', 7, 3]] }];
   const g = OwnerLog.groups(log, ['2026-12-21', '2026-12-28', '2027-01-04'], cal);
-  assert.deepStrictEqual(g.map(x => [x.start, x.rows.length]), [['2027-01-04', 2], ['2026-12-28', 0], ['2026-12-21', 1]]);
-  assert.deepStrictEqual(g[0].rows.map(OwnerLog.text), ['<b>&lt;A</b> F → Bench', '<b>B</b> Bench → IR']);
-  assert.strictEqual(OwnerLog.text(g[2].rows[0]), 'Добавлен <b>C</b>, убран <b>D</b>');
-  assert.strictEqual(OwnerLog.note(g[2].rows[0]), 'Сб 26 декабря · свободный агент');
+  assert.deepStrictEqual(g.map(x => [x.start, x.rows.length]), [['2026-12-21', 1], ['2026-12-28', 0], ['2027-01-04', 2]]);
+  assert.deepStrictEqual(g[2].rows.map(OwnerLog.text), ['<b>&lt;A</b> F → Bench', '<b>B</b> Bench → IR']);
+  assert.strictEqual(OwnerLog.text(g[0].rows[0]), 'Добавлен <b>C</b>, убран <b>D</b>');
+  assert.strictEqual(OwnerLog.note(g[0].rows[0]), 'Сб 26 декабря · свободный агент');
   const row = (add, drop, how) => ({ kind: 'roster', day: '2026-12-26', t: 1, add, drop, how });
   assert.strictEqual(OwnerLog.text(row(['A', 'B'], ['C'], 'tr')), 'Получены <b>A</b>, <b>B</b>, отдан <b>C</b>');
   assert.strictEqual(OwnerLog.text(row([], ['C'], 'fa')), 'Убран <b>C</b>');
@@ -1460,7 +1460,10 @@ test('журнал владельца: строки по турам, свежи�
   assert.ok(html.includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Изменений нет') && !html.includes('<A'));
   const rows = only => OwnerLog.html(g, cal, only).split('class="ow-ev"').length - 1;
   assert.deepStrictEqual(['', 'roster', 'move'].map(rows), [3, 1, 2]);
-  assert.ok(OwnerLog.html(g, cal, 'roster').includes('Тур 15 (4–10 Января)</div><p class="note ow-none">Добавлений и отчислений нет') && OwnerLog.html(g, cal, 'move').includes('Перестановок нет'));
+  const roster = OwnerLog.html(g, cal, 'roster');   // only the matchups with adds and drops
+  assert.ok(roster.includes('Тур 13') && !roster.includes('Тур 14') && !roster.includes('Тур 15') && !roster.includes('ow-none'));
+  assert.strictEqual(OwnerLog.html(g.slice(1), cal, 'roster'), '<p class="note ow-none">Добавлений и отчислений нет</p>');
+  assert.ok(OwnerLog.html(g, cal, 'move').includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Перестановок нет'));
 });
 
 test('результаты владельца: счёт сезона после каждого тура, график с идущим туром', () => {

@@ -3,10 +3,10 @@ class OwnerLog {
   /**
    * @param log entries of /api/owner/log: { t, day, mv?: [[name, from, to]], add?, drop?, how?, p: { name: id } }, the newest first
    * @param weeks starts of the matchups to show
-   * @returns [{ start, rows: [{ t, day, kind: 'move'|'roster', ... }] }], the latest matchup first
+   * @returns [{ start, rows: [{ t, day, kind: 'move'|'roster', ... }] }], from the running matchup to the later ones
    */
   static groups(log, weeks, calendar) {
-    return [...weeks].sort().reverse().map(start => ({
+    return [...weeks].sort().map(start => ({
       start,
       rows: log.filter(x => x.day >= start && x.day <= calendar.end(start)).flatMap(OwnerLog.rows),
     }));
@@ -36,11 +36,13 @@ class OwnerLog {
     return WEEKDAYS[DateUtil.weekdayIndex(row.day)] + ' ' + DateUtil.formatDay(row.day) + (how ? ' · ' + how : '');
   }
 
-  /** @param only 'roster' (adds and drops) or 'move' (slots) shows these rows alone, '' all */
+  /** @param only 'roster' (adds and drops) or 'move' (slots) shows these rows alone, '' all. Matchups without adds and drops are left out:
+   *  they are made on the day, not ahead, so the later ones are nearly always empty. */
   static html(groups, calendar, only = '') {
     const none = { roster: 'Добавлений и отчислений нет', move: 'Перестановок нет' }[only] || 'Изменений нет';
-    return groups.map(g => ({ start: g.start, rows: g.rows.filter(r => !only || r.kind === only) })).map(g => `<div class="ow-sub">${calendar.title(g.start)}${g.rows.length ? ' · ' + g.rows.length : ''}</div>` +
-      (g.rows.map(OwnerLog.rowHtml).join('') || `<p class="note ow-none">${none}</p>`)).join('');
+    const empty = `<p class="note ow-none">${none}</p>`;
+    return groups.map(g => ({ start: g.start, rows: g.rows.filter(r => !only || r.kind === only) })).filter(g => g.rows.length || only !== 'roster')
+      .map(g => `<div class="ow-sub">${calendar.title(g.start)}${g.rows.length ? ' · ' + g.rows.length : ''}</div>` + (g.rows.map(OwnerLog.rowHtml).join('') || empty)).join('') || empty;
   }
 
   static rowHtml(row) {
