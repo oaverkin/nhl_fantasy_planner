@@ -10,7 +10,7 @@ class LineupBar {
     const chosen = a.week.days.some(d => Object.keys(a.moves.day(d.iso)).length);
     box.innerHTML = `<button type="button" class="pri" data-a="lufill" title="Посадить играющих в свободные слоты на все оставшиеся дни тура">Расставить игроков</button>` +
       `<button type="button" data-a="lureset"${chosen ? '' : ' disabled'} title="Вернуть слоты этого тура, как они стоят на ESPN">Отменить перестановки</button>` +
-      (a.canWrite ? '<button type="button" data-a="espnupdate" title="Покажет список изменений и спросит подтверждение">Обновить состав на ESPN</button>' : '') +
+      (a.canWrite ? '<button type="button" data-a="espnupdate" title="Покажет изменения во всех турах и спросит подтверждение">Обновить состав на ESPN</button>' : '') +
       `<span>${LineupBar.text(days, a.canWrite)}</span>` + LineupBar.staleHtml(a.staleMoves);
   }
 

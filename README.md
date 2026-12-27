@@ -261,7 +261,7 @@ nhl_fantasy_planner/
   возвращает слоты тура, как они стоят на ESPN, а добавления и отчисления не трогает. В онлайн-версии расстановка остаётся
   в плане: перенесите её на ESPN сами.
 - **«Обновить состав на ESPN»** (локальная версия). Кнопка заново читает расстановку с сайта и показывает окно: что
-  изменится по дням, что не отправится и почему. День можно исключить галочкой. Запрос уходит только после
+  изменится по дням во всех неоконченных турах, какой бы ни был открыт, что не отправится и почему. День или тур можно исключить галочкой. Запрос уходит только после
   подтверждения, затем состав читается ещё раз, и по каждому дню видно, применилось ли. Каждый день меняется
   отдельно: если ESPN переносит изменение на следующий день, программа возвращает его как было. Ваш игрок не уходит из слота ради того,
   кто есть только в плане: такой обмен отправится, когда новый игрок появится на ESPN. Меняются только слоты: игроки не
@@ -594,7 +594,7 @@ nhl_fantasy_planner/
   перестановки" (undo the moves) puts the matchup's slots back as on ESPN and leaves adds and drops alone. In the online version
   the lineup stays in the plan: set it on ESPN yourself.
 - **"Обновить состав на ESPN" (update the lineup on ESPN)**: the local version. The button reads the lineup from the site
-  again and opens a window: the changes by day, and what will not be sent and why. A day can be left out. The request goes
+  again and opens a window: the changes by day in all matchups that are not over, whichever is on screen, and what will not be sent and why. A day or a matchup can be left out. The request goes
   out only after a confirmation; then the lineup is read once more and each day shows whether it was applied. Each day is changed on its own: if ESPN
   copies a change to the next day, the app puts that day back. Your player does not leave his slot for someone who is only in
   the plan: that swap goes once the new player is on ESPN. Only slots

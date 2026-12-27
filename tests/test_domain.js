@@ -11,7 +11,11 @@ const api = new Function(src + '\nreturn {OwnerTasks,OwnerSummary,OwnerLog,Seaso
 const { OwnerTasks, OwnerSummary, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, EspnSwaps, EspnSwapsDialog, StepsStrip, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS, PlanSync } = api;
 
 let passed = 0;
-const test = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
+const waiting = [];   // async tests: counted when they are over; a failed one ends the run with an error
+const test = (name, fn) => {
+  const done = () => { passed++; console.log('ok  ' + name); }, r = fn();
+  if (r) waiting.push(r.then(done)); else done();
+};
 
 const cal = new LeagueCalendar(MATCHUPS);
 const mkData = teams => { const d = new LeagueData(); d.schedule = new Schedule(teams); return d; };
@@ -1229,6 +1233,28 @@ test('отправка на ESPN: день не уходит, пока слот 
   assert.deepStrictEqual([1, 2, 5, 11, 21, 112].map(EspnUpdateDialog.plural), ['изменение', 'изменения', 'изменений', 'изменений', 'изменение', 'изменений']);
 });
 
+test('отправка на ESPN: окно показывает все туры, а не только открытый, последний тур уходит первым', async () => {
+  const day = (iso, blocked = '') => ({ iso, changes: [{ id: 1, name: 'A', from: 3, to: 7 }], skipped: [], blocked, lost: [] });
+  const week = start => ({ start, week: new Week(start, cal), error: '' }), sent = [], shown = [];
+  const dlg = Object.create(EspnUpdateDialog.prototype);
+  const lineups = Object.fromEntries(['2026-12-21', '2026-12-28', '2027-01-04'].flatMap(s => new Week(s, cal).days.map(d => [d.iso, []])));
+  Object.assign(dlg, { busy: false, off: new Set(), _draw: (body, buttons) => shown.push(body + buttons), _focusCancel: () => {},
+    weeks: [{ ...week('2026-12-21'), days: [] }, { ...week('2026-12-28'), days: [day('2026-12-28'), day('2027-01-02', 'занят')] }, { ...week('2027-01-04'), days: [day('2027-01-10')] }],
+    app: { today: '2026-12-27', data: { teamName: 'T', lineups }, openPlans: () => [], refreshLineups: async () => ({}),
+      liveApi: { updateLineup: async b => { sent.push(Object.keys(b.days)); if (sent.length === 3) throw new Error('сбой'); return { days: Object.fromEntries(Object.keys(b.days).map(k => [k, { ok: 1 }])) }; } } } });
+  dlg._review();
+  assert.ok(!shown[0].includes('Тур 13') && shown[0].includes('Тур 14') && shown[0].includes('Тур 15') && shown[0].includes('Обновить на ESPN: 2 изменения'));
+  await dlg.send();
+  assert.deepStrictEqual(sent, [['2027-01-10'], ['2026-12-28']]);   // the blocked day stays
+  assert.ok(!shown[2].includes('Проверить снова'));
+  await dlg.send();                                                  // the first request fails: the other is not sent
+  assert.strictEqual(sent.length, 3);
+  assert.ok(shown[4].includes('Ошибка: сбой') && shown[4].includes('не отправлялось') && shown[4].includes('могло примениться'));
+  dlg.off.add('2027-01-10');
+  dlg._review();
+  assert.ok(shown[5].includes('Обновить на ESPN: 1 изменение<') && !/data-euweek="2027-01-04" checked/.test(shown[5]));
+});
+
 test('отправка на ESPN: слот не освобождается для игрока, которого там ещё нет', () => {
   const f = 'ABCDEFGHI'.split('').map((n, i) => [n, 2, 1, 3, '', i + 1]), u = [['U1', 2, 1, 6, '', 11], ['U2', 2, 1, 6, '', 12]];
   const add = { name: '<New', pos: 2, team: 1, added: true };
@@ -1625,4 +1651,4 @@ test('сохранение планов: изменение, сразу отме
   } finally { [global.setTimeout, global.clearTimeout] = real; }
 });
 
-console.log('\nПройдено тестов: ' + passed);
+Promise.all(waiting).then(() => console.log('\nПройдено тестов: ' + passed));
