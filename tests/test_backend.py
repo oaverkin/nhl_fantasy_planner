@@ -1095,6 +1095,7 @@ class RosterWriterTest(unittest.TestCase):
                 {'playerId': 11, 'type': 'ADD', 'toTeamId': 8}, {'playerId': 1, 'type': 'DROP', 'fromTeamId': 8}]}])
         self.assertEqual(self.writer.apply([(12, None), (None, 2)]), [{'ok': 1}, {'ok': 1}])
         self.assertEqual([[x['type'] for x in p['items']] for p in self.client.posts[1:]], [['ADD'], ['DROP']])
+        self.assertEqual([p['type'] for p in self.client.posts[1:]], ['FREEAGENT', 'ROSTER'])   # as ESPN's own log has them
 
     def test_nobody_is_dropped_for_a_player_who_is_not_free(self):
         out = self.writer.apply([(14, 1), (13, 2), (99, 3), (11, 1)])

@@ -18,12 +18,13 @@ class EspnSwaps {
     this.gone = [];            // names of the planned drops that are not on the ESPN roster any more
     this.waiting = [];         // planned drops of players who are not on ESPN yet: [{ name, iso }]
     this.planned = [];         // ids of the planned drops, offered first in every swap
+    this.dropDates = new Map();   // id of a planned drop => its date in the plan
     const lone = [], until = this.mustWait(1) ? DateUtil.addDays(this.day, 1) : this.day;
     EspnSwaps.moves(days).forEach(({ iso, adds, drops }) => {
       const free = [];
       drops.forEach(p => {
         const id = idOf(p);
-        if (this.roster.has(id)) free.push({ id, pos: p.pos });
+        if (this.roster.has(id)) { free.push({ id, pos: p.pos }); this.dropDates.set(id, iso); }
         else if (p.added || p.carried) this.waiting.push({ name: p.name, iso });
         else this.gone.push(p.name);
       });
@@ -44,6 +45,12 @@ class EspnSwaps {
   static moves(days) {
     const of = (d, kind) => d.steps.filter(s => s.kind === kind).map(s => s.player);
     return days.map(d => ({ iso: d.iso, adds: of(d, 'add'), drops: of(d, 'drop') })).filter(d => d.adds.length || d.drops.length);
+  }
+
+  /** The plan only drops players: nobody is to be added. */
+  static onlyDrops(days) {
+    const moves = EspnSwaps.moves(days);
+    return moves.length > 0 && moves.every(d => !d.adds.length);
   }
 
   /** Why the player cannot be added, or ''. now: his place on ESPN. */

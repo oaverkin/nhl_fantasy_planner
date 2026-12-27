@@ -893,6 +893,23 @@ test('замены на ESPN: сброс без пары не отмечен, м
   assert.strictEqual(swapsOf([stepAdd('X', 60, 2)], { 60: isFree }, { n: 22 }).noRoom, '');
 });
 
+test('сброс на ESPN без добавлений: окно и кнопка говорят только о сбросе', () => {
+  const days = [swapDays([stepDrop('M1', 1, 2), stepDrop('M2', 2, 2)], '2026-12-26')], s = swapsOf(null, {}, { days, used: { 13: 5 }, day: '2026-12-25' });
+  assert.deepStrictEqual([EspnSwaps.onlyDrops(days), EspnSwaps.onlyDrops([swapDays([stepAdd('X', 60, 2)])]), EspnSwaps.onlyDrops([])], [true, false, false]);
+  assert.ok(StepsStrip.swapsHtml(days).includes('Сбросить на ESPN') && !StepsStrip.swapsHtml(days).includes('замены'));
+  const limit = EspnSwapsDialog.limitHtml(s, true), label = () => EspnSwapsDialog.sendLabel(s, true);
+  assert.ok(limit.includes('Сброс начнёт действовать с 25 декабря') && !limit.includes('Добавлений'));
+  assert.ok(EspnSwapsDialog.rowHtml(s, s.rows[0], 0).includes('Отметьте, чтобы сбросить'));
+  assert.ok(EspnSwapsDialog.rowHtml(s, s.rows[0], 0).includes('В плане с 26 декабря, а сделано будет сразу'));
+  assert.strictEqual(label(), 'Сбросить');
+  s.rows[0].on = true;
+  assert.deepStrictEqual([label(), EspnSwaps.body(s.chosen)], ['Сбросить M1', { swaps: [{ add: null, drop: 1 }] }]);
+  s.rows[1].on = true;
+  assert.strictEqual(label(), 'Сбросить игроков: 2');
+  const mixed = swapsOf([stepDrop('M1', 1, 2), stepAdd('X', 60, 2)], { 60: isFree });
+  assert.strictEqual(EspnSwapsDialog.sendLabel(mixed, false), 'Отправить на ESPN: 1');
+});
+
 test('замены на ESPN: кого нельзя взять или сбросить', () => {
   const why = (now, x) => EspnSwaps.why({ name: 'X', ...x }, 60, now);
   assert.strictEqual(why({ st: 'free' }, { wv: true }), '');

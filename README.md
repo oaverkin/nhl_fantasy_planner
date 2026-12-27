@@ -274,6 +274,8 @@ nhl_fantasy_planner/
   видно какая команда, и за него никто не сбрасывается: из двух намеченных на сброс выберите одного за того, кто остался.
   Перед отправкой каждой замены игрок проверяется ещё раз, «взять» и «сбросить» уходят одним запросом, результат
   сверяется с составом на ESPN. Игроков с вейверов, обмены и переводы в IR делайте на сайте ESPN.
+  Если в плане только сбросы, кнопка и окно называются **«Сбросить на ESPN»**: отметьте игрока, и он будет сброшен сразу,
+  без замены; добавление на это не тратится.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
   скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
   (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «на ESPN нет». Показываются три недели и прошлая.
@@ -603,7 +605,8 @@ nhl_fantasy_planner/
   if no adds are left in this one, open the window in advance: the button turns on when the countdown ends. If a player has been taken, the window names the team, and nobody is dropped for him: of the two players you
   meant to drop, choose one for the player who is left. Each player is checked again right before his swap is sent, the add
   and the drop go in one request, and the result is compared with the roster on ESPN. Make waiver claims, trades and IR
-  moves on the ESPN site.
+  moves on the ESPN site. If the plan only has drops, the button and the window are called **"Сбросить на ESPN" (drop on
+  ESPN)**: tick the player and he is dropped at once, nobody is added and no add is used.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
   the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row
   without the bench and IR, with goalies separate. Players only in the plan are marked "на ESPN нет" (not on ESPN). Three weeks are shown, plus the previous one.
