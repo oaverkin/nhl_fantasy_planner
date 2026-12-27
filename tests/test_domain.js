@@ -861,6 +861,11 @@ test('moves on ESPN: with a full roster an add goes together with a drop, with a
   assert.ok(EspnSwapsDialog.notesHtml(full).includes('взять <b>X</b> и сбросить <b>M2</b>') && EspnSwapsDialog.notesHtml(full).includes('Без замены: <b>M1</b>'));
   assert.deepStrictEqual(sent(swapsOf(steps, { 60: isFree }, { n: 22 })), [[60, null], [null, 1], [null, 2]]);
   assert.strictEqual(EspnSwapsDialog.sendLabel(full), 'Отправить: 2 сброса, 1 добор');
+  // one free place for two adds: the roster is full only after the first of them
+  const last = swapsOf([stepDrop('M1', 1, 4), stepAdd('X', 60, 4), stepAdd('Y', 61, 2)], { 60: isFree, 61: isFree }, { n: 22 });
+  assert.deepStrictEqual([sent(last), last.rosterAfter], [[[60, null], [61, 1]], 24]);
+  assert.ok(EspnSwapsDialog.notesHtml(full).includes('>Состав полный, поэтому'));
+  assert.ok(EspnSwapsDialog.notesHtml(last).includes('На свободное место в составе: <b>X</b>. После этого состав будет полным, поэтому уйдут одним запросом: взять <b>Y</b> и сбросить <b>M1</b>'));
   // a drop from IR makes no place
   const hurt = swapsOf([stepDrop('Hurt', 50, 2), stepAdd('X', 60, 2)], { 60: isFree });
   assert.deepStrictEqual([hurt.problem, hurt.rosterAfter], ['room', 25]);
