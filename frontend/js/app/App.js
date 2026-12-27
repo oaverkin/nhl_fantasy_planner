@@ -12,6 +12,7 @@ class App {
     this.favorites = this.favRepo.load();
     this.movesRepo = new MovesRepository();
     this.moves = this.movesRepo.load();   // slots chosen on the page (LineupMoves)
+    this.cancelled = null;  // the move just cancelled in "What to do" (PlanSteps.cancel), can be put back
     this.staleMoves = [];   // moves just forgotten because ESPN has changed since: [{ iso, name, slot, espn }]
     this.favNotice = '';     // message under the agent list filters (for example about the favorites limit)
     this.liveApi = new LiveApi();
@@ -104,6 +105,7 @@ class App {
 
   /** Replaces all plans (for example read from the file) and recalculates the current one. */
   replacePlans(plans) {
+    this.cancelled = null;
     this.plans = plans;
     this.plan = this.planFor(this.week.start);
   }
@@ -134,10 +136,38 @@ class App {
 
   /** Planned moves not made on ESPN yet, by day, for all weeks that are not over (see PlanSteps). */
   planSteps() {
-    this._keepPlan();   // later weeks carry over the moves of the week on screen
-    const weeks = this.weeks.filter(w => !this.isPastWeek(w))
-      .map(w => ({ start: w, week: new Week(w, this.calendar), plan: w === this.week.start ? this.plan : this.planFor(w) }));
+    const weeks = this._openPlans();
     return PlanSteps.markOver(PlanSteps.days(weeks, this.data.roster, this.today), weeks, this.today);
+  }
+
+  /** The weeks that are not over with their plans: [{ start, week, plan }]. */
+  _openPlans() {
+    this._keepPlan();   // later weeks carry over the moves of the week on screen
+    return this.weeks.filter(w => !this.isPastWeek(w))
+      .map(w => ({ start: w, week: new Week(w, this.calendar), plan: w === this.week.start ? this.plan : this.planFor(w) }));
+  }
+
+  /** Cancels a planned move from "What to do", on any week. */
+  cancelStep(start, name, kind) {
+    const done = PlanSteps.cancel(this._openPlans(), start, name, kind);
+    if (done) this._stepsChanged(done);
+  }
+
+  /** Puts back the move just cancelled. */
+  restoreStep() {
+    if (!this.cancelled) return;
+    const weeks = this._openPlans();
+    PlanSteps.restore(weeks, this.cancelled);
+    // a week without a saved plan is made anew each time: keep the ones changed
+    weeks.filter(w => this.cancelled.rows.some(r => r.start === w.start)).forEach(w => { this.plans[w.start] = w.plan; });
+    this._stepsChanged(null);
+  }
+
+  _stepsChanged(cancelled) {
+    this.cancelled = cancelled;
+    this.plan = this.planFor(this.week.start);   // what it carries over may have changed
+    this.render();
+    this.stepsStrip.focus();
   }
 
   /** Who sat on the bench with a game on past days of the week: { iso: [names] }, from ESPN box scores. */
@@ -182,6 +212,7 @@ class App {
   }
 
   resetPlan() {
+    this.cancelled = null;
     this.plan = this.planFor(this.week.start, true);
     this.render();
   }
@@ -223,6 +254,7 @@ class App {
     if (!LeagueData.isValid(d)) {
       throw new Error('В ответе сервера не хватает полей, перезапустите программу (python run.py)');
     }
+    this.cancelled = null;
     const prevRoster = this.data.roster;
     // a running week without a schedule has only a guessed limit: nothing to compare the real one with
     const upcoming = this.weeks.filter(w => !this.isPastWeek(w) && this.calendar.end(w) <= this.data.dataEnd);

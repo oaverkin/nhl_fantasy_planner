@@ -167,6 +167,14 @@ class WeekPlan {
     if (p.ir === p.ir0) { delete p.irAt; if (p.edit === 'ir') delete p.edit; } else p.edit = 'ir';
   }
 
+  /** Cancels a planned IR move. */
+  cancelIR(i) {
+    const p = this.players[i];
+    if (!p.irAt) return;
+    p.ir = !p.ir; delete p.irAt;
+    if (p.edit === 'ir') delete p.edit;
+  }
+
   /** Whether the date the player is "editing" can be moved to that day: a planned add is dropped after he comes. */
   static canSet(p, iso) { return !!p.edit && !(p.edit === 'drop' && p.added && p.from && iso <= p.from); }
 
