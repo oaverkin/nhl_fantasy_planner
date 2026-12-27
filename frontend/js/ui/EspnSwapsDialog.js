@@ -153,7 +153,9 @@ class EspnSwapsDialog extends EspnDialog {
     if (s.problem === 'moves') return bad(`Отмечено ${D.count(s.chosenAdds.length, D.ADDS)}, а в туре осталось ходов: ${s.budget.left}. Снимите лишних в «Взять».`);
     if (s.problem === 'many') return bad(`За один раз можно отправить не больше ${EspnSwaps.MAX_REQUESTS} ходов: снимите часть галочек.`);
     const pairs = s.requests.filter(r => r.add && r.drop), alone = s.requests.filter(r => !r.add);
-    return (pairs.length ? `<p class="note">Состав полный, поэтому уйдут одним запросом: ${pairs.map(r => `взять <b>${Html.text(r.add.name)}</b> и сбросить <b>${Html.text(r.drop.name)}</b>`).join('; ')}. Если игрока уже забрали, никто не будет сброшен за него.</p>` : '') +
+    const first = s.requests.filter(r => r.add && !r.drop).map(r => `<b>${Html.text(r.add.name)}</b>`).join(', ');   // into the free places
+    const full = first ? `На свободное место в составе: ${first}. После этого состав будет полным` : 'Состав полный';
+    return (pairs.length ? `<p class="note">${full}, поэтому уйдут одним запросом: ${pairs.map(r => `взять <b>${Html.text(r.add.name)}</b> и сбросить <b>${Html.text(r.drop.name)}</b>`).join('; ')}. Если игрока уже забрали, никто не будет сброшен за него.</p>` : '') +
       (alone.length ? `<p class="note">Без замены: ${alone.map(r => `<b>${Html.text(r.drop.name)}</b>`).join(', ')}.</p>` : '') +
       (s.lastDay && !s.mustWait ? `<p class="note">Сегодня последний день тура: в ${D.time(s.next)}, с началом первого матча НХЛ, откроется лимит следующего.</p>` : '');
   }
