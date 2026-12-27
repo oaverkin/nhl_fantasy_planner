@@ -12,7 +12,7 @@ class EspnUpdate {
       const chosen = moves[r.name];
       if (r.started && chosen !== undefined && r.espn !== null && EspnLineup.kind(chosen) !== EspnLineup.kind(r.espn)) skipped.push({ name: r.name, why: 'матч уже начался' });
       else if (r.espn === null) { if (EspnLineup.inSlot(r) && r.plays) skipped.push({ name: r.name, why: 'его ещё нет в составе на ESPN' }); }
-      else if (!r.moved || r.slot === IR_SLOT_ID) return;   // IR is a roster move, it is in "Что сделать"
+      else if (!r.moved || r.slot === IR_SLOT_ID) return;   // IR is a roster move, it is in the "What to do" block
       else if (r.espn === IR_SLOT_ID) { if (EspnLineup.inSlot(r)) skipped.push({ name: r.name, why: 'сначала выведите его из IR на ESPN' }); }
       else if (!r.id) skipped.push({ name: r.name, why: 'неизвестен его номер на ESPN, обновите данные' });
       else changes.push({ id: r.id, name: r.name, from: r.espn, to: r.slot });

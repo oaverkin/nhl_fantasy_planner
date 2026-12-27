@@ -23,7 +23,7 @@ class WarningsBox {
     Html.byId('warn').innerHTML = WarningsBox.html(msgs);
   }
 
-  /** The notes, also on "Главная". msgs: plain texts; markup: makes HTML of one. */
+  /** The notes, also in the Home section. msgs: plain texts; markup: makes HTML of one. */
   static html(msgs, markup = Html.text) {
     return msgs.length
       ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${markup(m)}</div></div>`).join('')

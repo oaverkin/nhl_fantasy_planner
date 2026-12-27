@@ -18,7 +18,7 @@ class StepsStrip {
     card.innerHTML = body && `<h3>Что сделать</h3>${body}`;
   }
 
-  /** After a cancel the pressed button is gone: the focus goes to "Вернуть", if it is there. */
+  /** After a cancel the pressed button is gone: the focus goes to "Put back", if it is there. */
   focus() { const b = Html.byId('stepsCard').querySelector('[data-a="steprestore"]'); if (b) b.focus(); }
 
   /** The message about the move just cancelled, with a way back. If it was to free a place, it also tells that somebody

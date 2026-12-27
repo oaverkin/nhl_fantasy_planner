@@ -1,4 +1,4 @@
-// "Травмированные" of "Главная" (the site owner's section): who of my team is out, since when and until about when. ESPN is only read.
+// The injured in the Home section (for the site owner): who of my team is out, since when and until about when. ESPN is only read.
 import { EspnError } from './espn_client.js';
 import { INJURY } from './opponents.js';
 import { OwnerLog } from './owner.js';

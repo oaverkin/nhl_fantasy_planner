@@ -1,4 +1,4 @@
-// The summary of "Главная" (HomeSection): the running matchup's score, today with its rink and the plan's notes, as on the main page (same classes).
+// The summary of the Home section (HomeSection): the running matchup's score, today with its rink and the plan's notes, as on the main page (same classes).
 class OwnerSummary {
   /**
    * @param d { data: LeagueData, moves: LineupMoves }, settled by OwnerTasks.build
@@ -30,7 +30,7 @@ class OwnerSummary {
       (s.rink ? `<div class="wb-d today">${s.rink}</div>` : '') + '</div>';
   }
 
-  /** A note starts with the player's name if it is about one: «Name (IR) сейчас не играет…». */
+  /** A note starts with the player's name if it is about one: «Name (IR) …». */
   static noteHtml(text, names, data) {
     const name = names.find(n => text.startsWith(n + ' ('));
     return name ? PlayerCard.link(data, name) + Html.text(text.slice(name.length)) : Html.text(text);

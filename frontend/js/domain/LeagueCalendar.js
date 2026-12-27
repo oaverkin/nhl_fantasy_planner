@@ -16,7 +16,7 @@ class LeagueCalendar {
 
   rangeLabel(weekStart) { return DateUtil.formatRange(weekStart, this.end(weekStart)); }
 
-  /** "Тур 14 (28 Декабря – 3 Января)": the matchup number and dates, month names capitalized. */
+  /** The matchup title: its number and dates, month names capitalized. */
   title(weekStart) {
     const range = this.rangeLabel(weekStart).replace(/[а-я]+/g, m => m[0].toUpperCase() + m.slice(1));
     return `Тур ${this.matchupId(weekStart)} (${range})`;

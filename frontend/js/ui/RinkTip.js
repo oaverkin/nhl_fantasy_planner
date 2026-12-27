@@ -1,4 +1,4 @@
-// The tooltip of the rinks (the week board, "Главная"): the player under the cursor (data-tip), at once, unlike the browser's own title.
+// The tooltip of the rinks (the week board, the Home section): the player under the cursor (data-tip), at once, unlike the browser's own title.
 // A click or a tap on a rink shows all players of the day (data-day-tip): on phones there is no cursor and the pucks are tiny.
 class RinkTip {
   constructor() { this.pinned = null; }   // the rink whose list is open

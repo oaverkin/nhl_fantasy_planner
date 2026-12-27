@@ -1,4 +1,4 @@
-// "Панель владельца": errors of the site and its users. Only for the site owner.
+// The owner's panel: errors of the site and its users. Only for the site owner.
 class OwnerSection extends OwnerBlocks {
   constructor(app) { super(app, 'owner'); }
 

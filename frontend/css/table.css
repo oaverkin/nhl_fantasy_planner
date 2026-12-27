@@ -28,7 +28,7 @@ th.hc,th.hc button{color:var(--acc)}
 tr.sect.sh td{padding-top:14px}
 tr.sect.sh th{background:none;border-bottom:0;padding:14px 4px 4px;font-size:11px;color:var(--mut);font-weight:500;text-transform:none;letter-spacing:0}
 tr.sect td{background:none;color:var(--ink);padding:14px 14px 4px;font-size:14px;text-align:left;font-weight:700;border-bottom:0}
-/* a day with a game: a small "игра" pill instead of the bare 1 */
+/* a day with a game: a small "game" pill instead of the bare 1 */
 td.g,td.gx{font-size:0}
 td.g::before,td.gx::before{content:"игра";display:inline-block;font-size:11px;font-weight:700;line-height:17px;min-width:20px;padding:1px 4px;border-radius:99px}
 td.g::before{background:var(--acc);color:#fff}
@@ -68,7 +68,7 @@ th.off,th.off small{color:var(--past-ink)}   /* the NHL pause is not a problem *
 .row-actions button.ico[data-a="undrop"]:hover{color:var(--acc);border-color:var(--acc)}
 #grid .acts{position:sticky;right:0;z-index:1;background:var(--card);box-shadow:inset 1px 0 0 var(--line2)}
 #grid tr.z td.acts{background:var(--zebra)}
-/* the slot set on ESPN (or the position of a player not on the roster that day) instead of «игра»; red: on the bench with a game although there is room */
+/* the slot set on ESPN (or the position of a player not on the roster that day) instead of "game"; red: on the bench with a game although there is room */
 td.sl::before{content:attr(data-s)}
 td.sl.wait::before{opacity:.45}   /* the position while the slot is loading */
 td.sl.bench::before,td.sl.lost::before{padding:1px 4px;font-size:11px}

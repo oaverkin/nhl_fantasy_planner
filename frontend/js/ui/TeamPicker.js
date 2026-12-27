@@ -1,4 +1,4 @@
-// Cloud version: the window to choose a league and a team (at the first sign-in and by "сменить команду").
+// Cloud version: the window to choose a league and a team (at the first sign-in and by "change team").
 class TeamPicker {
   constructor(app) {
     this.app = app;

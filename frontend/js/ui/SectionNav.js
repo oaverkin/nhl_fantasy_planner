@@ -1,5 +1,5 @@
 // Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games, NHL calendar;
-// for the site owner also "Главная" and his panel).
+// for the site owner also the Home section and his panel).
 // The section and the week are in the address (#vs, #vs/2026-12-28), so they survive a reload, can be bookmarked
 // and opened in a new browser tab. Without a section the last chosen one from localStorage opens;
 // without a week, the default (running) one, and its address has no week.
@@ -22,7 +22,7 @@ class SectionNav {
   }
 
   /** '#plan/2026-12-28/2026-12-30' -> { section: 'plan', week: '2026-12-28', day: '2026-12-30' }; an unknown section or a missing
-   *  part is ''. The day is only for opening the page at it (links of "Главная"), the address does not keep it. */
+   *  part is ''. The day is only for opening the page at it (links of the Home section), the address does not keep it. */
   static parse(hash) {
     const [section, week, day] = hash.replace(/^#/, '').split('/');
     return SECTIONS.includes(section) ? { section, week: week || '', day: day || '' } : { section: '', week: '', day: '' };
@@ -72,7 +72,7 @@ class SectionNav {
     if (start !== a.week.start) a.switchWeek(start);
     this.show(section);
     if (!day) return;
-    a.askedDay = day;   // a link of "Главная" to a day of the plan
+    a.askedDay = day;   // a link of the Home section to a day of the plan
     a._openAskedDay(!a.lineupsPending());
   }
 

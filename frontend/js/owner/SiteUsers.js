@@ -1,4 +1,4 @@
-// "Пользователи" of the owner's panel: who may sign in, their team and the last visit.
+// The users in the owner's panel: who may sign in, their team and the last visit.
 class SiteUsers {
   static NOW_MS = 600000;    // the server saves a visit at most once in 5 minutes
 

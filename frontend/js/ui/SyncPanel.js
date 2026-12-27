@@ -3,7 +3,7 @@ const REPORT_OPEN_MAX = 5;   // reports up to this many lines are shown unfolded
 class SyncPanel {
   constructor(app) { this.app = app; }
 
-  /** The "Обновить данные с ESPN" button: loads data through the server (python run.py). */
+  /** The "Refresh data from ESPN" button: loads data through the server (python run.py). */
   onSyncButton() {
     if (this.app.live) { this.app.liveSync(false); return; }
     this.showError('сервер не отвечает. Запустите программу (python run.py) и откройте страницу по её адресу.');
@@ -17,7 +17,7 @@ class SyncPanel {
 
   showError(message) { Html.byId('synced').textContent = 'Не удалось обновить: ' + message; }
 
-  /** The "Синхронизировано с ESPN …" caption after a successful refresh. */
+  /** The "Synced with ESPN …" caption after a successful refresh. */
   showSynced(ts) {
     const t = ts ? new Date(ts) : new Date();
     Html.byId('synced').textContent = 'Синхронизировано с ESPN ' + SyncPanel.formatTime(t);

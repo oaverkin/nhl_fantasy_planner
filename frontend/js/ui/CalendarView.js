@@ -1,4 +1,4 @@
-// "NHL calendar" section («Календарь НХЛ»): NHL teams by the days of the matchup. A cell is coloured by whether
+// "NHL calendar" section: NHL teams by the days of the matchup. A cell is coloured by whether
 // my plan has a free slot that day; a click on a day keeps the teams playing then, a click on a team opens
 // my and the opponent's players of it and its best free agents.
 // The switch above the table shows several matchups ahead instead (NhlOutlook).
