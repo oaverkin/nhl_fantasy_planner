@@ -1,6 +1,10 @@
-/* The owner's panel (owner.html): blocks as cards; colors and type come from base.css */
+/* The site owner's sections, "Главная" and "Панель владельца": blocks as cards; colors and type come from base.css */
 .ow{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1240px}
 .ow>.card{min-width:0;scroll-margin-top:14px}
+.ow-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 14px;max-width:1240px;margin-bottom:16px}
+.ow-top>div{flex:1}
+.ow-top .note{margin:0}
+.ow-head h2 small{font-weight:400;color:var(--mut);margin-left:6px}
 .ow-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}
 .ow-head h2{margin:0;flex:1}
 .ow-tabs{display:flex;gap:4px}
@@ -12,7 +16,14 @@
 .ow-sum{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 28px;min-height:198px}
 .ow-sum>*+*{border-left:1px solid var(--line);padding-left:28px}
 .ow-sum>.ow-err{align-self:start}
-.ow-sum a{color:inherit;text-decoration:none}
+.ow-sum a{text-decoration:none}
+.ow-sum a:not(.more){color:inherit}
+/* today: the numbers and the rink next to them */
+.ow-today{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}
+.ow-today>div:first-child{flex:1 1 150px}
+.ow-today>.wb-d{flex:0 0 124px}
+.ow-today .wb-f{padding-left:0;text-align:center}
+.ow-today .more:hover{text-decoration:underline}
 .ow-sum a:hover .more{text-decoration:underline}
 .ow-sum a:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 /* the injured under the notes: a line for each */

@@ -11,18 +11,19 @@ class TodayCard {
     if (x) card.innerHTML = TodayCard.html(x);
   }
 
-  /** The card's content, also in the owner's panel. x: today in MatchupCompare.days. */
-  static html(x) {
+  /** The card's content. x: today in MatchupCompare.days; data: given where the card is not a button itself ("Главная"),
+   *  then the players and the section it leads to are links. */
+  static html(x, data) {
     const me = x.me.sk + x.me.g, op = x.op.sk + x.op.g;
     const lead = me > op ? 'pos' : me < op ? 'neg' : '';
     const bench = [['у вас', x.me], ['у соперника', x.op]].filter(([, s]) => s.names.length)
-      .map(([who, s]) => `<span class="o">Скамейка ${who}: ${s.names.map(n => MatchupPanel.nameText(n)).join(', ')}</span>`).join('');
+      .map(([who, s]) => `<span class="o">Скамейка ${who}: ${s.names.map(n => MatchupPanel.nameText(n, data)).join(', ')}</span>`).join('');
     return `<h3>Сегодня, ${PlanSummary.dayLabel(x.iso)}</h3>` +
       (me + op
         ? `<span class="score"><b class="${lead}">${me} : ${op}</b><span class="o">игр в слотах<br>вы : соперник</span></span>` +
           `<span class="o">Полевые <b>${x.me.sk}</b> : ${x.op.sk} · вратари <b>${x.me.g}</b> : ${x.op.g}</span>` +
           (bench || '<span class="o">Все с игрой стоят в слотах</span>')
         : '<span class="o">Сегодня у обеих команд игр нет</span>') +
-      '<span class="more">Против соперника</span>';
+      (data ? '<a class="more" href="#vs">Против соперника</a>' : '<span class="more">Против соперника</span>');
   }
 }

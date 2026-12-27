@@ -34,11 +34,14 @@ Checked in December 2026.
 - Pull request previews have no database, so plans are not saved there: `wrangler preview` does not create one and
   wants a `database_id`.
 
-## The owner's panel (`/owner`)
+## The owner's sections: "Главная" (`#home`) and "Панель владельца" (`#owner`)
+
+- Sections of the same page as the plan (`frontend/js/owner/`), so the menu and the player cards are the usual ones. "Главная" has the summary,
+  the tasks, ESPN's log and the results; "Панель владельца" the site's errors and its users.
 
 - Only for the site owner: `isOwner` in `worker/src/owner.js` (Access is on and the e-mail is the secret `OWNER_EMAIL`). For everyone
-  else the page and `/api/owner/*` answer 404 and `/api/me` has no `owner`, so the menu shows no link. `run_worker_first`
-  lists the page's addresses: without it they would be served as a static file to everybody.
+  else `/api/owner/*` answers 404 and `/api/me` has no `owner`: the menu does not show the two sections (`data-owner hidden`) and their
+  addresses open the plan (`SectionNav.setOwner`). Their markup holds no data, it is in the page for everybody.
 - Always about the default team (`LEAGUE_ID`/`TEAM_ID`), whatever team the owner has chosen. ESPN is only read.
 - **ESPN lists transactions by the day they were made**, not by the day they are for: `scoringPeriodId` of an `mTransactions2` request
   is the former, `scoringPeriodId` of a transaction the latter. So the log needs no requests for the days ahead, but all days
@@ -47,12 +50,14 @@ Checked in December 2026.
   (the owner's keys are only for changing the lineup). With `ESPN_S2`/`SWID` set they would appear.
 - D1 table `owner_cache` (`kind`, `k`, `body`): log by day, results by matchup, the scoring period offset. It holds only copies of
   ESPN's data: it can be emptied, and the next opening fills it again (about 90 small requests in December).
+- A log entry keeps the players' ids (`p`) for the cards. Days saved without them, before the cards, are read again once.
+- Coming back to "Главная" within 5 minutes asks only for the summary and the tasks (`HomeSection.open`): they follow the plan.
 - An opening asks ESPN for today's and yesterday's transactions, the names of the players in them and the last two matchups.
-- Previews have no Access and no database, so the panel cannot be opened there.
+- Previews have no Access and no database, so these sections cannot be opened there.
 
 ### Summary (`frontend/js/owner/OwnerSummary.js`)
 
-- The running matchup's score, today and the plan's notes, drawn by the main page's own classes (`ScoreCard`, `TodayCard`, `WarningsBox`), so the
+- The running matchup's score, today with its rink and the plan's notes, drawn by the page's own classes (`ScoreCard`, `TodayCard`, `WeekBoard`, `WarningsBox`), so the
   numbers are the same. These three use the data loaded for the tasks: no requests of their own.
 - **The injured** (`/api/owner/injured`, `worker/src/injured.js`): my players with OUT, IR or SUSP. The return date is ESPN's estimate from the
   player card. **ESPN has no date an injury was announced**: the one in its public injury list is the date of the latest news. So it is the
@@ -72,7 +77,7 @@ Checked in December 2026.
 - Once an hour (Cron Trigger `17 * * * *` in `wrangler.jsonc`, `hourly` in `index.js`) the Worker reads the roster, one ESPN request, and
   notes the changed statuses, so their time is right to an hour. A failure goes to "Ошибки сайта"; a run that worked leaves
   `{"cron":"statuses",...}` in the log. Previews do not run it.
-- Links open the plan at the matchup and the day: `/#plan/<Monday>/<day>`. The day is used once and leaves the address.
+- Links open the plan at the matchup and the day: `#plan/<Monday>/<day>`. The day is used once and leaves the address.
 - An opening costs the same ESPN requests as opening the planner on each of the three matchups; answers up to 5 minutes old are
   reused, except after "Обновить".
 

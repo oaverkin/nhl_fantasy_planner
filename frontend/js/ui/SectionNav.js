@@ -1,8 +1,10 @@
-// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games, NHL calendar).
+// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games, NHL calendar;
+// for the site owner also "Главная" and his panel).
 // The section and the week are in the address (#vs, #vs/2026-12-28), so they survive a reload, can be bookmarked
 // and opened in a new browser tab. Without a section the last chosen one from localStorage opens;
 // without a week, the default (running) one, and its address has no week.
-const SECTIONS = ['plan', 'vs', 'agents', 'score', 'nhl', 'cal'];
+const SECTIONS = ['home', 'plan', 'vs', 'agents', 'score', 'nhl', 'cal', 'owner'];
+const SECTIONS_OWNER = ['home', 'owner'];   // only for the site owner; about no week, so a week link leads from them to the plan
 const SECTIONS_NO_WEEKS = ['nhl'];        // the week does not matter here, so the menu hides the week list
 const SECTIONS_NO_PAST = ['agents'];      // nobody can be added to a finished week, so the list has no past ones
 
@@ -11,17 +13,33 @@ class SectionNav {
     this.app = app;
     const address = SectionNav.parse(location.hash), saved = LocalStore.read(STORAGE_KEYS.section, 'plan');
     this.current = address.section || (SECTIONS.includes(saved) ? saved : 'plan');
+    this.owner = null;        // whether the site owner is signed in; null until the server has told (setOwner)
     this.startWeek = address.week;
     this.startDay = address.day;
     window.addEventListener('hashchange', () => this.onAddress());
   }
 
   /** '#plan/2026-12-28/2026-12-30' -> { section: 'plan', week: '2026-12-28', day: '2026-12-30' }; an unknown section or a missing
-   *  part is ''. The day is only for opening the page at it (links of the owner's panel), the address does not keep it. */
+   *  part is ''. The day is only for opening the page at it (links of "Главная"), the address does not keep it. */
   static parse(hash) {
     const [section, week, day] = hash.replace(/^#/, '').split('/');
     return SECTIONS.includes(section) ? { section, week: week || '', day: day || '' } : { section: '', week: '', day: '' };
   }
+
+  /** For the section on screen before it is known who has come: opens it for the owner, or the plan for anyone else. */
+  setOwner(owner) {
+    this.owner = owner;
+    document.querySelectorAll('#nav [data-owner]').forEach(b => { b.hidden = !owner; });
+    if (!SECTIONS_OWNER.includes(this.current)) return;
+    if (owner) this.openOwner();
+    else this.show('plan');
+  }
+
+  /** Loads the owner's section on screen. */
+  openOwner() { (this.current === 'home' ? this.app.home : this.app.ownerPanel).open(); }
+
+  /** Where a week link of the menu leads: the section on screen, or the plan. */
+  get weekSection() { return SECTIONS_OWNER.includes(this.current) ? 'plan' : this.current; }
 
   static format(section, week) { return '#' + section + (week ? '/' + week : ''); }
 
@@ -33,17 +51,21 @@ class SectionNav {
   /** The address of a section with a week; the default week is left out, so a bookmark keeps opening the running one.
    *  A week the section does not show is left out too: the default one opens instead. */
   hrefFor(section, week) {
-    return SectionNav.format(section, week === this.app.defaultWeekStart() || !this.allows(section, week) ? '' : week);
+    return SectionNav.format(section, SECTIONS_OWNER.includes(section) || week === this.app.defaultWeekStart() || !this.allows(section, week) ? '' : week);
   }
 
   /** The address was changed by hand or by a bookmark. */
   onAddress() {
-    const { section, week } = SectionNav.parse(location.hash), a = this.app;
+    const { section, week, day } = SectionNav.parse(location.hash), a = this.app;
     if (!section) return;
+    if (SECTIONS_OWNER.includes(section) && !this.owner) { this.render(); return; }
     this.current = section;
     const start = a.weekOrDefault(week);
     if (start !== a.week.start) a.switchWeek(start);
     this.show(section);
+    if (!day) return;
+    a.askedDay = day;   // a link of "Главная" to a day of the plan
+    a._openAskedDay(!a.lineupsPending());
   }
 
   /** On phones the menu rows scroll sideways: brings the chosen item into view. */
@@ -53,7 +75,7 @@ class SectionNav {
   }
 
   show(section) {
-    if (!SECTIONS.includes(section)) return;
+    if (!SECTIONS.includes(section) || (SECTIONS_OWNER.includes(section) && !this.owner)) return;
     this.current = section;
     LocalStore.write(STORAGE_KEYS.section, section);
     const start = this.app.weekOrDefault(this.app.week.start);
@@ -62,6 +84,7 @@ class SectionNav {
     this.render();
     this.app.calendarView.render();
     this.app.nhl.tick();
+    if (SECTIONS_OWNER.includes(section)) this.openOwner();
     window.scrollTo(0, 0);
   }
 
@@ -72,7 +95,7 @@ class SectionNav {
     document.querySelectorAll('section.view').forEach(v => { v.hidden = v.dataset.view !== this.current; });
     document.querySelector('.main').dataset.section = this.current;   // the plan has its own page width (sidebar.css)
     document.querySelector('.topbtns').hidden = this.current !== 'plan';   // roster buttons only next to the roster
-    document.querySelector('.top').hidden = this.current === 'nhl'         // the week's summary is not about the day's games
+    document.querySelector('.top').hidden = SECTIONS_OWNER.includes(this.current) || this.current === 'nhl'         // the week's summary is not about the day's games
       || (this.current === 'cal' && this.app.calendarView.outlook);        // nor about several weeks
     Html.byId('weekNav').hidden = !SectionNav.hasWeeks(this.current);
     document.querySelectorAll('#nav .it').forEach(b => {

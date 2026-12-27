@@ -2,7 +2,7 @@
 // plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
 // /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
-// /owner is the site owner's panel with its data in /api/owner/* (owner.js).
+// /api/owner/* is the data of the site owner's sections of the page (owner.js).
 // /api/espn/lineup and /api/espn/swaps change the lineup and the roster on ESPN; they exist for the site owner only
 // (lineup_writer.js, roster_writer.js).
 import { EspnClient, EspnError } from './espn_client.js';
@@ -204,7 +204,7 @@ export async function apiPlans(request, env, who = { planUser: OWNER, legacy: nu
 
 /** The user and the chosen team for the page: {email, league, team, leagueName, teamName, fixed, leagues}.
  *  league and team are null until chosen; the names are null if ESPN did not answer.
- *  owner: true is there only for the site owner (the link to his panel).
+ *  owner: true is there only for the site owner (his sections of the page).
  *  write: true is there only for the one who may change the lineup on ESPN: nobody else gets a hint of it. */
 async function meBody(env, who, dir) {
   const c = who.choice;
@@ -329,7 +329,7 @@ export async function apiEspnSwaps(request, env, who, { makeBuilder, makeRosterW
 const MAX_LOG_DAYS = 40;
 const MAX_MATCHUP = 40;
 
-/** The owner's panel, always about the default team: GET /api/owner/log?from=&to= -> {log} (OwnerLog.build) and
+/** The site owner's sections of the page, always about the default team: GET /api/owner/log?from=&to= -> {log} (OwnerLog.build) and
  *  /api/owner/results?p=<running matchup> -> {team, r} (OwnerResults.build); about the site: /api/owner/users (siteUsers) and
  *  /api/owner/errors -> {errors} (ErrorLog.list), where POST {id, last, fixed} (X-BSR) marks one. For the tasks:
  *  /api/owner/injured -> {players} (Injured.build),
@@ -413,18 +413,6 @@ async function apiOwnerErrors(request, env) {
   }
 }
 
-/** The page /owner: a file of frontend/ for the owner, "not found" for everyone else. */
-export async function ownerPage(request, env, deps) {
-  let who = null;
-  try {
-    who = await whoIs(request, env, depsOf(deps));
-  } catch (e) {
-    if (!(e instanceof AuthError)) await noteError(request, env, deps, 500, e.message);
-  }
-  if (isOwner(env, who)) return env.ASSETS.fetch(request);
-  return new Response('Нет такой страницы', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
-}
-
 const NOT_FOUND = { error: 'Нет такого адреса' };
 const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
 const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
@@ -451,7 +439,7 @@ async function keep(env, deps, save) {
 
 /** The reason of a 5xx answer goes to Cloudflare's log, which itself keeps only the status, and to the owner's panel. */
 async function noteError(request, env, deps, status, message) {
-  const api = new URL(request.url).pathname.replace(/^\/owner.*/, '/owner');
+  const api = new URL(request.url).pathname;
   await saveError(env, deps, api, status, message, (request.headers.get('cf-ray') || '').split('-')[0]);
 }
 
@@ -529,7 +517,6 @@ export default {
     const { pathname } = new URL(request.url);
     const deps = ctx ? { later: (p) => ctx.waitUntil(p) } : {};
     if (pathname.startsWith('/api/')) return handleApi(request, env, deps);
-    if (/^\/owner(\.html)?\/?$/.test(pathname)) return ownerPage(request, env, deps);
     // run_worker_first sends only these here; this is a fallback for local runs without it
     return env.ASSETS.fetch(request);
   },

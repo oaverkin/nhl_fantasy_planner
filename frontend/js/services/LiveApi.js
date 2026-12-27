@@ -11,7 +11,7 @@ class LiveApi {
 
   /** Cloud version only: the signed-in user and the chosen team
    *  { email, league, team, leagueName, teamName, fixed, leagues }; league and team are null until chosen.
-   *  owner: true comes only to the site owner (his panel, /owner).
+   *  owner: true comes only to the site owner ("Главная" and "Панель владельца").
    *  write: true comes only to the site owner on his own team: the page may change the lineup on ESPN. */
   fetchMe() { return LiveApi.json('/api/me'); }
 
@@ -80,7 +80,7 @@ class LiveApi {
     return LiveApi.json('/api/owner/errors', { method: 'POST', headers: { 'X-BSR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ id, last, fixed }) });
   }
 
-  /** The owner's panel: { players: [{ name, inj, since, back, season }] }, my players who are out (OwnerSummary.injuredHtml). */
+  /** The owner's panel: { players: [{ id, name, inj, since, back, season }] }, my players who are out (OwnerSummary.injuredHtml). */
   fetchOwnerInjured() { return LiveApi.json('/api/owner/injured'); }
 
   /** The owner's panel: { users, access, more? }, see SiteUsers. */
