@@ -19,6 +19,7 @@ class EventBinder {
     a.home.bind();
     a.ownerPanel.bind();
     a.slotMenu.bind();
+    a.transactions.bind();
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
     Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
     Html.byId('nhlGames').addEventListener('click', e => {

@@ -1,11 +1,11 @@
-// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games, NHL calendar;
+// Side menu: one section of the page on screen at a time (plan, opponent, free agents, score, NHL games, NHL calendar, transactions;
 // for the site owner also the Home section and his panel).
 // The section and the week are in the address (#vs, #vs/2026-12-28), so they survive a reload, can be bookmarked
 // and opened in a new browser tab. Without a section the last chosen one from localStorage opens;
 // without a week, the default (running) one, and its address has no week.
-const SECTIONS = ['home', 'plan', 'vs', 'agents', 'score', 'nhl', 'cal', 'owner'];
+const SECTIONS = ['home', 'plan', 'vs', 'agents', 'score', 'nhl', 'cal', 'tx', 'owner'];
 const SECTIONS_OWNER = ['home', 'owner'];   // only for the site owner; about no week, so a week link leads from them to the plan
-const SECTIONS_NO_WEEKS = ['nhl'];        // the week does not matter here, so the menu hides the week list
+const SECTIONS_NO_WEEKS = ['nhl', 'tx'];      // the week does not matter here, so the menu hides the week list
 const SECTIONS_NO_PAST = ['agents'];      // nobody can be added to a finished week, so the list has no past ones
 
 class SectionNav {
@@ -92,6 +92,7 @@ class SectionNav {
     this.render();
     this.app.calendarView.render();
     this.app.nhl.tick();
+    if (section === 'tx') this.app.transactions.open();
     if (this.owner && SECTIONS_OWNER.includes(section)) this.openOwner();   // before the server has told, setOwner does it
     window.scrollTo(0, 0);
   }
@@ -103,7 +104,7 @@ class SectionNav {
     document.querySelectorAll('section.view').forEach(v => { v.hidden = v.dataset.view !== this.current; });
     document.querySelector('.main').dataset.section = this.current;   // the plan has its own page width (sidebar.css)
     document.querySelector('.topbtns').hidden = this.current !== 'plan';   // roster buttons only next to the roster
-    document.querySelector('.top').hidden = SECTIONS_OWNER.includes(this.current) || this.current === 'nhl'         // the week's summary is not about the day's games
+    document.querySelector('.top').hidden = SECTIONS_OWNER.includes(this.current) || SECTIONS_NO_WEEKS.includes(this.current)   // the week's summary is not about the day's games or the league
       || (this.current === 'cal' && this.app.calendarView.outlook);        // nor about several weeks
     Html.byId('weekNav').hidden = !SectionNav.hasWeeks(this.current);
     document.querySelectorAll('#nav .it').forEach(b => {

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from backend.data_builder import PlannerDataBuilder
 from backend.game_results import GameResults
 from backend.settings import ET, Settings
-from tests.test_backend import NOW_MS, CardClient, FakeBoard, FakeClient, card_schedule
+from tests.test_backend import NOW_MS, CardClient, FakeBoard, FakeClient, LeagueLog, card_schedule
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NODE = shutil.which('node')
@@ -125,6 +125,8 @@ class WorkerParityTest(unittest.TestCase):
         for r in runs:
             if 'search' in r:
                 data = builder.search(r['search'])
+            elif 'tx' in r:
+                data = builder.transactions(*(datetime.strptime(d, '%Y-%m-%d').date() for d in r['tx']))
             elif 'live' in r:
                 data = builder.live()
             elif 'lineups' in r:
@@ -153,6 +155,8 @@ class WorkerParityTest(unittest.TestCase):
             (Card, [{'card': 4233875}]),
             (Card, [{'want': [], 'from': None, 'auto': False}, {'card': 4233875}, {'card': 4233875}]),
             (GoalieCard, [{'card': 8}]),
+            (LeagueLog, [{'tx': [(today - timedelta(days=3)).isoformat(), today.isoformat()]}]),
+            (LeagueLog, [{'tx': ['2020-01-01', '2020-01-02']}]),
             (SeasonCard, [{'card': 4233875}]),
         ]
         scenarios, expected = [], []

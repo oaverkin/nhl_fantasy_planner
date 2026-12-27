@@ -1,6 +1,7 @@
 """Local HTTP server: serves frontend/, ESPN data at /api/data, today's score at /api/live,
 my lineups by day at /api/lineups, changing them on ESPN at /api/espn/lineup, adds and drops there at
-/api/espn/swaps, player search at /api/search, the player card at /api/player and plans at /api/plans."""
+/api/espn/swaps, player search at /api/search, the player card at /api/player, the league's transactions at
+/api/transactions and plans at /api/plans."""
 import json
 import mimetypes
 import os
@@ -63,6 +64,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
             return self._api_search()
         if path == '/api/player':
             return self._api_player()
+        if path == '/api/transactions':
+            return self._api_transactions()
         if path == '/api/espn/swaps' and self.roster_writer:
             return self._api_espn_swaps_check()
         if path == '/api/plans':
@@ -194,6 +197,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._json(502, {'error': str(e)})
         except Exception as e:
             self._json(500, {'error': 'Ошибка карточки игрока: %s' % e})
+
+    def _api_transactions(self):
+        query = parse_qs(self.path.partition('?')[2])
+        try:
+            start, end = (date.fromisoformat(query.get(k, [''])[0]) for k in ('from', 'to'))
+        except ValueError:
+            return self._json(400, {'error': 'Нужны даты from и to'})
+        try:
+            self._json(200, self.builder.transactions(start, end))
+        except EspnError as e:
+            self._json(502, {'error': str(e)})
+        except Exception as e:
+            self._json(500, {'error': 'Ошибка истории транзакций: %s' % e})
 
     def _static(self, path):
         rel = 'index.html' if path in ('/', '') else path.lstrip('/')

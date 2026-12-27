@@ -75,7 +75,10 @@ class PlayerLists:
         return {'p': rows, 'st': stats}
 
     def team_label(self, team_id):
-        """League team name by id. The team list is asked once per server run."""
+        return self.league_teams().get(team_id) or 'команда %s' % team_id
+
+    def league_teams(self):
+        """{id: league team name}. The team list is asked once per server run."""
         if self._team_names is None:
             self._team_names = {t.get('id'): team_name(t) for t in self.client.teams()}
-        return self._team_names.get(team_id) or 'команда %s' % team_id
+        return self._team_names

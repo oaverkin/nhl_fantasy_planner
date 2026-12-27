@@ -92,8 +92,9 @@ nhl_fantasy_planner/
 │   ├── my_team.py               MyTeam: свой состав, название, использованные добавления; правило лимита
 │   ├── players.py               PlayerLists: свободные агенты и вейверы, запланированные игроки, поиск по имени
 │   ├── player_card.py           PlayerCard: карточка игрока как на ESPN (сезон, 7 дней, журнал игр)
+│   ├── transactions.py          TransactionLog: добавления, отчисления и обмены всех команд лиги
 │   ├── data_builder.py          PlannerDataBuilder: собирает части в ответ /api/data, кэши, одна сборка за раз
-│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans
+│   ├── http_server.py           PlannerHandler: статика и /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/transactions, /api/plans
 │   └── app.py                   main(): ключи, сервер, открытие браузера
 ├── frontend/                    страница (чистый HTML/CSS/JS, без сборки)
 │   ├── index.html               разметка и порядок подключения скриптов
@@ -125,13 +126,14 @@ nhl_fantasy_planner/
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
 │       │   ├── NhlCalendar      календарь НХЛ на тур: игры команд по дням и свободные слоты плана
+│       │   ├── Transactions     транзакции лиги: фильтры, новые, разбивка по дням
 │       │   ├── NhlOutlook       игры команд НХЛ на несколько туров вперёд
 │       │   └── Favorites        избранные свободные агенты (до 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (файл планов espn_plans.json), Account (облако: пользователь и команда)
 │       ├── ui/                  отрисовка: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (выбор команды),
-│       │                        NhlScores (раздел «Матчи НХЛ»), CalendarView (раздел «Календарь НХЛ»),
+│       │                        NhlScores (раздел «Матчи НХЛ»), CalendarView (раздел «Календарь НХЛ»), TransactionsView (раздел «История транзакций»),
 │       │                        StepsStrip (блок «Что сделать»), WeekBoard (неделя площадками), RinkTip (подсказка на ней),
 │       │                        TodayCard (блок «Сегодня»), SectionNav (меню разделов и адрес страницы),
 │       │                        LineupBar (кнопки расстановки над таблицей), SlotMenu (выбор слота),
@@ -211,6 +213,11 @@ nhl_fantasy_planner/
   Нажмите на игру, чтобы увидеть их: до начала — статистика сезона, во время и после — за матч, скамейка и IR
   приглушены. Вчера — составы, как они были в боксскоре ESPN, и соперник того дня. Пока идут сегодняшние игры, счёт
   и статистика обновляются сами раз в минуту (`/api/live`). Логотипы команд берутся с сайта ESPN.
+- **Раздел «История транзакций».** Добавления, отчисления, заявки с вейверов и обмены всех команд лиги, как Recent Activity на
+  ESPN, с фильтрами по типу, команде и датам (сначала последние 14 дней). Число в меню — сколько транзакций появилось с прошлого
+  просмотра; когда раздел открыт, оно обнуляется, а новые строки подсвечены до ухода из него. Отметка о просмотре хранится вместе с планами,
+  поэтому общая для всех компьютеров. Новые транзакции страница ищет при каждом обновлении данных. Кого обменяли, ESPN сообщает
+  только с ключами; без них (онлайн-версия) видно лишь, какая команда приняла обмен.
 - **Карточка игрока, как на ESPN.** Нажмите на имя игрока (в составе, у свободных агентов, в панели дня, на скамейке в
   «Против соперника»), и откроется окно: команда, позиция, владелец, статус
   (у травмированного — ожидаемая дата возвращения и вид травмы, если ESPN их знает), место по позиции, % в составах; статистика
@@ -228,8 +235,8 @@ nhl_fantasy_planner/
   шайба — игра в слоте, пустой круг — место свободно, жёлтая — игра на скамейке, пунктир — пауза в НХЛ. Считается по плану.
   При наведении на шайбу видно игрока, соперника и слот на ESPN, если он другой; нажатие на площадку открывает список игроков дня.
 - **Вид страницы.** Тёплый светлый фон, бирюзовый акцент, красный только для проблем и убранных игроков. Меню слева: разделы «Состав и план», «Против соперника», «Свободные
-  агенты», «Счёт по категориям», «Матчи НХЛ», «Календарь НХЛ» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
-  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). На телефоне меню листается вбок, а в таблице состава вместо статистики сезона видны дни недели
+  агенты», «Счёт по категориям», «Матчи НХЛ», «Календарь НХЛ», «История транзакций» и список туров. На экране один раздел; выбранный раздел запоминается и есть в адресе
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`, `#tx`). На телефоне меню листается вбок, а в таблице состава вместо статистики сезона видны дни недели
   (статистика есть в карточке игрока). Над составом — счёт матча, блок «Сегодня» (игры в слотах
   сегодня у вас и у соперника, кто на скамейке) и блок «Замечания» (предупреждения плана и игры на скамейке). Под заголовком тура — его итоги одной строкой.
   Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
@@ -426,8 +433,9 @@ nhl_fantasy_planner/
 │   ├── my_team.py               MyTeam: my roster, team name, acquisitions used; the limit rule
 │   ├── players.py               PlayerLists: free agents and waivers, planned players, name search
 │   ├── player_card.py           PlayerCard: a player's card as on ESPN (season, last 7 days, game log)
+│   ├── transactions.py          TransactionLog: adds, drops and trades of all league teams
 │   ├── data_builder.py          PlannerDataBuilder: puts the parts into the /api/data answer, caches, one build at a time
-│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans
+│   ├── http_server.py           PlannerHandler: static files and /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/transactions, /api/plans
 │   └── app.py                   main(): keys, server, opening the browser
 ├── frontend/                    the page (plain HTML/CSS/JS, no build step)
 │   ├── index.html               markup and script order
@@ -459,13 +467,14 @@ nhl_fantasy_planner/
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
 │       │   ├── NhlCalendar      a matchup's NHL calendar: team games by day against the plan's free slots
+│       │   ├── Transactions     the league's transactions: filters, new ones, grouping by day
 │       │   ├── NhlOutlook       NHL teams' games over several matchups ahead
 │       │   └── Favorites        favorite free agents (up to 50)
 │       ├── services/            LocalStore, Repositories, LiveApi, PlanMerger,
 │       │                        PlanSync (plans file espn_plans.json), Account (cloud: the user and the team)
 │       ├── ui/                  rendering: WeekTabs, ScoreCard, SummaryTiles, MatchupPanel, RosterTable, DayPanel,
 │       │                        FreeAgentList, PlayerCard, PlayerStatsView, SyncPanel, TeamPicker (team choice),
-│       │                        NhlScores (the "NHL games" section), CalendarView (the "NHL calendar" section),
+│       │                        NhlScores (the "NHL games" section), CalendarView (the "NHL calendar" section), TransactionsView (the "Transactions" section),
 │       │                        StepsStrip (the "What to do" block), WeekBoard (the week as rinks), RinkTip (its tooltip),
 │       │                        TodayCard (the "Today" block), SectionNav (the section menu and the page address),
 │       │                        LineupBar (the lineup buttons above the table), SlotMenu (choosing a slot),
@@ -542,6 +551,11 @@ nhl_fantasy_planner/
   in the game. Click a game to see them: season stats before it, game stats during and after, bench and IR dimmed.
   Yesterday shows the lineups as they were in ESPN's box score and that day's opponent. While today's games are on,
   the score and stats refresh by themselves once a minute (`/api/live`). Team logos come from ESPN's site.
+- **"Transactions" section.** Adds, drops, waiver claims and trades of all league teams, like Recent Activity on ESPN, with
+  filters by type, team and dates (the last 14 days at first). The number in the menu is how many were made since you last looked; opening
+  the section makes it zero, and the new rows stay marked until you leave. What you have seen is kept with the plans, so it is the same on
+  every computer. New ones are looked for at every data refresh. ESPN tells who was traded only with keys; without them (the online
+  version) you see just the team that accepted the trade.
 - **Player card, as on ESPN.** Click a player's name (on the roster, among free agents, in the day panel, on the bench in
   "Vs opponent") to open a pop-up: team, position, manager, status (for an injured player the
   expected return date and the injury, if ESPN knows them), position rank, % rostered; season and last 7 days
@@ -561,8 +575,8 @@ nhl_fantasy_planner/
   Hovering a puck shows the player, his opponent and his ESPN slot if it differs; a click or a tap on a rink lists the day's players.
 - **Page look.** A warm off-white background, a teal accent, red only for problems and dropped players. On phones the menu scrolls sideways, and the
   roster table shows the week's days instead of the season stats (those are in the player card). A side menu: "Roster and plan", "Vs opponent", "Free agents", "Category score",
-  "NHL games", "NHL calendar" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
-  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`). Above the roster: the matchup score, a "Today" block (today's games in slots,
+  "NHL games", "NHL calendar", "Transactions" and the list of matchups. One section is on screen at a time; the chosen one is remembered and is in the address
+  (`#plan`, `#vs`, `#agents`, `#score`, `#nhl`, `#cal`, `#tx`). Above the roster: the matchup score, a "Today" block (today's games in slots,
   yours and the opponent's, and who is benched) and a "Notes" block (plan warnings and benched games). The matchup's totals fit in one line under its
   title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), «Сбросить» (Drop) on a planned add
   lets him go later in the same matchup before ESPN even has him (the day after he comes at the earliest; the add still counts), ↺ brings a dropped one

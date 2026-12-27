@@ -12,6 +12,7 @@ class App {
     this.favorites = this.favRepo.load();
     this.movesRepo = new MovesRepository();
     this.moves = this.movesRepo.load();   // slots chosen on the page (LineupMoves)
+    this.txSeen = LocalStore.read(STORAGE_KEYS.txSeen, 0);   // when the latest transaction seen was made (ms), 0: never looked
     this.cancelled = null;  // the move just cancelled in "What to do" (PlanSteps.cancel), can be put back
     this.staleMoves = [];   // moves just forgotten because ESPN has changed since: [{ iso, name, slot, espn }]
     this.favNotice = '';     // message under the agent list filters (for example about the favorites limit)
@@ -43,6 +44,7 @@ class App {
     this.stepsStrip = new StepsStrip(this);
     this.agents = new FreeAgentList(this);
     this.calendarView = new CalendarView(this);
+    this.transactions = new TransactionsView(this);
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
     this.home = new HomeSection(this);         // the site owner's sections
@@ -128,6 +130,14 @@ class App {
       this.planSync.push();
     }
     this.renderAgents();
+  }
+
+  /** The transactions made up to t (ms) have been seen: kept with the plans, never goes back. */
+  setTxSeen(t) {
+    if (t <= this.txSeen) return;
+    this.txSeen = t;
+    LocalStore.write(STORAGE_KEYS.txSeen, t);
+    this.planSync.push();
   }
 
   /** Day-by-day comparison with the opponent (by the week's plan), or null if the opponent is unknown. */
@@ -317,6 +327,7 @@ class App {
       this.syncing = false;
       this.syncPanel.setBusy(false);
     }
+    this.transactions.refresh();
     if (failed) this.render();   // the slots are not coming: no longer shown as loading
   }
 
@@ -420,6 +431,7 @@ class App {
     this.agentsShown = this.agents.render();
     this.agents.renderCount();
     this.calendarView.render();
+    this.transactions.render();
     this.nav.render();
     this.save();
   }

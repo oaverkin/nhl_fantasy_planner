@@ -81,11 +81,15 @@ export class PlayerLists {
     return { p: rows, st: stats };
   }
 
-  /** League team name by id; the team list is asked once per Worker instance. */
   async teamLabel(teamId) {
+    return (await this.leagueTeams()).get(teamId) || `команда ${teamId}`;
+  }
+
+  /** Map {id: league team name}; the team list is asked once per Worker instance. */
+  async leagueTeams() {
     if (!this.cache.teamNames) {
       this.cache.teamNames = new Map((await this.client.teams()).map((t) => [t.id, teamName(t)]));
     }
-    return this.cache.teamNames.get(teamId) || `команда ${teamId}`;
+    return this.cache.teamNames;
   }
 }
