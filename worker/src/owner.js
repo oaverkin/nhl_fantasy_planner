@@ -1,4 +1,4 @@
-// The owner's panel (/owner), only in the cloud and only for the site owner: what ESPN has recorded for his team (OwnerLog)
+// The site owner's sections of the page (/api/owner/*), only in the cloud and only for the site owner: what ESPN has recorded for his team (OwnerLog)
 // and the results of the season's matchups (OwnerResults). ESPN is only read. What cannot change any more is kept in D1,
 // so opening the panel costs a few ESPN requests.
 import { ScoringPeriods } from './scoring_periods.js';
@@ -56,7 +56,7 @@ export class OwnerLog {
     this.cache = cache;
   }
 
-  /** [{t, day, mv?: [[name, from slot, to slot]], add?: [names], drop?: [names], how?}], the newest first: changes for the
+  /** [{t, day, mv?: [[name, from slot, to slot]], add?: [names], drop?: [names], how?, p: {name: ESPN id}}], the newest first: changes for the
    *  days from..to. t: when it was made (ms), day: the game day it is for.
    *  ESPN lists transactions by the day they were MADE (scoringPeriodId of the request), whatever day they are for, so all
    *  days up to `to` are needed; the finished ones come from D1. */
@@ -65,7 +65,7 @@ export class OwnerLog {
     const offset = await this.offset();
     const days = await this.cache.all('log');
     const missing = [];
-    for (let d = isoOf(offset + 1); d <= to && d <= today; d = addDays(d, 1)) if (!days.has(d)) missing.push(d);
+    for (let d = isoOf(offset + 1); d <= to && d <= today; d = addDays(d, 1)) if (!(days.get(d) || [{}]).every((x) => x.p)) missing.push(d);   // p: saved before the ids came
     for (let i = 0; i < missing.length; i += OwnerLog.DAYS_AT_ONCE) {
       const part = missing.slice(i, i + OwnerLog.DAYS_AT_ONCE);
       const answers = await Promise.all(part.map((d) => this.client.transactions(dayNum(d) - offset)));
@@ -101,6 +101,7 @@ export class OwnerLog {
       const mv = t.items.filter((i) => i.type === 'LINEUP' && i.fromLineupSlotId !== i.toLineupSlotId);
       const add = t.items.filter((i) => i.type !== 'LINEUP' && i.toTeamId === team);
       const drop = t.items.filter((i) => i.type !== 'LINEUP' && i.fromTeamId === team);
+      x.p = Object.fromEntries(t.items.filter((i) => names.has(i.playerId)).map((i) => [names.get(i.playerId), i.playerId]));
       if (mv.length) x.mv = mv.map((i) => [name(i), i.fromLineupSlotId, i.toLineupSlotId]);
       if (add.length) x.add = add.map(name);
       if (drop.length) x.drop = drop.map(name);

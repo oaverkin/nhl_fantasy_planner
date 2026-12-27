@@ -1022,6 +1022,19 @@ test('туры: в «Матчах НХЛ» списка нет, в «Свобо�
   assert.deepStrictEqual(['plan', 'vs', 'agents', 'score', 'nhl', 'cal'].filter(SectionNav.hasWeeks), ['plan', 'vs', 'agents', 'score', 'cal']);
 });
 
+test('разделы владельца: без тура в адресе, туры ведут в план, остальным не открываются', () => {
+  const nav = Object.create(SectionNav.prototype);
+  nav.app = { defaultWeekStart: () => '2026-12-21', isPastWeek: () => false };
+  assert.strictEqual(nav.hrefFor('home', '2026-12-28'), '#home');
+  nav.current = 'owner';
+  assert.strictEqual(nav.weekSection, 'plan');
+  nav.current = 'vs';
+  assert.strictEqual(nav.weekSection, 'vs');
+  nav.owner = false;
+  nav.show('home');                     // returns before it touches the page
+  assert.strictEqual(nav.current, 'vs');
+});
+
 // --- the lineup set on ESPN ---
 const LD = '2026-12-26', LT = '2026-12-23';
 const lineupData = (rows, games = {}) => {
@@ -1431,6 +1444,8 @@ test('журнал владельца: строки по турам, свежи�
   const row = (add, drop, how) => ({ kind: 'roster', day: '2026-12-26', t: 1, add, drop, how });
   assert.strictEqual(OwnerLog.text(row(['A', 'B'], ['C'], 'tr')), 'Получены <b>A</b>, <b>B</b>, отдан <b>C</b>');
   assert.strictEqual(OwnerLog.text(row([], ['C'], 'fa')), 'Убран <b>C</b>');
+  const linked = OwnerLog.text(OwnerLog.rows({ t: 1, day: '2026-12-26', add: ['C'], drop: ['D'], how: 'fa', p: { C: 5 } })[0]);
+  assert.ok(linked.includes('data-name="C" data-id="5"') && linked.endsWith('убран <b>D</b>'));   // a card only with an id
   const html = OwnerLog.html(g, cal);
   assert.ok(html.includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Изменений нет') && !html.includes('<A'));
   const rows = only => OwnerLog.html(g, cal, only).split('class="ow-ev"').length - 1;
@@ -1515,7 +1530,7 @@ test('задачи: на скамейке, когда мест нет', () => {
   assert.deepStrictEqual(keys(taskData(roster, lu(''), plan('C'))).slice(1), [[], []]);
   assert.deepStrictEqual(keys(taskData(roster, lu(''), plan('A'))).slice(1), [['bench|2026-12-26|C'], []]);
   const html = OwnerTasks.html({ planned: [], todo: [], full: tasksOf(taskData(roster, lu(''))).full }, { calendar: cal, today: TODAY });
-  assert.ok(html.includes('все места заняты') && html.includes('href="/#plan/2026-12-21/2026-12-26"') && !html.includes('только в плане'));
+  assert.ok(html.includes('все места заняты') && html.includes('href="#plan/2026-12-21/2026-12-26"') && !html.includes('только в плане'));
 });
 
 test('задачи: смена статуса, место в IR и здоровый в IR', () => {
@@ -1538,10 +1553,13 @@ test('сводка владельца: счёт, сегодня и замеча�
   const d = taskData(roster, lu);
   d.data.opp = { m: { 13: 5 }, t: { 5: { n: '<Opp', r: [['Foe', 2, 1, 3, '', 9]] } }, p: {} };
   const sum = () => OwnerSummary.build(d, OwnerTasks.build(d, TW, cal, day).weeks[0], cal, day);
-  const s = sum(), html = OwnerSummary.html(s, { players: [] }, cal, day);
+  const s = sum(), html = OwnerSummary.html(s, { players: [] }, cal, day, d.data);
   assert.deepStrictEqual([s.today.me.sk, s.today.op.sk], [2, 1]);   // the plan's numbers do not depend on injuries
   assert.deepStrictEqual(s.notes, ['Hurt (IR) сейчас не играет, но стоит в слоте: Сб 26 декабря. Посадите его на скамейку или переведите в IR.']);
-  assert.ok(html.includes('href="/#score"') && html.includes('href="/#vs"') && html.includes('2 : 1') && html.includes('&lt;Opp') && !html.includes('<Opp'));
+  assert.ok(html.includes('href="#score"') && html.includes('href="#vs"') && html.includes('2 : 1') && html.includes('&lt;Opp') && !html.includes('<Opp'));
+  assert.deepStrictEqual([s.rink.split('class="pk on"').length - 1, s.hurt], [2, ['Hurt']]);   // today's rink: both play
+  const note = id => OwnerSummary.noteHtml('Hurt (IR) <x', ['Hurt'], { idOf: () => id });
+  assert.ok(note(7).startsWith('<button') && note(7).includes('data-id="7"') && note(7).endsWith(' (IR) &lt;x') && note(0) === 'Hurt (IR) &lt;x');
   d.moves = new LineupMoves({ [SAT]: { Hurt: [7, 3] } });           // benched in the plan
   assert.deepStrictEqual(sum().notes, []);
   d.data.lineups = {};                                              // not loaded: no false "all is well"
@@ -1549,7 +1567,7 @@ test('сводка владельца: счёт, сегодня и замеча�
   d.data.opp = { m: {}, t: {}, p: {} };
   const empty = OwnerSummary.html(sum(), { error: '<E' }, cal, day);
   assert.ok(html.includes('Никого, кроме DTD') && empty.includes('&lt;E'));
-  assert.ok(empty.includes('Соперник пока неизвестен') && !empty.includes('today-card'));
+  assert.ok(empty.includes('Соперник пока неизвестен') && empty.includes('today-card') && !empty.includes('href="#vs"'));   // the rink does not need an opponent
 });
 
 test('сводка владельца: травмированные по дате возвращения', () => {
@@ -1565,7 +1583,7 @@ test('задачи: порядок, ссылки на тур и день, без
     { 'mv2026-12-26': 1, 'add2026-12-27': 2 });
   assert.deepStrictEqual([o.planned.map(q => q.t), o.todo.map(q => q.kind)], [[2, 1], ['inj', 'bench']]);
   const html = OwnerTasks.html(o, { calendar: cal, today: TODAY, league: 5, team: 8 });
-  assert.ok(html.includes('href="/#plan/2026-12-21/2026-12-26"') && html.includes('leagueId=5&teamId=8') && html.includes('тур 13') && html.includes('заявка на вейверы 27 декабря'));
+  assert.ok(html.includes('href="#plan/2026-12-21/2026-12-26"') && html.includes('leagueId=5&teamId=8') && html.includes('тур 13') && html.includes('заявка на вейверы 27 декабря'));
   assert.ok(!html.includes('<X') && !html.includes('<Y') && html.split('только в плане').length === 3);
   assert.ok(OwnerTasks.html({ planned: [], todo: [], full: [] }, {}).includes('Задач нет'));
   const ctx = { calendar: cal, today: TODAY, league: 5, team: 8 }, rows = h => h.split('class="ow-ev').length - 1;
@@ -1587,6 +1605,10 @@ test('сохранение планов: изменение, сразу отме
     assert.deepStrictEqual(sent, []);
     set(2); wait(); set(1); wait();        // taken back while the first save is still on its way
     assert.deepStrictEqual(sent, [2, 1]);
+    set(3); s.flush();                     // at once, not after the pause
+    assert.deepStrictEqual([sent, waits], [[2, 1, 3], null]);
+    s.flush();
+    assert.strictEqual(sent.length, 3);
   } finally { [global.setTimeout, global.clearTimeout] = real; }
 });
 

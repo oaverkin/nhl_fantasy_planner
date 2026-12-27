@@ -13,8 +13,11 @@ class EventBinder {
       e.preventDefault();
       if (a.nav.current === 'cal') a.calendarView.setOutlook(false);   // a matchup chosen: back from the outlook to it
       if (b.dataset.w !== a.week.start) a.switchWeek(b.dataset.w);
+      if (a.nav.weekSection !== a.nav.current) a.nav.show(a.nav.weekSection);
     });
     a.rinkTip.bind();
+    a.home.bind();
+    a.ownerPanel.bind();
     a.slotMenu.bind();
     Html.byId('scoreCard').addEventListener('click', () => a.nav.show('score'));
     Html.byId('todayCard').addEventListener('click', () => a.nav.show('vs'));
@@ -86,7 +89,7 @@ class EventBinder {
     const b = e.target.closest('button[data-a]');
     if (!b) return;
     const a = this.app, action = b.dataset.a, i = +b.dataset.i;
-    if (action === 'card') { a.playerCard.open(b.dataset.name); return; }
+    if (action === 'card') { a.playerCard.open(b.dataset.name, b.dataset.id); return; }
     if (action === 'cardmore') { a.playerCard.toggleMore(); return; }
     if (action === 'cardclose') { a.playerCard.close(); return; }
     if (action === 'sort') { a.agents.sortBy(b.dataset.sort); a.renderAgents(); return; }

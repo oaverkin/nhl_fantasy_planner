@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/sidebar.css">
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/week-board.css">
+<link rel="stylesheet" href="css/owner.css">
 </head>
 <body>
 <div class="app">
@@ -26,19 +27,20 @@
       <button type="button" class="link" id="teamChange" hidden>сменить команду</button></small></div>
   <div class="sec">Разделы</div>
   <div class="navlist" id="nav">
+    <a class="it" href="#home" data-sec="home" data-owner hidden>Главная<span class="ct" id="taskCount" title="Задач"></span></a>
     <a class="it" href="#plan" data-sec="plan">Состав и план</a>
     <a class="it" href="#vs" data-sec="vs">Против соперника</a>
     <a class="it" href="#agents" data-sec="agents">Свободные агенты<span class="ct" id="faCount"></span></a>
     <a class="it" href="#score" data-sec="score">Счёт по категориям</a>
     <a class="it" href="#nhl" data-sec="nhl">Матчи НХЛ<span class="ct" id="nhlCount"></span></a>
     <a class="it" href="#cal" data-sec="cal">Календарь НХЛ</a>
+    <a class="it" href="#owner" data-sec="owner" data-owner hidden>Панель владельца<span class="ct" id="errCount" title="Ошибок сайта"></span></a>
   </div>
   <div id="weekNav">
     <div class="sec">Тур</div>
     <div class="weeks" id="weeks" role="group" aria-label="Тур"></div>
   </div>
   <div class="syncbox">
-    <a class="helplink" id="ownerLink" href="owner" hidden>Панель владельца</a>
     <a class="helplink" href="help.html" target="_blank" rel="noopener"><span class="q" aria-hidden="true">?</span>Как пользоваться</a>
     <span class="note" id="synced">Данные с ESPN ещё не загружены</span>
     <span class="note" id="plansInfo"></span>
@@ -57,6 +59,37 @@
     </div>
   </div>
   <div class="callout" id="syncReport"></div>
+
+  <section class="view" data-view="home" hidden>
+    <div class="ow-top"><div><h1>Главная</h1><div class="lead" id="homeLead"></div></div>
+      <span class="note" id="homeUpdated" aria-live="polite"></span><button type="button" id="homeRefresh">Обновить</button></div>
+    <div class="ow">
+    <section class="card box ow-full" aria-label="Сводка">
+      <div class="ow-sum" id="summaryBody"><p class="note">Загружаю…</p></div>
+    </section>
+    <section class="card box" aria-labelledby="tasksTitle">
+      <div class="ow-head"><h2 id="tasksTitle">Задачи</h2><div class="ow-tabs" role="group" aria-label="Какие задачи показать">
+        <button type="button" data-only="planned" aria-pressed="false">Только в плане <span></span></button>
+        <button type="button" data-only="todo" aria-pressed="false">Исправить <span></span></button>
+        <button type="button" data-only="full" aria-pressed="false">Мест нет <span></span></button>
+      </div></div>
+      <div class="ow-list" id="tasksBody"><p class="note">Загружаю…</p></div>
+      <p class="note">По планам, сохранённым на сайте. Сделанное на ESPN уходит отсюда само. Время: когда вы это запланировали или когда панель это впервые заметила. Статусы игроков сайт проверяет раз в час.</p>
+    </section>
+    <section class="card box" aria-labelledby="logTitle">
+      <div class="ow-head"><h2 id="logTitle">Журнал ESPN</h2><div class="ow-tabs" role="group" aria-label="Какие изменения показать">
+        <button type="button" data-log="roster" aria-pressed="false" title="Кто добавлен в состав и кто убран">Добавления</button>
+        <button type="button" data-log="move" aria-pressed="false" title="Только перемещения между слотами">Перестановки</button>
+      </div><div class="ow-tabs" id="logTabs" role="group" aria-label="Туры в журнале"></div></div>
+      <div class="ow-list" id="logBody"><p class="note">Загружаю…</p></div>
+      <p class="note">Перестановки, добавления и отчисления, которые записал ESPN, где бы вы их ни сделали. Обменов здесь нет: без ключей ESPN их не показывает. Справа ваше местное время, дни игр по датам США.</p>
+    </section>
+    <section class="card box ow-full" aria-labelledby="resultsTitle">
+      <div class="ow-head"><h2 id="resultsTitle">Результаты</h2></div>
+      <div id="resultsBody"><p class="note">Загружаю…</p></div>
+    </section>
+    </div>
+  </section>
 
   <section class="view" data-view="plan">
     <div class="cols">
@@ -149,6 +182,22 @@
         <li>Свободные слоты здесь не учитываются: состав к тому времени поменяется. Для них выберите тур в меню слева.</li>
       </ul>
     </details>
+  </section>
+
+  <section class="view" data-view="owner" hidden>
+    <div class="ow-top"><div><h1>Панель владельца</h1><div class="lead">Ошибки и посещения сайта</div></div>
+      <span class="note" id="ownerUpdated" aria-live="polite"></span><button type="button" id="ownerRefresh">Обновить</button></div>
+    <div class="ow">
+    <section class="card box" aria-labelledby="errorsTitle">
+      <div class="ow-head"><h2 id="errorsTitle">Ошибки сайта</h2></div>
+      <div class="ow-list" id="errorsBody"><p class="note">Загружаю…</p></div>
+      <p class="note">Только основной сайт, с запуска этого блока. Если исправленная ошибка повторится, она вернётся наверх. Подробности в Cloudflare хранятся 7 дней, запись там можно найти по номеру запроса.</p>
+    </section>
+    <section class="card box" aria-labelledby="usersTitle">
+      <div class="ow-head"><h2 id="usersTitle">Пользователи <small id="userCount"></small></h2></div>
+      <div id="usersBody"><p class="note">Загружаю…</p></div>
+    </section>
+    </div>
   </section>
 </main>
 </div>
@@ -251,6 +300,15 @@
 <script src="js/ui/SyncPanel.js"></script>
 <script src="js/ui/SectionNav.js"></script>
 <script src="js/ui/TeamPicker.js"></script>
+<script src="js/owner/OwnerLog.js"></script>
+<script src="js/owner/OwnerTasks.js"></script>
+<script src="js/owner/SeasonResults.js"></script>
+<script src="js/owner/SiteErrors.js"></script>
+<script src="js/owner/SiteUsers.js"></script>
+<script src="js/owner/OwnerSummary.js"></script>
+<script src="js/owner/OwnerBlocks.js"></script>
+<script src="js/owner/HomeSection.js"></script>
+<script src="js/owner/OwnerSection.js"></script>
 <script src="js/app/App.js"></script>
 <script src="js/app/EventBinder.js"></script>
 <script src="js/main.js"></script>

@@ -1,4 +1,4 @@
-// "Задачи" of the owner's panel: what is planned but not on ESPN yet, and what else needs a look. Worked out with the
+// "Задачи" of "Главная" (HomeSection): what is planned but not on ESPN yet, and what else needs a look. Worked out with the
 // planner's own classes, so it says the same as the plan on the main page. Nothing is saved from here.
 class OwnerTasks {
   static STATUS_DAYS = 7;    // a changed status is news for this long
@@ -63,8 +63,9 @@ class OwnerTasks {
   }
 
   // --- markup ---
-  static text(x) {
-    const b = n => `<b>${Html.text(n)}</b>`, tag = (inj, cls) => `<span class="ow-tag ${cls}">${Html.text(inj)}</span>`;
+  /** @param data LeagueData with the players' ids: their names open the player cards */
+  static text(x, data) {
+    const b = n => PlayerCard.boldLink(data, n), tag = (inj, cls) => `<span class="ow-tag ${cls}">${Html.text(inj)}</span>`;
     if (x.kind === 'mv') return `${b(x.name)} ${EspnLineup.slotName(x.from)} → ${EspnLineup.slotName(x.to)}`;
     if (x.kind === 'bench') return `${x.names.map(b).join(', ')} на скамейке, а место есть`;
     if (x.kind === 'full') return `${x.names.map(b).join(', ')} на скамейке, все места заняты`;
@@ -85,7 +86,7 @@ class OwnerTasks {
 
   /** Where the task is done: the plan opened at the matchup and the day, or my team on ESPN. league and team: ids. */
   static links(x, league, team) {
-    const plan = `/#plan/${x.week}`, espn = [`https://fantasy.espn.com/hockey/team?leagueId=${league}&teamId=${team}`, 'ESPN'];
+    const plan = `#plan/${x.week}`, espn = [`https://fantasy.espn.com/hockey/team?leagueId=${league}&teamId=${team}`, 'ESPN'];
     if (x.kind === 'mv') return [[`${plan}/${x.day}`, 'Отправить']];
     if (x.kind === 'bench') return [[`${plan}/${x.day}`, 'Исправить']];
     if (x.kind === 'full') return [[`${plan}/${x.day}`, 'К дню']];
@@ -97,12 +98,12 @@ class OwnerTasks {
     const [icon, cls] = { mv: ['⇄', 'a'], add: ['+', 'a'], drop: ['−', 'r'], ir: ['IR', 'm'], unir: ['↑', 'm'], bench: ['!', 'r'], full: ['Б', 'm'], inj: ['i', x.inj && x.inj !== 'DTD' ? 'r' : 'm'] }[x.kind];
     const tags = (plan ? ' <span class="ow-tag a">только в плане</span>' : '') + (x.late ? ' <span class="ow-tag b">просрочено</span>' : '');
     const time = x.t ? `<time datetime="${new Date(x.t).toISOString()}">${OwnerLog.time(x.t)}</time>` : '';
-    return `<div class="ow-ev${plan ? ' ow-plan' : ''}"><span class="step-ic ${cls}" aria-hidden="true">${icon}</span><div><p>${OwnerTasks.text(x)}${tags}</p>` +
+    return `<div class="ow-ev${plan ? ' ow-plan' : ''}"><span class="step-ic ${cls}" aria-hidden="true">${icon}</span><div><p>${OwnerTasks.text(x, ctx.data)}${tags}</p>` +
       `<small>${Html.text(OwnerTasks.note(x, ctx.calendar, ctx.today))}</small></div><div class="ow-t">${time}<span class="ow-go">` +
-      OwnerTasks.links(x, ctx.league, ctx.team).map(([href, text]) => `<a href="${href}" target="_blank" rel="noopener">${text} ↗</a>`).join('') + '</span></div></div>';
+      OwnerTasks.links(x, ctx.league, ctx.team).map(([href, text]) => (href[0] === '#' ? `<a href="${href}">${text}</a>` : `<a href="${href}" target="_blank" rel="noopener">${text} ↗</a>`)).join('') + '</span></div></div>';
   }
 
-  /** @param ctx { calendar, today, league, team }; only: 'planned', 'todo' or 'full' shows one part, '' all */
+  /** @param ctx { calendar, today, league, team, data }; only: 'planned', 'todo' or 'full' shows one part, '' all */
   static html({ planned, todo, full }, ctx, only = '') {
     const part = (name, title, list) => (list.length && (!only || only === name) ? `<div class="ow-sub">${title} · ${list.length}</div>` + list.map(x => OwnerTasks.rowHtml(x, ctx)).join('') : '');
     const html = part('planned', 'Запланировано, но не сделано на ESPN', planned) + part('todo', 'Обратите внимание, сначала ближайшие игры', todo) + part('full', 'На скамейке, мест нет', full);

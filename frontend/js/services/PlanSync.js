@@ -8,6 +8,8 @@ class PlanSync {
     this.mtime = 0;          // file modification time as of the last read or write
     this.last = '';          // the last written version of the plans
     this.timer = null;
+    this.waiting = '';       // the version the timer is going to write
+    this.saving = null;      // the last write (a promise)
     this.where = PlanSync.FILE;   // where the plans live, for the messages
   }
 
@@ -35,20 +37,34 @@ class PlanSync {
   push() {
     if (!this.app.live || !this.ready) return;
     const body = this.body();
-    clearTimeout(this.timer);          // also when a change is taken back at once: the save that waits holds it
+    clearTimeout(this.timer);
+    this.waiting = '';                 // also when a change is taken back at once: the save that waits holds it
     if (body === this.last) return;
-    this.timer = setTimeout(async () => {
-      const before = this.last;
-      this.last = body;                // a change taken back while this is on its way is a change again
-      try {
-        const j = await this.app.liveApi.savePlans(body);
-        this.mtime = j.mt || this.mtime;
-        this.app.syncPanel.showPlansInfo('Планы сохранены ' + this.where.in);
-      } catch (e) {
-        if (this.last === body) this.last = before;
-        this.app.syncPanel.showPlansInfo('Планы не сохранились ' + this.where.to + ': ' + e.message, true);
-      }
-    }, 400);
+    this.waiting = body;
+    this.timer = setTimeout(() => this.flush(), 400);
+  }
+
+  /** Writes at once what waits; done when it and the write before it are over. A failure is told in the menu, not thrown. */
+  flush() {
+    const body = this.waiting;
+    if (!body) return this.saving;
+    clearTimeout(this.timer);
+    this.waiting = '';
+    this.saving = Promise.all([this.saving, this._write(body)]);
+    return this.saving;
+  }
+
+  async _write(body) {
+    const before = this.last;
+    this.last = body;                  // a change taken back while this is on its way is a change again
+    try {
+      const j = await this.app.liveApi.savePlans(body);
+      this.mtime = j.mt || this.mtime;
+      this.app.syncPanel.showPlansInfo('Планы сохранены ' + this.where.in);
+    } catch (e) {
+      if (this.last === body) this.last = before;
+      this.app.syncPanel.showPlansInfo('Планы не сохранились ' + this.where.to + ': ' + e.message, true);
+    }
   }
 
   /** File contents: plans by week, favorite players and the slots chosen on the page. */

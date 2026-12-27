@@ -1,7 +1,7 @@
-// "Журнал ESPN" of the owner's panel: what ESPN has recorded, a row per change, grouped by matchup.
+// "Журнал ESPN" of "Главная" (HomeSection): what ESPN has recorded, a row per change, grouped by matchup.
 class OwnerLog {
   /**
-   * @param log entries of /api/owner/log: { t, day, mv?: [[name, from, to]], add?, drop?, how? }, the newest first
+   * @param log entries of /api/owner/log: { t, day, mv?: [[name, from, to]], add?, drop?, how?, p: { name: id } }, the newest first
    * @param weeks starts of the matchups to show
    * @returns [{ start, rows: [{ t, day, kind: 'move'|'roster', ... }] }], the latest matchup first
    */
@@ -13,14 +13,14 @@ class OwnerLog {
   }
 
   static rows(x) {
-    const rows = (x.mv || []).map(([name, from, to]) => ({ kind: 'move', t: x.t, day: x.day, name, from, to }));
-    if (x.add || x.drop) rows.push({ kind: 'roster', t: x.t, day: x.day, add: x.add || [], drop: x.drop || [], how: x.how });
+    const rows = (x.mv || []).map(([name, from, to]) => ({ kind: 'move', t: x.t, day: x.day, name, from, to, ids: x.p }));
+    if (x.add || x.drop) rows.push({ kind: 'roster', t: x.t, day: x.day, add: x.add || [], drop: x.drop || [], how: x.how, ids: x.p });
     return rows;
   }
 
   static text(row) {
-    const names = list => list.map(n => `<b>${Html.text(n)}</b>`).join(', ');
-    if (row.kind === 'move') return `<b>${Html.text(row.name)}</b> ${OwnerLog.slot(row.from)} → ${OwnerLog.slot(row.to)}`;
+    const b = n => PlayerCard.boldLink({ idOf: name => (row.ids || {})[name] }, n), names = list => list.map(b).join(', ');
+    if (row.kind === 'move') return `${b(row.name)} ${OwnerLog.slot(row.from)} → ${OwnerLog.slot(row.to)}`;
     const add = row.how === 'tr' ? 'Получен' : 'Добавлен', drop = row.how === 'tr' ? 'отдан' : 'убран';
     const s = [row.add.length ? add + OwnerLog._many(row.add) + ' ' + names(row.add) : '', row.drop.length ? drop + OwnerLog._many(row.drop) + ' ' + names(row.drop) : ''].filter(Boolean).join(', ');
     return s[0].toUpperCase() + s.slice(1);

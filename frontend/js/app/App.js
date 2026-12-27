@@ -45,6 +45,8 @@ class App {
     this.calendarView = new CalendarView(this);
     this.playerCard = new PlayerCard(this);
     this.syncPanel = new SyncPanel(this);
+    this.home = new HomeSection(this);         // the site owner's sections
+    this.ownerPanel = new OwnerSection(this);
     this.nav = new SectionNav(this);
     this.askedDay = this.nav.startDay;   // the day from the address: its panel is opened and brought into view
     this.account = new Account(this);
@@ -370,14 +372,15 @@ class App {
     const ping = await this.liveApi.ping();
     if (!ping || (ping.cloud && !(await this.account.start()))) {
       this.connecting = false;
+      this.nav.setOwner(false);
       this.render();
       return;
     }
     this.live = true;
     this.canWrite = !!(ping.write || (this.account.me && this.account.me.write));
-    Html.byId('ownerLink').hidden = !(this.account.me && this.account.me.owner);
     if (this.canWrite) document.querySelectorAll('[data-write]').forEach(el => { el.hidden = false; });
     try { await this.planSync.load(true); } catch (e) { this.syncPanel.showPlansInfo('Планы недоступны: ' + e.message, true); }
+    this.nav.setOwner(!!(this.account.me && this.account.me.owner));
     this.render();
     // on page load the server may hand back data another tab got less than 5 minutes ago (auto = reuse allowed)
     this.liveSync(true);

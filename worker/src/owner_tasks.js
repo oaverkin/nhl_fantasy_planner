@@ -1,4 +1,4 @@
-// "Задачи" of the owner's panel: the page works the tasks out itself with the planner's own classes (frontend/js/owner/OwnerTasks.js);
+// "Задачи" of "Главная" (the site owner's section): the page works the tasks out itself with the planner's own classes (frontend/js/owner/OwnerTasks.js);
 // here is what it cannot know: when each one appeared and how the injury statuses have changed. In D1 (OwnerCache, kind 'tasks').
 import { isDict } from './db.js';
 import { dayNum, etDate } from './dates.js';

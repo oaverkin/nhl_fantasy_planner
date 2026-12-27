@@ -23,10 +23,10 @@ class WarningsBox {
     Html.byId('warn').innerHTML = WarningsBox.html(msgs);
   }
 
-  /** The notes, also in the owner's panel. msgs: plain texts. */
-  static html(msgs) {
+  /** The notes, also on "Главная". msgs: plain texts; markup: makes HTML of one. */
+  static html(msgs, markup = Html.text) {
     return msgs.length
-      ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${Html.text(m)}</div></div>`).join('')
+      ? msgs.map(m => `<div class="todo"><span class="ic r">!</span><div>${markup(m)}</div></div>`).join('')
       : '<div class="todo"><span class="ic a">✓</span><div>Замечаний к плану нет</div></div>';
   }
 }

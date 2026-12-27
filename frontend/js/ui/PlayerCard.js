@@ -14,11 +14,14 @@ class PlayerCard {
   static get LOG_SHORT() { return 5; }   // as on ESPN: 5 games, 15 after "Show more"
   static get LOG_MORE() { return 15; }
 
-  /** The player's name as a button that opens his card; plain text when the page has no id for him. */
+  /** The player's name as a button that opens his card; plain text when there is no id for him. data: anything with idOf(name). */
   static link(data, name, text = Html.text(name)) {
-    if (!data.idOf(name)) return text;
-    return `<button type="button" class="plink" data-a="card" data-name="${Html.escapeAttr(name)}" title="Карточка игрока">${text}</button>`;
+    const id = data && data.idOf(name);
+    if (!id) return text;
+    return `<button type="button" class="plink" data-a="card" data-name="${Html.escapeAttr(name)}" data-id="${id}" title="Карточка игрока">${text}</button>`;
   }
+
+  static boldLink(data, name) { return `<b>${PlayerCard.link(data, name)}</b>`; }
 
   /** Game log columns: the season ones without GP (GS for goalies), time on ice of one game is TOI. */
   static logLabels(goalie) {
@@ -37,8 +40,7 @@ class PlayerCard {
   /** Rows of the log shown: the short list or the long one. */
   static visibleLog(log, more) { return (log || []).slice(0, more ? PlayerCard.LOG_MORE : PlayerCard.LOG_SHORT); }
 
-  async open(name) {
-    const id = this.app.data.idOf(name);
+  async open(name, id = this.app.data.idOf(name)) {
     if (!id) return;
     this.opener = document.activeElement;
     Object.assign(this, { name, card: null, error: '', more: false });

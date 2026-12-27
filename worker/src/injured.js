@@ -1,4 +1,4 @@
-// "Травмированные" of the owner's panel: who of my team is out, since when and until about when. ESPN is only read.
+// "Травмированные" of "Главная" (the site owner's section): who of my team is out, since when and until about when. ESPN is only read.
 import { EspnError } from './espn_client.js';
 import { INJURY } from './opponents.js';
 import { OwnerLog } from './owner.js';
@@ -31,7 +31,7 @@ export class Injured {
     return { players: out.map((p) => {
       const card = (cards.find((c) => c.id === p.id) || {}).player || {};
       const { back = '', season = false } = PlayerCard.injury({ ...card, injuryStatus: p.injuryStatus }) || {};
-      return { name: p.fullName, inj: INJURY[p.injuryStatus], since: since[p.id] || '', back, season };
+      return { id: p.id, name: p.fullName, inj: INJURY[p.injuryStatus], since: since[p.id] || '', back, season };
     }) };
   }
 

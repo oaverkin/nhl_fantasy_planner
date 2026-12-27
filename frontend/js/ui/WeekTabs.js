@@ -3,9 +3,10 @@ class WeekTabs {
   constructor(app) { this.app = app; }
 
   render() {
-    const a = this.app, current = a.calendar.weekContaining(a.today, a.weeks);
+    const a = this.app, section = a.nav.weekSection, current = a.calendar.weekContaining(a.today, a.weeks);
     Html.byId('weeks').innerHTML = a.shownWeeks().map(w => {
-      return `<a href="${a.nav.hrefFor(a.nav.current, w)}" aria-current="${w === a.week.start}" class="${w === a.week.start ? 'on' : ''}" data-w="${w}">${a.calendar.title(w)}<small>${w === current ? 'текущий · ' : ''}${a.limits.gameDays(w)} игр. дн. · лимит ${a.limits.limit(w)}</small>${this.vsHtml(w)}</a>`;
+      const on = w === a.week.start && section === a.nav.current;   // the owner's sections are not about the chosen week
+      return `<a href="${a.nav.hrefFor(section, w)}" aria-current="${on}" class="${on ? 'on' : ''}" data-w="${w}">${a.calendar.title(w)}<small>${w === current ? 'текущий · ' : ''}${a.limits.gameDays(w)} игр. дн. · лимит ${a.limits.limit(w)}</small>${this.vsHtml(w)}</a>`;
     }).join('');
     if (this.shown !== a.week.start) SectionNav.reveal(Html.byId('weeks'));
     this.shown = a.week.start;

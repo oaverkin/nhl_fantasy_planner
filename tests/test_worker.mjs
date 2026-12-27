@@ -1,7 +1,7 @@
 // Tests of the Cloudflare Worker (worker/src) without Cloudflare: Node 22+ has Request/Response
 // and node:sqlite, which stands in for D1.
 import { DatabaseSync } from 'node:sqlite';
-import worker, { handleApi, hourly, logText, ownerPage } from '../worker/src/index.js';
+import worker, { handleApi, hourly, logText } from '../worker/src/index.js';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { PlanStore, planKey } from '../worker/src/plan_store.js';
 import { AccessAuth } from '../worker/src/access.js';
@@ -885,10 +885,10 @@ await test('owner log: what ESPN has carried out, by the day it is for; finished
   const e = panelEspn(made), db = fakeD1(), log = () => new OwnerLog(PANEL_TEAM, e, new OwnerCache(db, PANEL_TEAM));
   const all = await log().build('2026-12-20', '2027-01-10', PANEL_NOW);
   eq(JSON.stringify(all), JSON.stringify([
-    { t: 60, day: '2027-01-04', mv: [['P1', 3, 7]] },
-    { t: 35, day: '2026-12-22', add: ['P7'], drop: ['игрок 500'], how: 'tr' },
-    { t: 20, day: '2026-12-21', add: ['P5'], drop: ['P6'], how: 'fa' },
-    { t: 10, day: '2026-12-21', mv: [['P1', 7, 3]] }]), 'log');
+    { t: 60, day: '2027-01-04', p: { P1: 1 }, mv: [['P1', 3, 7]] },
+    { t: 35, day: '2026-12-22', p: { P7: 7 }, add: ['P7'], drop: ['игрок 500'], how: 'tr' },
+    { t: 20, day: '2026-12-21', p: { P5: 5, P6: 6 }, add: ['P5'], drop: ['P6'], how: 'fa' },
+    { t: 10, day: '2026-12-21', p: { P1: 1, P2: 2 }, mv: [['P1', 7, 3]] }]), 'log');
   eq(e.asked.tr.join(), '1,2,3,4,5,6', 'no requests for the days ahead');
   e.asked.tr.length = 0;
   eq((await log().build('2027-01-04', '2027-01-10', PANEL_NOW)).length, 1, 'made earlier for a later day');
@@ -896,6 +896,10 @@ await test('owner log: what ESPN has carried out, by the day it is for; finished
   e.asked.tr.length = 0;
   eq((await log().build('2026-12-20', '2026-12-22', PANEL_NOW)).length, 3, 'finished days');
   eq(e.asked.tr.length, 0, 'come from the database');
+  const cache = new OwnerCache(db, PANEL_TEAM);
+  await cache.put('log', [...await cache.all('log')].map(([d, list]) => [d, list.map(({ p, ...x }) => x)]));   // as saved before the ids came
+  eq((await log().build('2026-12-20', '2026-12-22', PANEL_NOW)).every((x) => x.p), true, 'old entries get the ids');
+  eq(e.asked.tr.join(), '2,3', 'only the days with entries are read again');
 });
 
 await test('owner results: wins and losses from my side, finished matchups are asked once', async () => {
@@ -911,7 +915,7 @@ await test('owner results: wins and losses from my side, finished matchups are a
   eq((await new OwnerCache(db, { ...PANEL_TEAM, teamId: 9 }).all('results')).size, 0, 'another team has its own');
 });
 
-await test('owner panel: the page and its data are only for the site owner', async () => {
+await test('owner sections: the data is only for the site owner', async () => {
   const env = { ...CLOUD, LEAGUES: '1', LEAGUE_ID: '1', TEAM_ID: '8', SEASON: '2027', OWNER_EMAIL: 'Owner@x.ru', DB: fakeD1(),
     ASSETS: { fetch: async (r) => new Response('file ' + new URL(r.url).pathname) } };
   const e = panelEspn({});
@@ -927,12 +931,6 @@ await test('owner panel: the page and its data are only for the site owner', asy
   }
   for (const path of [log, '/api/owner/results?p=2']) for (const init of [{}, { method: 'POST' }]) eq((await get('b@x.ru', path, init)).status, 404, 'others: ' + path);
   eq('owner' in (await get('b@x.ru', '/api/me')).body, false, 'no hint for others');
-  const page = (path, email, more = {}) => ownerPage(req(path), { ...env, ...more }, email ? deps(email) : { auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) });
-  eq(await (await page('/owner', 'owner@x.ru')).text(), 'file /owner', 'page');
-  eq((await page('/owner', 'b@x.ru')).status, 404, 'page for others');
-  eq((await page('/owner', '')).status, 404, 'page without sign-in');
-  eq((await page('/owner', 'owner@x.ru', { ACCESS_AUD: '' })).status, 404, 'preview');
-  for (const p of ['/owner', '/owner/', '/owner.html']) eq((await worker.fetch(req(p), { ...ENV, ASSETS: env.ASSETS })).status, 404, p);
 });
 
 const SITE = { ...CLOUD, OWNER_EMAIL: 'Owner@x.ru' };
@@ -1092,7 +1090,7 @@ await test('injured of the owner: no DTD, dates kept until he plays again, other
     playerCard: async (ids) => { asked.push('card ' + ids); return { players: ids.map((id) => ({ id, player: { ...player(id), stats: [], injuryDetails: { expectedReturnDate: [2027, 1, 4], type: 'Knee' } } })) }; },
     playerNews: async (id) => { asked.push('news ' + id); if (newsFail) throw new Error('down'); return { feed: [{ headline: `${names[id].split(' ')[1]} (knee) is out.`, published: '2026-12-05T01:00:00Z' }] }; } };
   const get = async (email = 'owner@x.ru') => { const r = await ask(env, asUser(email, { makeClient: () => client }), '/api/owner/injured'); return r.status === 200 ? JSON.stringify(r.body.players) : r.status; };
-  const row = (since) => JSON.stringify([{ name: 'Al Hurt', inj: 'IR', since, back: '2027-01-04', season: false }]);
+  const row = (since) => JSON.stringify([{ id: 11, name: 'Al Hurt', inj: 'IR', since, back: '2027-01-04', season: false }]);
   newsFail = true;
   eq(await get(), row(''), 'shown without the date');
   newsFail = false;
