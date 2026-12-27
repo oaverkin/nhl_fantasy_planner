@@ -924,6 +924,8 @@ test('ходы на ESPN: только наступившие, после пер
   assert.deepStrictEqual(swapsOf(null, free, { days, n: 20, day: '2026-12-24' }).adds.map(r => r.name), ['X']);
   const none = swapsOf(null, free, { days: days.slice(2), n: 20 });
   assert.ok(!none.adds.length && EspnSwapsDialog.emptyHtml(none).includes('Ближайший: Сб 26 декабря'));
+  assert.ok(EspnSwapsDialog.noneHtml([]).includes('Запланированных изменений нет'));
+  assert.ok(EspnSwapsDialog.noneHtml([days[3]]).includes('IR'));   // only an IR move is planned
 });
 
 test('«Что сделать»: туры сворачиваются, открыт ближайший с ходами', () => {
