@@ -14,6 +14,8 @@ class SectionNav {
     const address = SectionNav.parse(location.hash), saved = LocalStore.read(STORAGE_KEYS.section, 'plan');
     this.current = address.section || (SECTIONS.includes(saved) ? saved : 'plan');
     this.owner = null;        // whether the site owner is signed in; null until the server has told (setOwner)
+    this.wasOwner = LocalStore.read(STORAGE_KEYS.owner, false) === true;   // he was on the last visit: his menu items do not wait for the server
+    if (this.wasOwner) SectionNav.showOwnerItems(true);
     this.startWeek = address.week;
     this.startDay = address.day;
     window.addEventListener('hashchange', () => this.onAddress());
@@ -26,10 +28,16 @@ class SectionNav {
     return SECTIONS.includes(section) ? { section, week: week || '', day: day || '' } : { section: '', week: '', day: '' };
   }
 
+  static showOwnerItems(on) { document.querySelectorAll('#nav [data-owner]').forEach(b => { b.hidden = !on; }); }
+
+  /** The section may be put on screen; the owner's ones also while the server has not told yet, if he was here last time. */
+  canOpen(section) { return !SECTIONS_OWNER.includes(section) || (this.owner === null ? this.wasOwner : this.owner); }
+
   /** For the section on screen before it is known who has come: opens it for the owner, or the plan for anyone else. */
   setOwner(owner) {
     this.owner = owner;
-    document.querySelectorAll('#nav [data-owner]').forEach(b => { b.hidden = !owner; });
+    LocalStore.write(STORAGE_KEYS.owner, owner);
+    SectionNav.showOwnerItems(owner);
     if (!SECTIONS_OWNER.includes(this.current)) return;
     if (owner) this.openOwner();
     else this.show('plan');
@@ -58,7 +66,7 @@ class SectionNav {
   onAddress() {
     const { section, week, day } = SectionNav.parse(location.hash), a = this.app;
     if (!section) return;
-    if (SECTIONS_OWNER.includes(section) && !this.owner) { this.render(); return; }
+    if (!this.canOpen(section)) { this.render(); return; }
     this.current = section;
     const start = a.weekOrDefault(week);
     if (start !== a.week.start) a.switchWeek(start);
@@ -75,7 +83,7 @@ class SectionNav {
   }
 
   show(section) {
-    if (!SECTIONS.includes(section) || (SECTIONS_OWNER.includes(section) && !this.owner)) return;
+    if (!SECTIONS.includes(section) || !this.canOpen(section)) return;
     this.current = section;
     LocalStore.write(STORAGE_KEYS.section, section);
     const start = this.app.weekOrDefault(this.app.week.start);
@@ -84,7 +92,7 @@ class SectionNav {
     this.render();
     this.app.calendarView.render();
     this.app.nhl.tick();
-    if (SECTIONS_OWNER.includes(section)) this.openOwner();
+    if (this.owner && SECTIONS_OWNER.includes(section)) this.openOwner();   // before the server has told, setOwner does it
     window.scrollTo(0, 0);
   }
 

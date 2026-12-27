@@ -60,8 +60,8 @@ const INJURY_TYPES = {
   Ankle: 'голеностоп', Achilles: 'ахилл', Foot: 'стопа', Heel: 'пятка', Toe: 'палец ноги',
 };
 
-// scope: whose data the other keys hold in the cloud version ('e-mail|league:team')
-const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', lineups: 'bsr-lineups', moves: 'bsr-moves', favorites: 'bsr-favs', section: 'bsr-section', scope: 'bsr-scope' };
+// scope: whose data the other keys hold in the cloud version ('e-mail|league:team'); owner: the site owner was signed in on the last visit (only for the menu)
+const STORAGE_KEYS = { plans: 'bsr-plans', sync: 'bsr-sync', lineups: 'bsr-lineups', moves: 'bsr-moves', favorites: 'bsr-favs', section: 'bsr-section', scope: 'bsr-scope', owner: 'bsr-owner' };
 
 // Favorite free agents: how many can be marked and the key they are stored under in espn_plans.json
 // (the key does not look like a week date, so PlanRepository skips it)
