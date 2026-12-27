@@ -222,6 +222,8 @@ nhl_fantasy_planner/
   для обмена — команда. Просроченные шаги красные, сделанные исчезают после обновления данных. Если замен нет, блока нет.
   Если после замен дня в составе больше 24 игроков, под ним красная строка «В составе 25 из 24: уберите ещё 1», а в итогах
   под заголовком тура стоит самый полный день: «в составе 25/24 (Пн 28)».
+  Крестик у игрока отменяет этот шаг в плане, на ESPN ничего не меняется. Вместе с добавлением отменяется и сброс того же
+  игрока. Если после отмены сброса не хватает места, блок пишет, в какой день и кто не помещается; «Вернуть» ставит шаг обратно.
 - **Неделя площадками.** Над составом каждый день тура показан как площадка со слотами лиги: 9 F, 6 D, 2 UTIL, 2 G. Чёрная
   шайба — игра в слоте, пустой круг — место свободно, жёлтая — игра на скамейке, пунктир — пауза в НХЛ. Считается по плану.
   При наведении на шайбу видно игрока, соперника и слот на ESPN, если он другой; нажатие на площадку открывает список игроков дня.
@@ -551,6 +553,9 @@ nhl_fantasy_planner/
   steps are red, finished ones disappear after a data refresh. With no moves planned there is no block.
   If a day's moves leave more than 24 players on the roster, a red line under it says how many more to drop, and the totals
   under the matchup's title show the fullest day: "в составе 25/24 (Пн 28)".
+  The cross next to a player cancels the move in the plan; nothing changes on ESPN. An add is cancelled together with the
+  drop of the same player. If there is no roster place left after a cancelled drop, the block says on what day and who does
+  not fit; "Вернуть" (put back) restores the move.
 - **The week as rinks.** Above the roster every day of the matchup is a rink with the league's slots: 9 F, 6 D, 2 UTIL, 2 G. A black
   puck is a game in a slot, an empty circle a free slot, a yellow puck a benched game, a dashed rink an NHL pause. It follows the plan.
   Hovering a puck shows the player, his opponent and his ESPN slot if it differs; a click or a tap on a rink lists the day's players.

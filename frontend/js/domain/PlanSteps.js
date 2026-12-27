@@ -28,6 +28,38 @@ class PlanSteps {
     return list;
   }
 
+  /**
+   * Cancels a planned move. An add goes with its drop, on the later weeks too.
+   * @param weeks [{ start, plan }] as in days()
+   * @param start the week of the move
+   * @returns { name, kind, withDrop, rows: [{ start, i, row }] }: rows are what restore() puts back; null if there is no such move.
+   */
+  static cancel(weeks, start, name, kind) {
+    const here = weeks.find(w => w.start === start), of = w => w.plan.players.findIndex(p => p.name === name && !p.locked);
+    const i = here ? of(here) : -1;
+    if (i < 0 || !PlanSteps._moves(here.plan.players[i], start).some(m => m.kind === kind)) return null;
+    const later = weeks.filter(w => w.start >= start && of(w) >= 0);
+    const rows = later.map(w => ({ start: w.start, i: of(w), row: { ...w.plan.players[of(w)] } }));
+    if (kind === 'add') {
+      later.filter(w => w === here || w.plan.players[of(w)].carried).forEach(w => w.plan.remove(of(w)));
+    } else if (kind === 'drop') {
+      here.plan.undrop(i);
+    } else {   // an IR move planned on several weeks is one step
+      later.forEach(w => w.plan.cancelIR(of(w)));
+    }
+    return { name, kind, withDrop: kind === 'add' && rows.some(r => r.row.dropped), rows };
+  }
+
+  /** Puts a cancelled move back into the plans. */
+  static restore(weeks, cancelled) {
+    cancelled.rows.forEach(({ start, i, row }) => {
+      const w = weeks.find(x => x.start === start);
+      if (!w) return;
+      const list = w.plan.players, now = list.findIndex(p => p.name === row.name);
+      if (now >= 0) list[now] = { ...row }; else list.splice(i, 0, { ...row });
+    });
+  }
+
   /** Marks the step days that leave too many players on the roster: day.over = how many there are (0: within the limit).
    *  weeks: [{ week: Week, plan }], the same plans the steps were made from. */
   static markOver(days, weeks, today) {

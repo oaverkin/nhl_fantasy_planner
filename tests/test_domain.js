@@ -940,6 +940,44 @@ test('«Что сделать»: несколько туров разделен�
   assert.deepStrictEqual([one.includes('Тур'), one.includes('следующая неделя')], [false, true]);
 });
 
+test('«Что сделать»: крестик отменяет ход, «Вернуть» ставит его обратно', () => {
+  const [w1, w2] = ['2026-12-21', '2026-12-28'], today = '2026-12-25', data = Object.assign(new LeagueData(), { dropsFor: () => [] });
+  data.roster = Array.from({ length: 24 }, (_, i) => ({ name: 'K' + i, pos: 2, team: 9, ir: false }));
+  const plans = {}, planOf = w => WeekPlan.forWeek(w, { plans, weeks: [w1, w2], data, calendar: cal, today });
+  plans[w1] = planOf(w1);
+  Object.assign(plans[w1].players[0], { dropped: true, dropFrom: '2026-12-26' });
+  plans[w1].players.push(P('New', 2, { team: 9, added: true, from: '2026-12-26' }));
+  plans[w2] = planOf(w2);
+  Object.assign(plans[w2].players.find(p => p.name === 'New'), { dropped: true, dropFrom: '2026-12-30' });   // comes on one week, leaves on the next
+  Object.assign(plans[w2].players.find(p => p.name === 'K1'), { ir0: false, ir: true, irAt: '2026-12-29' });
+  const weeks = () => [w1, w2].map(w => ({ start: w, week: new Week(w, cal), plan: planOf(w) }));
+  const steps = () => PlanSteps.markOver(PlanSteps.days(weeks(), data.roster, today), weeks(), today);
+  const list = () => steps().flatMap(d => d.steps.map(s => `${d.iso.slice(5)} ${s.kind} ${s.player.name}`));
+  const all = ['12-26 drop K0', '12-26 add New', '12-29 ir K1', '12-30 drop New'];
+  assert.deepStrictEqual(list(), all);
+  // a drop: he stays, the add does not fit any more
+  let c = PlanSteps.cancel(weeks(), w1, 'K0', 'drop');
+  assert.deepStrictEqual(list(), all.slice(1));
+  assert.ok(planOf(w2).players.some(p => p.name === 'K0'));
+  let html = StepsStrip.noticeHtml(c, steps());
+  assert.ok(html.includes('Не хватает места в составе: Сб 26 декабря будет 25 из 24') && html.includes('<b>New</b>') && html.includes('steprestore'));
+  PlanSteps.restore(weeks(), c);
+  assert.deepStrictEqual(list(), all);
+  // an add: his drop on the next week goes too
+  c = PlanSteps.cancel(weeks(), w1, 'New', 'add');
+  assert.deepStrictEqual([list(), c.withDrop], [['12-26 drop K0', '12-29 ir K1'], true]);
+  html = StepsStrip.noticeHtml(c, steps());
+  assert.ok(html.includes('Отменено добавление: <b>New</b>, вместе с его сбросом') && !html.includes('Не хватает'));
+  PlanSteps.restore(weeks(), c);
+  assert.deepStrictEqual(list(), all);
+  c = PlanSteps.cancel(weeks(), w2, 'K1', 'ir');
+  assert.deepStrictEqual([list(), planOf(w2).players.find(p => p.name === 'K1').ir], [all.filter(x => !x.includes('ir')), false]);
+  PlanSteps.restore(weeks(), c);
+  assert.deepStrictEqual(list(), all);
+  assert.strictEqual(PlanSteps.cancel(weeks(), w1, 'K5', 'drop'), null);   // nothing planned
+  assert.strictEqual(StepsStrip.noticeHtml(null, []), '');
+});
+
 test('ходы на ESPN: лимит нового тура с первого матча последнего дня', () => {
   const days = [swapDays([stepAdd('X', 60, 2), stepDrop('M1', 1, 2)], '2026-12-28')], opts = { days, n: 20, day: '2026-12-27', today: '2026-12-27', next: 1000 };
   const s = swapsOf(null, { 60: isFree }, { ...opts, used: { 13: 5 } });

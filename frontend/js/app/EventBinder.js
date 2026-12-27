@@ -94,8 +94,11 @@ class EventBinder {
     if (action === 'lufill') { a.fillLineup(b.dataset.date ? [b.dataset.date] : undefined); return; }
     if (action === 'espnupdate') { a.espnUpdate.open(); return; }
     if (action === 'espnswaps') { a.espnSwaps.open(); return; }
+    if (action === 'stepcancel') { a.cancelStep(b.dataset.w, b.dataset.name, b.dataset.kind); return; }
+    if (action === 'steprestore') { a.restoreStep(); return; }
     if (action === 'lureset') { a.resetLineup(); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }
+    a.cancelled = null;   // the plan is changed by hand: the message about the cancelled move is over
     if (action === 'add') {
       a.plan.add(a.data.findPlayer(b.dataset.name), a.week, a.today);
     } else {
