@@ -138,12 +138,12 @@ class App {
 
   /** Planned moves not made on ESPN yet, by day, for all weeks that are not over (see PlanSteps). */
   planSteps() {
-    const weeks = this._openPlans();
+    const weeks = this.openPlans();
     return PlanSteps.markOver(PlanSteps.days(weeks, this.data.roster, this.today), weeks, this.today);
   }
 
   /** The weeks that are not over with their plans: [{ start, week, plan }]. */
-  _openPlans() {
+  openPlans() {
     this._keepPlan();   // later weeks carry over the moves of the week on screen
     return this.weeks.filter(w => !this.isPastWeek(w))
       .map(w => ({ start: w, week: new Week(w, this.calendar), plan: w === this.week.start ? this.plan : this.planFor(w) }));
@@ -151,14 +151,14 @@ class App {
 
   /** Cancels a planned move from "What to do", on any week. */
   cancelStep(start, name, kind) {
-    const done = PlanSteps.cancel(this._openPlans(), start, name, kind);
+    const done = PlanSteps.cancel(this.openPlans(), start, name, kind);
     if (done) this._stepsChanged(done);
   }
 
   /** Puts back the move just cancelled. */
   restoreStep() {
     if (!this.cancelled) return;
-    const weeks = this._openPlans();
+    const weeks = this.openPlans();
     PlanSteps.restore(weeks, this.cancelled);
     // a week without a saved plan is made anew each time: keep the ones changed
     weeks.filter(w => this.cancelled.rows.some(r => r.start === w.start)).forEach(w => { this.plans[w.start] = w.plan; });
@@ -220,9 +220,9 @@ class App {
   }
 
   /** The lineup of a day of the week on screen as planned (PlanLineup), or null: a past day or ESPN's is unknown.
-   *  onEspn: without the slots chosen on the page. */
-  lineupDay(iso, onEspn = false) {
-    return PlanLineup.day(this.data, this.plan.players, iso, this.today, this.week.firstIso, onEspn ? {} : this.moves.day(iso));
+   *  onEspn: without the slots chosen on the page; of: another week with its plan (openPlans). */
+  lineupDay(iso, onEspn = false, of = this) {
+    return PlanLineup.day(this.data, of.plan.players, iso, this.today, of.week.firstIso, onEspn ? {} : this.moves.day(iso));
   }
 
   /** Puts a player into a slot for one day; swap: the player who leaves it. */
@@ -351,13 +351,18 @@ class App {
     });
   }
 
-  /** Reads the lineups of the week on screen from ESPN right now; an error goes to the caller. */
-  async refreshLineups() {
-    const { days, firstIso, lastIso } = this.week;
-    const { lu } = await this.liveApi.fetchLineups(firstIso, lastIso, false);
-    this._takeLineups(days.map(d => d.iso), lu);
+  /** Reads the lineups of the weeks (Week) from ESPN right now. Returns { start of a week: error } for those not read. */
+  async refreshLineups(weeks) {
+    const failed = {};
+    await Promise.all(weeks.map(async ({ start, days, firstIso, lastIso }) => {
+      try {
+        const { lu } = await this.liveApi.fetchLineups(firstIso, lastIso, false);
+        this._takeLineups(days.map(d => d.iso), lu);
+      } catch (e) { failed[start] = e.message; }
+    }));
     this.lineupRepo.save(this.data.teamId, this.data.lineups, this.today);
     this.render();
+    return failed;
   }
 
   /** Auto-refresh: only while the tab is on screen and AUTO_SYNC_MS have passed since the last refresh.
