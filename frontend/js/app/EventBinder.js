@@ -98,6 +98,7 @@ class EventBinder {
     if (action === 'espnupdate') { a.espnUpdate.open(); return; }
     if (action === 'espnswaps') { a.espnSwaps.open(); return; }
     if (action === 'stepcancel') { a.cancelStep(b.dataset.w, b.dataset.name, b.dataset.kind); return; }
+    if (action === 'stepsfold') { a.stepsStrip.toggle(b.dataset.w); return; }
     if (action === 'steprestore') { a.restoreStep(); return; }
     if (action === 'lureset') { a.resetLineup(); return; }
     if (action === 'closeday') { a.dayPanel.close(b.dataset.date); a.render(); return; }

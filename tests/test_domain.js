@@ -924,20 +924,26 @@ test('ходы на ESPN: только наступившие, после пер
   assert.deepStrictEqual(swapsOf(null, free, { days, n: 20, day: '2026-12-24' }).adds.map(r => r.name), ['X']);
   const none = swapsOf(null, free, { days: days.slice(2), n: 20 });
   assert.ok(!none.adds.length && EspnSwapsDialog.emptyHtml(none).includes('Ближайший: Сб 26 декабря'));
-  assert.ok(StepsStrip.swapsHtml(days).includes('Сделать ходы на ESPN'));
-  assert.strictEqual(StepsStrip.swapsHtml([days[3]]), '');
+  assert.ok(EspnSwapsDialog.noneHtml([]).includes('Запланированных изменений нет'));
+  assert.ok(EspnSwapsDialog.noneHtml([days[3]]).includes('IR'));   // only an IR move is planned
 });
 
-test('«Что сделать»: несколько туров разделены с номером, один тур без заголовка', () => {
-  const weeks = ['2026-12-21', '2026-12-28', '2027-01-04'];
-  const strip = new StepsStrip({ calendar: cal, weeks, today: '2026-12-25', defaultWeekStart: () => weeks[0] });
-  const day = (iso, week, late = false) => ({ iso, week, late, steps: [] });
-  const html = strip.daysHtml([day('2026-12-24', weeks[0], true), day('2026-12-28', weeks[1]), day('2026-12-30', weeks[1]), day('2027-01-04', weeks[2])]);
+test('«Что сделать»: туры сворачиваются, открыт ближайший с ходами', () => {
+  const weeks = ['2026-12-21', '2026-12-28', '2027-01-04'], [w1, w2, w3] = weeks;
+  const strip = new StepsStrip({ calendar: cal, weeks, today: '2026-12-25', defaultWeekStart: () => w1 });
+  const day = (iso, week, x) => ({ iso, week, late: false, over: 0, steps: [], ...x });
+  const open = days => strip.weeksHtml(days).match(/aria-expanded="\w+"/g).map(x => x.includes('true'));
+  const late = day('2026-12-24', w1, { late: true }), next = day('2026-12-28', w2), last = day('2027-01-04', w3, { over: 25 });
+  const html = strip.weeksHtml([late, next, last]);
   assert.deepStrictEqual(html.match(/Тур \d+/g), ['Тур 13', 'Тур 14', 'Тур 15']);
-  assert.strictEqual(html.split('следующая неделя').length, 2);   // once, in the title
-  assert.ok(html.includes('просрочено'));
-  const one = strip.daysHtml([day('2026-12-28', weeks[1])]);
-  assert.deepStrictEqual([one.includes('Тур'), one.includes('следующая неделя')], [false, true]);
+  assert.ok(html.includes('следующая неделя') && html.includes('Чт 24 декабря') && !html.includes('Пн 28 декабря'));
+  assert.ok(html.includes('есть просроченные') && html.includes('не хватает места в составе'));   // seen on a folded matchup too
+  assert.deepStrictEqual(open([late, next, last]), [true, false, false]);
+  assert.deepStrictEqual(open([next, last]), [true, false]);   // a matchup without moves is not listed
+  assert.strictEqual(strip.weeksHtml([]), '');
+  strip.folds.set(w2, false).set(w3, true);   // the user's choice is stronger
+  assert.deepStrictEqual(open([next, last]), [false, true]);
+  assert.ok(StepsStrip.swapsHtml().includes('Сделать ходы на ESPN'));
 });
 
 test('«Что сделать»: крестик отменяет ход, «Вернуть» ставит его обратно', () => {

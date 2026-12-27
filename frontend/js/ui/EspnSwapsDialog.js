@@ -21,8 +21,14 @@ class EspnSwapsDialog extends EspnDialog {
     const a = this.app;
     if (this.busy) return;
     this._show('Проверяю состав и игроков на ESPN…');
-    const days = a.planSteps(), idOf = p => p.id || a.data.idOf(p.name);
-    const ids = EspnSwaps.moves(days).flatMap(d => d.adds).map(idOf).filter(Boolean);
+    const days = a.planSteps(), moves = EspnSwaps.moves(days), idOf = p => p.id || a.data.idOf(p.name);
+    if (!moves.length) {   // nothing to ask ESPN about
+      this.busy = false;
+      this._draw(EspnSwapsDialog.noneHtml(days), EspnDialog.CLOSE);
+      this._focusCancel();
+      return;
+    }
+    const ids = moves.flatMap(d => d.adds).map(idOf).filter(Boolean);
     let check = null, error = '';
     try { check = await a.liveApi.checkSwaps(ids); } catch (e) { error = e.message; }
     this.busy = false;
@@ -102,6 +108,12 @@ class EspnSwapsDialog extends EspnDialog {
       (week ? tile(`Останется ходов в туре ${s.limits.calendar.rangeLabel(week)}`, rest < 0 ? `не хватает ${-rest}` : `${rest} из ${limit}`, rest < 0) : '') + '</div>';
   }
 
+  /** No adds and drops in the plan at all; days may still have IR moves, which are not sent from here. */
+  static noneHtml(days) {
+    return days.length ? '<p>Запланированных сбросов и доборов нет. Переводы в IR делайте на сайте ESPN.</p>' : '<p>Запланированных изменений нет.</p>';
+  }
+
+  /** There are planned moves, but all of them are for later. */
   static emptyHtml(s) {
     return `<p>На сейчас ходов в плане нет.${s.later.n ? ` Ближайший: ${PlanSummary.dayLabel(s.later.iso)}.` : ''}</p>`;
   }
