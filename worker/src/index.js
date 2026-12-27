@@ -1,6 +1,6 @@
 // Cloud server of the planner: the same /api/* contract as backend/http_server.py,
 // plus who is asking: the e-mail from Cloudflare Access and the league and team the user chose.
-// /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/plans (plans and favorites in D1),
+// /api/ping, /api/data, /api/live, /api/lineups, /api/search, /api/player, /api/transactions, /api/plans (plans and favorites in D1),
 // and only in the cloud /api/me (the user and the chosen team) and /api/teams (teams to choose from).
 // /api/owner/* is the data of the site owner's sections of the page (owner.js).
 // /api/espn/lineup and /api/espn/swaps change the lineup and the roster on ESPN; they exist for the site owner only
@@ -166,6 +166,12 @@ export function apiPlayer(url, env, makeBuilder, choice = defaultChoice(env)) {
   const pid = url.searchParams.get('id') || '';
   if (!/^\d{1,12}$/.test(pid)) return json(400, { error: 'Нужен id игрока' });
   return withBuilder(env, makeBuilder, choice, 'Ошибка карточки игрока', (b) => b.playerCard(Number(pid)));
+}
+
+export function apiTransactions(url, env, makeBuilder, choice = defaultChoice(env)) {
+  const [from, to] = ['from', 'to'].map((k) => parseIso(url.searchParams.get(k)));
+  if (!from || !to) return json(400, { error: 'Нужны даты from и to' });
+  return withBuilder(env, makeBuilder, choice, 'Ошибка истории транзакций', (b) => b.transactions(from, to));
 }
 
 /** GET: {plans, mt, file}; file is null in the cloud (the page then says the plans are in the cloud).
@@ -414,8 +420,8 @@ async function apiOwnerErrors(request, env) {
 }
 
 const NOT_FOUND = { error: 'Нет такого адреса' };
-const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/teams']);
-const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/plans']);
+const GET_ONLY = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/transactions', '/api/teams']);
+const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/search', '/api/player', '/api/transactions', '/api/plans']);
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/espn/swaps', '/api/owner/log', '/api/owner/results',
   '/api/owner/errors', '/api/owner/users', '/api/owner/injured', '/api/owner/plan', '/api/owner/lineups', '/api/owner/tasks']);
 
@@ -496,6 +502,7 @@ async function route(request, env, deps) {
   if (pathname === '/api/data') return apiData(url, env, makeBuilder, who.choice);
   if (pathname === '/api/live') return apiLive(env, makeBuilder, who.choice);
   if (pathname === '/api/lineups') return apiLineups(url, env, makeBuilder, who.choice);
+  if (pathname === '/api/transactions') return apiTransactions(url, env, makeBuilder, who.choice);
   return (pathname === '/api/search' ? apiSearch : apiPlayer)(url, env, makeBuilder, who.choice);
 }
 

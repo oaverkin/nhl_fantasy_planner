@@ -16,6 +16,7 @@ from .players import PlayerLists
 from .scoring_periods import ScoringPeriods
 from .settings import ET, FORECAST_DAYS, Settings
 from .stats_packer import StatsPacker
+from .transactions import TransactionLog
 from .week_history import WeekHistory
 
 log = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ class PlannerDataBuilder:
         self._last = None     # (time.monotonic(), key, data) of the last build, reused by auto-refreshes
         self.schedule = None  # NHL schedule of the last build: the player card takes dates and opponents from it
         self.card = PlayerCard(settings, client, self.packer, self.players.team_label)
+        self.log = TransactionLog(settings, client, self.players.league_teams)
         self._cards = {}      # {player id: (time.monotonic(), card)}
         self._cards_lock = threading.Lock()
         self._live = None     # (time.monotonic(), answer) of the last /api/live
@@ -234,6 +236,13 @@ class PlannerDataBuilder:
                 self._lineups[day] = (time.monotonic(), rows)
         if all(isinstance(r, EspnError) for r in results):
             raise results[0]
+
+    def transactions(self, start, end):
+        """The league's transactions made from start to end (/api/transactions); see TransactionLog.build.
+        Does not wait for a running build."""
+        schedule = self.schedule or self.client.pro_schedule()
+        self.schedule = schedule
+        return self.log.build(start, end, schedule, datetime.now(tz=ET).date())
 
     def search(self, name):
         """Name search for the page (/api/search); see PlayerLists.search."""

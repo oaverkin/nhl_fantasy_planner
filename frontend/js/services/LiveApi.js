@@ -55,6 +55,9 @@ class LiveApi {
    *  auto: as in fetchData, days read less than 5 minutes ago may come from the server's memory. */
   fetchLineups(from, to, auto) { return LiveApi.json(`/api/lineups?from=${from}&to=${to}${auto ? '&auto=1' : ''}`); }
 
+  /** The league's transactions made on the days from..to (and a day around): { tx, teams, players, trades }, see backend/transactions.py. */
+  fetchTransactions(from, to) { return LiveApi.json(`/api/transactions?from=${from}&to=${to}`); }
+
   /** The owner's panel: what ESPN has recorded for the days from..to, { log: [entries of OwnerLog.rows] }. */
   fetchOwnerLog(from, to) { return LiveApi.json(`/api/owner/log?from=${from}&to=${to}`); }
 

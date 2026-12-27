@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/sidebar.css">
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/week-board.css">
+<link rel="stylesheet" href="css/transactions.css">
 <link rel="stylesheet" href="css/owner.css">
 </head>
 <body>
@@ -34,6 +35,7 @@
     <a class="it" href="#score" data-sec="score">Счёт по категориям</a>
     <a class="it" href="#nhl" data-sec="nhl">Матчи НХЛ<span class="ct" id="nhlCount"></span></a>
     <a class="it" href="#cal" data-sec="cal">Календарь НХЛ</a>
+    <a class="it" href="#tx" data-sec="tx">История транзакций<span class="ct fresh" id="txCount" title="Новых транзакций"></span></a>
     <a class="it" href="#owner" data-sec="owner" data-owner hidden>Панель владельца<span class="ct" id="errCount" title="Ошибок сайта"></span></a>
   </div>
   <div id="weekNav">
@@ -184,6 +186,25 @@
     </details>
   </section>
 
+  <section class="view" data-view="tx" hidden>
+    <h1>История транзакций</h1>
+    <div class="lead">Добавления, отчисления и обмены всех команд лиги</div>
+    <div class="tx-f">
+      <div class="posf" id="txKinds" role="group" aria-label="Тип транзакции">Тип:
+        <button type="button" data-kind="">Все</button>
+        <button type="button" data-kind="add">Добавления</button>
+        <button type="button" data-kind="drop">Отчисления</button>
+        <button type="button" data-kind="trade">Обмены</button>
+      </div>
+      <select id="txTeam" aria-label="Команда лиги"><option value="0">Все команды</option></select>
+      <label>с <input type="date" id="txFrom"></label>
+      <label>по <input type="date" id="txTo"></label>
+      <button type="button" class="link" id="txReset" hidden>Сбросить фильтры</button>
+    </div>
+    <p class="note">Дата и время ваши местные.<span id="txTrades" hidden> Кого обменяли, ESPN показывает только участникам лиги, поэтому здесь видно лишь, какая команда приняла обмен.</span></p>
+    <div id="txList"></div>
+  </section>
+
   <section class="view" data-view="owner" hidden>
     <div class="ow-top"><div><h1>Панель владельца</h1><div class="lead">Ошибки и посещения сайта</div></div>
       <span class="note" id="ownerUpdated" aria-live="polite"></span><button type="button" id="ownerRefresh">Обновить</button></div>
@@ -271,6 +292,7 @@
 <script src="js/domain/NhlGames.js"></script>
 <script src="js/domain/NhlCalendar.js"></script>
 <script src="js/domain/NhlOutlook.js"></script>
+<script src="js/domain/Transactions.js"></script>
 <script src="js/services/LocalStore.js"></script>
 <script src="js/services/Repositories.js"></script>
 <script src="js/services/LiveApi.js"></script>
@@ -297,6 +319,7 @@
 <script src="js/ui/FreeAgentList.js"></script>
 <script src="js/ui/PlayerCard.js"></script>
 <script src="js/ui/CalendarView.js"></script>
+<script src="js/ui/TransactionsView.js"></script>
 <script src="js/ui/SyncPanel.js"></script>
 <script src="js/ui/SectionNav.js"></script>
 <script src="js/ui/TeamPicker.js"></script>

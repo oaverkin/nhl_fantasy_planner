@@ -14,6 +14,7 @@ import { PlayerLists } from './players.js';
 import { ScoringPeriods } from './scoring_periods.js';
 import { FORECAST_DAYS } from './settings.js';
 import { StatsPacker } from './stats_packer.js';
+import { TransactionLog } from './transactions.js';
 import { WeekHistory } from './week_history.js';
 import { addDays, etDate, weekday } from './dates.js';
 
@@ -40,6 +41,7 @@ export class PlannerDataBuilder {
     this.last = null;              // {t, key, data} of the last build
     this.schedule = null;          // NHL schedule of the last build: the player card takes dates from it
     this.card = new PlayerCard(settings, client, this.packer, (id) => this.players.teamLabel(id));
+    this.log = new TransactionLog(settings, client, () => this.players.leagueTeams());
     this.cards = new Map();        // {player id: {t, card}}
     this.lastLive = null;          // {t, data}: the last /api/live answer
     this.dayLineups = new Map();   // {date: {t, rows}}: my ESPN lineups for today and later (/api/lineups)
@@ -130,6 +132,13 @@ export class PlannerDataBuilder {
       if (Array.isArray(results[i]) && results[i].length) this.dayLineups.set(day, { t: now, rows: results[i] });
     });
     if (results.every((r) => r instanceof EspnError)) throw results[0];
+  }
+
+  /** The league's transactions made from start to end, for /api/transactions; see TransactionLog.build. */
+  async transactions(start, end, now = Date.now()) {
+    const schedule = this.schedule || await this.client.proSchedule();
+    this.schedule = schedule;
+    return this.log.build(start, end, schedule, now);
   }
 
   /** Name search for /api/search; see PlayerLists.search. */

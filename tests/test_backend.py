@@ -173,6 +173,31 @@ def card_schedule(today_ms):
         {'id': 4, 'abbrev': 'EDM', 'proGamesByScoringPeriod': {}}]}}
 
 
+class LeagueLog(FakeClient):
+    """The league's transactions by the period they were made in; today is period 64."""
+    def transactions(self, sp):
+        self.log_asked = getattr(self, 'log_asked', []) + [sp]
+        item = lambda kind, pid, a, b: {'type': kind, 'playerId': pid, 'fromTeamId': a, 'toTeamId': b}
+        tr = lambda tid, kind, t, items, **kw: {'id': tid, 'type': kind, 'status': 'EXECUTED', 'teamId': 3, 'proposedDate': t, 'items': items, **kw}
+        lineup = item('LINEUP', 5, 0, 0)
+        return {'transactions': {
+            64: [tr('swap', 'FREEAGENT', NOW_MS, [item('ADD', 11, 0, 3), item('DROP', 12, 3, 0)]),
+                 tr('slots', 'FUTURE_ROSTER', NOW_MS, [lineup]),
+                 tr('drop', 'ROSTER', NOW_MS - 5, [item('DROP', 13, 3, 0), lineup])],
+            63: [tr('swap', 'FREEAGENT', NOW_MS, [item('ADD', 11, 0, 3), item('DROP', 12, 3, 0)]),   # the same one in two answers
+                 tr('claim', 'WAIVER', NOW_MS - 900, [item('ADD', 14, 0, 8)], teamId=8, processDate=NOW_MS - DAY),
+                 tr('lost', 'WAIVER', NOW_MS - 900, [item('ADD', 14, 0, 3)], status='FAILED_INVALIDPLAYERSOURCE')],
+            62: [tr('trade', 'TRADE_ACCEPT', NOW_MS - 2 * DAY, [item('TRADE', 11, 3, 8), item('TRADE', 14, 8, 3)], relatedTransactionId='p1'),
+                 {'id': 'hidden', 'type': 'TRADE_ACCEPT', 'teamId': 8, 'proposedDate': NOW_MS - 2 * DAY - 1, 'items': [], 'relatedTransactionId': 'p2'},
+                 {'id': 'undone', 'type': 'TRADE_ACCEPT', 'teamId': 8, 'proposedDate': NOW_MS - 2 * DAY - 2, 'items': [], 'relatedTransactionId': 'p3'}],
+            61: [{'id': 'veto', 'type': 'TRADE_VETO', 'status': 'EXECUTED', 'teamId': 8, 'proposedDate': NOW_MS, 'relatedTransactionId': 'p3'},
+                 tr('pick', 'DRAFT', 1, [item('DRAFT', 11, 0, 3)])]}.get(sp, [])}
+
+    def players_by_ids(self, ids):
+        self.named = getattr(self, 'named', []) + [ids]
+        return {'players': [{'id': i, 'player': {'fullName': 'Player %d' % i, 'defaultPositionId': 1, 'proTeamId': 9}} for i in ids if i != 14]}
+
+
 class FakeBoard:
     def fetch(self, day):
         return {'777': [2, {'home': [4, 1], 'away': [1, 0], '0': [4, 1], '9': [1, 0]}, 'OT']}
@@ -656,6 +681,38 @@ class PlayerCardTest(unittest.TestCase):
         b._cards[4233875] = (time.monotonic() - b.CARD_SECONDS, b._cards[4233875][1])
         b.player_card(4233875)
         self.assertEqual(CardClient.cards, 2)                  # stale: asked again
+
+
+class TransactionLogTest(unittest.TestCase):
+    def test_adds_drops_waivers_and_trades_of_the_league(self):
+        client, today = LeagueLog(), datetime.now(tz=ET).date()
+        b = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard()))
+        d = b.transactions(today - timedelta(days=3), today)
+        self.assertEqual([x['id'] for x in d['tx']], ['swap', 'drop', 'claim', 'trade', 'hidden'])
+        self.assertEqual(d['tx'][0], {'id': 'swap', 't': NOW_MS, 'h': 'fa', 'tm': 3, 'm': [[11, 0, 3], [12, 3, 0]]})
+        self.assertEqual((d['tx'][2]['t'], d['tx'][2]['h']), (NOW_MS - DAY, 'wv'))      # when the claim went through
+        self.assertEqual(d['teams'], {'3': 'Wolves', '8': 'Me'})
+        self.assertEqual(d['players']['11'], ['Player 11', 1, 9])
+        self.assertNotIn('14', d['players'])          # ESPN did not name him: the page shows the id
+        self.assertEqual(d['trades'], 0)              # no keys: the players of trades are hidden
+        self.assertEqual(sorted(client.log_asked), [60, 61, 62, 63, 64])   # a day more before, none after today
+
+    def test_finished_days_are_asked_once(self):
+        client, today = LeagueLog(), datetime.now(tz=ET).date()
+        b = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard()))
+        b.transactions(today, today)
+        b.transactions(today, today)
+        self.assertEqual(sorted(client.log_asked), [63, 64])
+        b.log.REUSE_SECONDS = 0
+        b.transactions(today - timedelta(days=2), today)
+        b.transactions(today - timedelta(days=2), today)
+        self.assertEqual(sorted(client.log_asked), [61, 62, 63, 63, 63, 64, 64, 64])
+        self.assertEqual(client.log_asked.count(61), 1)
+
+    def test_days_outside_the_season_are_not_asked(self):
+        client = LeagueLog()
+        d = PlannerDataBuilder(Settings(), client, GameResults(FakeBoard())).transactions(date(2020, 1, 1), date(2020, 1, 2))
+        self.assertEqual((d['tx'], getattr(client, 'log_asked', [])), ([], []))
 
 
 class TeamNameTest(unittest.TestCase):
@@ -1185,6 +1242,11 @@ class ServerTest(unittest.TestCase):
         self.assertIn(day, json.load(get('/api/lineups?from=%s&to=%s' % (day, day)))['lu'])
         with self.assertRaises(urllib.error.HTTPError) as bad:
             get('/api/lineups?from=x&to=' + day)
+        self.assertEqual(bad.exception.code, 400)
+        bad.exception.close()
+        self.assertIn('tx', json.load(get('/api/transactions?from=%s&to=%s' % (day, day))))
+        with self.assertRaises(urllib.error.HTTPError) as bad:
+            get('/api/transactions?from=x&to=' + day)
         self.assertEqual(bad.exception.code, 400)
         bad.exception.close()
         self.assertIn('gm', json.load(get('/api/live')))                    # today's score for the NHL section

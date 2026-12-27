@@ -387,7 +387,7 @@ await test('with Access: no token is 401, a new user must choose a team first', 
   const env = { ...CLOUD, DB: fakeD1() };
   const f = fakeBuilder(() => ({ ok: 1 }));
   const deps = { makeBuilder: f.make, directory: fakeDirectory().dir, auth: new AccessAuth(TEAM_DOMAIN, AUD, certs) };
-  for (const p of ['/api/data', '/api/live', '/api/lineups', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
+  for (const p of ['/api/data', '/api/live', '/api/lineups', '/api/transactions', '/api/plans', '/api/me', '/api/teams', '/api/search?q=abc', '/api/player?id=1']) {
     const r = await cloudCall(env, deps, null, p);
     eq(r.status, 401, 'no token ' + p);
   }
@@ -395,7 +395,7 @@ await test('with Access: no token is 401, a new user must choose a team first', 
   const me = await cloudCall(env, deps, 'new@x.ru', '/api/me');
   eq(JSON.stringify(me.body), JSON.stringify({ email: 'new@x.ru', league: null, team: null, leagueName: null,
     teamName: null, fixed: false, leagues: [1, 2] }), 'me before the choice');
-  for (const p of ['/api/data', '/api/live', '/api/lineups', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
+  for (const p of ['/api/data', '/api/live', '/api/lineups', '/api/transactions', '/api/plans', '/api/search?q=abc', '/api/player?id=1']) {
     const r = await cloudCall(env, deps, 'new@x.ru', p);
     eq(r.status, 409, 'not chosen ' + p);
     eq(r.body.choose, true, 'choose flag');
