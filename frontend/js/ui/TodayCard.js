@@ -11,7 +11,7 @@ class TodayCard {
     if (x) card.innerHTML = TodayCard.html(x);
   }
 
-  /** The card's content. x: today in MatchupCompare.days; data: given where the card is not a button itself ("Главная"),
+  /** The card's content. x: today in MatchupCompare.days; data: given where the card is not a button itself (the Home section),
    *  then the players and the section it leads to are links. */
   static html(x, data) {
     const me = x.me.sk + x.me.g, op = x.op.sk + x.op.g;

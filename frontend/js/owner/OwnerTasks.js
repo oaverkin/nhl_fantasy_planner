@@ -1,4 +1,4 @@
-// "Задачи" of "Главная" (HomeSection): what is planned but not on ESPN yet, and what else needs a look. Worked out with the
+// The tasks of the Home section (HomeSection): what is planned but not on ESPN yet, and what else needs a look. Worked out with the
 // planner's own classes, so it says the same as the plan on the main page. Nothing is saved from here.
 class OwnerTasks {
   static STATUS_DAYS = 7;    // a changed status is news for this long

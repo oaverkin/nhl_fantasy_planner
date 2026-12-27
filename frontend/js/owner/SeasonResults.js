@@ -1,4 +1,4 @@
-// "Результаты" of "Главная" (the site owner's section): the season's matchups, the record after each one and the chart.
+// The results in the Home section (for the site owner): the season's matchups, the record after each one and the chart.
 class SeasonResults {
   /**
    * @param r rows of /api/owner/results: [matchup, opponent, won, lost, tied categories, result (1, 0, -1; null while it runs)]

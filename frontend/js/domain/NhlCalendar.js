@@ -25,7 +25,7 @@ class NhlCalendar {
     this.rows = s.teamList().map(t => this._row(t, active, opponent));
   }
 
-  /** gain: games in slots a free agent of the team would add from today, as «Прирост» in the free agent list. */
+  /** gain: games in slots a free agent of the team would add from today, as the gain in the free agent list. */
   _row(team, mine, theirs) {
     const s = this.data.schedule, played = s.gameDates(team.id);
     const cells = this.days.map(d => {

@@ -53,7 +53,7 @@ class Account {
     });
   }
 
-  /** League name, e-mail and the "сменить команду" button in the side menu. */
+  /** League name, e-mail and the "change team" button in the side menu. */
   render() {
     const me = this.me;
     if (!me) return;

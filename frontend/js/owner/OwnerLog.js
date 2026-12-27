@@ -1,4 +1,4 @@
-// "Журнал ESPN" of "Главная" (HomeSection): what ESPN has recorded, a row per change, grouped by matchup.
+// ESPN's log in the Home section (HomeSection): what ESPN has recorded, a row per change, grouped by matchup.
 class OwnerLog {
   /**
    * @param log entries of /api/owner/log: { t, day, mv?: [[name, from, to]], add?, drop?, how?, p: { name: id } }, the newest first

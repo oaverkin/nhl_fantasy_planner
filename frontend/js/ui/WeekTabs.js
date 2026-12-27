@@ -1,4 +1,4 @@
-// Week links in the side menu (real links, so a week can be opened in a new browser tab): "Тур 14 (28 Декабря – 3 Января)"; the running one is marked "текущий".
+// Week links in the side menu (real links, so a week can be opened in a new browser tab): the matchup number and dates; the running one is marked.
 class WeekTabs {
   constructor(app) { this.app = app; }
 
@@ -12,7 +12,7 @@ class WeekTabs {
     this.shown = a.week.start;
   }
 
-  /** "vs Соперник · 64:64" by this week's plan; empty if the opponent is unknown. */
+  /** "vs Opponent · 64:64" by this week's plan; empty if the opponent is unknown. */
   vsHtml(w) {
     const a = this.app, opp = a.compare.opponentOf(w), days = opp && a.compareFor(w);
     if (!days) return '';

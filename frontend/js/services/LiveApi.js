@@ -11,7 +11,7 @@ class LiveApi {
 
   /** Cloud version only: the signed-in user and the chosen team
    *  { email, league, team, leagueName, teamName, fixed, leagues }; league and team are null until chosen.
-   *  owner: true comes only to the site owner ("Главная" and "Панель владельца").
+   *  owner: true comes only to the site owner (the Home section and the owner's panel).
    *  write: true comes only to the site owner on his own team: the page may change the lineup on ESPN. */
   fetchMe() { return LiveApi.json('/api/me'); }
 

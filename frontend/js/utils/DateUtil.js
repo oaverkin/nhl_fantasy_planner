@@ -18,10 +18,10 @@ class DateUtil {
   /** Week day index, Monday = 0. */
   static weekdayIndex(iso) { return (DateUtil.parse(iso).getUTCDay() + 6) % 7; }
 
-  /** "20 декабря". */
+  /** Day and month. */
   static formatDay(iso) { const d = DateUtil.parse(iso); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
 
-  /** "7–13 декабря" or "30 ноября – 6 декабря". */
+  /** A range of days; the month is written once if it is the same. */
   static formatRange(startIso, endIso) {
     const a = DateUtil.parse(startIso), b = DateUtil.parse(endIso);
     const am = a.getUTCMonth(), bm = b.getUTCMonth();

@@ -63,7 +63,7 @@ node tests/test_worker.mjs                      # облачный сервер 
 сервера нужны Node.js 22 или новее (база D1 в них подменяется встроенным `node:sqlite`).
 
 Тесты не обращаются к сети и не требуют ключей ESPN. Успешный прогон заканчивается строкой `OK`
-(Python) и `Пройдено тестов: N` (Node).
+(Python) и `Tests passed: N` (Node).
 
 ## Структура проекта
 
@@ -397,7 +397,7 @@ server gives the page the same `/api/data`, `/api/live`, `/api/lineups`, search 
 tests need Node.js 22 or newer (they stand in for the D1 database with the built-in `node:sqlite`).
 
 The tests do not touch the network or need ESPN keys. A passing run ends with `OK` (Python) and
-`Пройдено тестов: N` ("tests passed: N", Node).
+`Tests passed: N` (Node).
 
 ## Project structure
 

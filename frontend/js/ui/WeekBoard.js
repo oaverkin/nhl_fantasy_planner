@@ -36,7 +36,7 @@ class WeekBoard {
     })]));
   }
 
-  /** «Lane Hutson · MTL vs BOS · на ESPN: Bench»; g: the game as in LeagueData.gameOf, may be unknown. */
+  /** «Lane Hutson · MTL vs BOS · on ESPN: Bench», in Russian; g: the game as in LeagueData.gameOf, may be unknown. */
   static tip(name, team, g, note) {
     return [name, team + (g ? (g[1] ? ' vs ' : ' @') + g[0] : ''), note].filter(Boolean).join(' · ');
   }
@@ -55,7 +55,7 @@ class WeekBoard {
     return `<div class="wb-d ${cls}">${head}${WeekBoard.rinkHtml(c, tips)}</div>`;
   }
 
-  /** The rink of a day with the count under it, also on "Главная". c: SlotCalculator.day */
+  /** The rink of a day with the count under it, also in the Home section. c: SlotCalculator.day */
   static rinkHtml(c, tips) {
     const all = SLOT_LIMITS.F + SLOT_LIMITS.D + SLOT_LIMITS.U + SLOT_LIMITS.G, bench = c.benchSk + c.benchG;
     const groups = WeekBoard.GROUPS.map(([label, n, key]) =>

@@ -92,7 +92,7 @@ class RosterTable {
   /**
    * The slot of a player with a game that day by the plan's lineup: { cls, attr, title } for his cell; a click on it
    * opens the slot menu (data-lu). A day that does not count (off: not on the roster) has no slot: his position (F, D, G).
-   * While ESPN's lineup is loading: a pale position. Empty («игра») if it did not load.
+   * While ESPN's lineup is loading: a pale position. Empty (just "game") if it did not load.
    */
   slotOf(p, d, off) {
     const x = !off && this.lineups[d] && this.lineups[d].byName.get(p.name);
@@ -163,7 +163,7 @@ class RosterTable {
     return `<span class="tag ${NOT_PLAYING_INJURIES.includes(inj) ? 'i' : 'w'}" title="${INJURY_TITLES[inj] || ''}">${Html.text(inj)}</span>`;
   }
 
-  /** Marks in the name: injury (the current one, so not on past weeks), added (planned or already on ESPN), waivers, dropped, "с Чт 3", "IR с…". */
+  /** Marks in the name: injury (the current one, so not on past weeks), added (planned or already on ESPN), waivers, dropped, from which day he is here, from which day on IR. */
   tagsHtml(p) {
     const w = this.app.week, first = w.firstIso, mark = m => p.edit === m ? ' ✎' : '';
     return (this.app.isPastWeek(w.start) ? '' : RosterTable.injuryTag(this.app.data.injuryOf(p.name))) +

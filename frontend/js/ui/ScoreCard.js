@@ -12,7 +12,7 @@ class ScoreCard {
     Html.byId('scoreTable').innerHTML = this.tableHtml(found.score);
   }
 
-  /** The card's content, also on "Главная". found: MatchupScore.pick; days: MatchupCompare.days or null. */
+  /** The card's content, also in the Home section. found: MatchupScore.pick; days: MatchupCompare.days or null. */
   static cardHtml(found, days, calendar, today) {
     const s = found.score, cur = today >= found.start && today <= calendar.end(found.start);
     const rec = MatchupScore.recordText(s.op);

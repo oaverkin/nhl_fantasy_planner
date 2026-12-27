@@ -1130,4 +1130,4 @@ await test('hourly check: one roster request, changed statuses with their hour, 
   eq(asked.length, 0, 'nothing on previews');
 });
 
-console.log('Пройдено тестов: ' + passed + (failed ? ', упало: ' + failed : ''));
+console.log('Tests passed: ' + passed + (failed ? ', failed: ' + failed : ''));

@@ -1,4 +1,4 @@
-// "NHL games" section («Матчи НХЛ»): NHL games of yesterday, today or tomorrow (ET game day) as cards; a click opens
+// "NHL games" section: NHL games of yesterday, today or tomorrow (ET game day) as cards; a click opens
 // the game's players, mine and the opponent's of that day's matchup: season stats before the game,
 // game stats once it has started. While today's games are on, the score is asked again every minute.
 class NhlScores {
@@ -101,7 +101,7 @@ class NhlScores {
     return `<div class="card ng open">${head}${body}</div>`;
   }
 
-  /** Start time in the user's time zone before the game, the period and clock during it, «Финал» after. */
+  /** Start time in the user's time zone before the game, the period and clock during it, "final" after. */
   statusHtml(g, iso) {
     if (g.state === 1) return `<b>LIVE</b> ${Html.text(g.clock || 'идёт')}`;
     if (g.state === 2) return 'Финал' + (g.suffix ? ' ' + g.suffix : '');

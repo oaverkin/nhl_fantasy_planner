@@ -1,4 +1,4 @@
-/* The site owner's sections, "Главная" and "Панель владельца": blocks as cards; colors and type come from base.css */
+/* The site owner's sections, Home and the owner's panel: blocks as cards; colors and type come from base.css */
 .ow{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1240px}
 .ow>.card{min-width:0;scroll-margin-top:14px}
 .ow-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 14px;max-width:1240px;margin-bottom:16px}

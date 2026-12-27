@@ -1,4 +1,4 @@
-// The window of "Обновить состав на ESPN": warns that the site will change, lists the changes by day in all matchups that
+// The window of "Update the lineup on ESPN": warns that the site will change, lists the changes by day in all matchups that
 // are not over, whichever is on screen, sends them only after a confirmation and shows what was applied. Only where the server allows it (App.canWrite).
 class EspnUpdateDialog extends EspnDialog {
   constructor(app) {

@@ -62,17 +62,17 @@ class PlanSummary {
     return out;
   }
 
-  /** «Пн 28 – Вт 29 декабря»; a single day is a plain day label. */
+  /** A range of days with weekdays, the month once at the end; a single day is a plain day label. */
   static rangeLabel(from, to) {
     if (from === to) return PlanSummary.dayLabel(from);
     const sameMonth = from.slice(0, 7) === to.slice(0, 7);
     return (sameMonth ? PlanSummary.shortLabel(from) : PlanSummary.dayLabel(from)) + ' – ' + PlanSummary.dayLabel(to);
   }
 
-  /** «Пт 25» */
+  /** Weekday and day of the month. */
   static shortLabel(iso) { return WEEKDAYS[DateUtil.weekdayIndex(iso)] + ' ' + DateUtil.parse(iso).getUTCDate(); }
 
-  /** «Пт 25 декабря» */
+  /** Weekday, day and month. */
   static dayLabel(iso) { return WEEKDAYS[DateUtil.weekdayIndex(iso)] + ' ' + DateUtil.formatDay(iso); }
 
   /** Warning texts, plain (not markup). */

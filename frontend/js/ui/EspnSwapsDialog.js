@@ -1,4 +1,4 @@
-// The window of "Сделать ходы на ESPN": reads from ESPN where the players are now, shows the planned drops and adds whose day
+// The window of "Make the moves on ESPN": reads from ESPN where the players are now, shows the planned drops and adds whose day
 // has come as two lists, counts the roster places and the adds left, and sends the ticked ones only after a confirmation.
 // On the last day of a matchup with no adds left it counts down to the first NHL game, when the next matchup's limit opens.
 // Only with App.canWrite.
@@ -74,7 +74,7 @@ class EspnSwapsDialog extends EspnDialog {
     return `${t >= 3600 ? Math.floor(t / 3600) + ':' : ''}${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`;
   }
 
-  /** "2 сброса": forms are [one, few, many]. */
+  /** A number with the Russian noun in the right form: forms are [one, few, many]. */
   static count(n, [one, few, many]) {
     const d = n % 10, teen = n % 100 > 10 && n % 100 < 20;
     return `${n} ${teen || !d || d > 4 ? many : d === 1 ? one : few}`;

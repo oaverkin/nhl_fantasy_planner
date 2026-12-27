@@ -20,13 +20,13 @@ const test = (name, fn) => {
 const cal = new LeagueCalendar(MATCHUPS);
 const mkData = teams => { const d = new LeagueData(); d.schedule = new Schedule(teams); return d; };
 
-test('длина матчей: 7, 14 и 6 дней', () => {
+test('length of matchups: 7, 14 and 6 days', () => {
   assert.strictEqual(cal.lengthOf('2026-11-30'), 7);
   assert.strictEqual(cal.lengthOf('2027-02-01'), 14);
   assert.strictEqual(cal.lengthOf('2026-09-29'), 6);
 });
 
-test('лимит добавлений считается по игровым дням: 21–27 декабря = 4 дня = 3 (как на ESPN)', () => {
+test('the acquisition limit is counted by game days: December 21–27 = 4 days = 3 (as on ESPN)', () => {
   const dates = ['2026-12-21', '2026-12-22', '2026-12-26', '2026-12-27'];
   const data = mkData({ 1: ['AAA', dates] });
   data.dataEnd = '2027-01-28';
@@ -35,7 +35,7 @@ test('лимит добавлений считается по игровым д�
   assert.strictEqual(lim.limit('2026-12-21'), 3);   // 4 × 5/7 = 2.86, ESPN rounds to the nearest
 });
 
-test('лимит: 6 игровых дней = 4, правило лиги из ESPN и лимит на весь матч', () => {
+test('limit: 6 game days = 4, the league rule from ESPN and a limit for the whole matchup', () => {
   const all = []; for (let i = 0; i < 60; i++) all.push(DateUtil.addDays('2026-11-16', i));
   const six = all.filter(d => d !== '2026-11-18');   // November 16–22 minus one day
   const data = mkData({ 1: ['AAA', six] });
@@ -51,7 +51,7 @@ test('лимит: 6 игровых дней = 4, правило лиги из ES
   assert.deepStrictEqual(lim.limitsOf(['2026-11-16', '2026-11-17']), { '2026-11-16': 3 });
 });
 
-test('правило лимита приходит с сервера в acq', () => {
+test('the limit rule comes from the server in acq', () => {
   const d = new LeagueData();
   d.apply({ roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, acq: { cur: 13, used: { 13: 2 }, rate: 0.7142857142857143, pp: 1 } });
   assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 0.7142857142857143, pp: true });
@@ -59,7 +59,7 @@ test('правило лимита приходит с сервера в acq', ()
   assert.deepStrictEqual(new AcquisitionLimit(cal, d).rule(), { rate: 5 / 7, pp: true });   // an old server answer
 });
 
-test('лимит полной недели = 5, двух недель = 10', () => {
+test('limit of a full week = 5, of two weeks = 10', () => {
   const all = []; for (let i = 0; i < 60; i++) all.push(DateUtil.addDays('2026-11-30', i));
   const data = mkData({ 1: ['AAA', all] });
   const lim = new AcquisitionLimit(cal, data);
@@ -73,13 +73,13 @@ const data = mkData({ 1: ['AAA', dates] });
 const calc = new SlotCalculator(week, data);
 const P = (name, pos, extra = {}) => ({ name, pos, team: 1, ir: false, added: false, dropped: false, ...extra });
 
-test('слоты: 10 нападающих при 9 слотах F + UTIL, игрок сверх лимита на скамейке', () => {
+test('slots: 10 forwards for 9 F slots + UTIL, a player over the limit sits on the bench', () => {
   const players = Array.from({ length: 12 }, (_, i) => P('F' + i, 2));
   const d = calc.day(players, 1); // December 1
   assert.deepStrictEqual([d.fF, d.util, d.benchSk], [9, 2, 1]);
 });
 
-test('скамейка в «Замечаниях» только на сегодня и дальше: прошедшие дни не исправить', () => {
+test('the bench is in the notes only for today and later: past days cannot be fixed', () => {
   const goalies = ['G1', 'G2', 'G3'].map(n => P(n, 5));                       // three goalies, two G slots
   const plan = { players: goalies, plannedAdds: 0, active: goalies, irPlayers: [] };
   const limits = { used: () => 0, limit: () => 5 };
@@ -94,31 +94,31 @@ test('скамейка в «Замечаниях» только на сегод�
     'Пт 4 декабря: играют 3 вратаря при 2 слотах G, 1 сядет на скамейку.']);
 });
 
-test('игрок «с четверга» не считается до этого дня', () => {
+test('a player who comes on Thursday does not count before that day', () => {
   const p = P('X', 2, { added: true, from: '2026-12-03' });
   assert.strictEqual(calc.weekTotal([p]), 2);
 });
 
-test('сброс «с вторника» оставляет игры до этого дня', () => {
+test('a drop from Tuesday keeps the games before that day', () => {
   const p = P('X', 2, { dropped: true, dropFrom: '2026-12-03' });
   assert.strictEqual(calc.weekTotal([p]), 1);
 });
 
-test('IR с дня: игры до дня считаются, после нет', () => {
+test('IR from a day: games before it count, games after it do not', () => {
   const p = P('X', 4, { ir: true, ir0: false, irAt: '2026-12-03' });
   assert.strictEqual(PlayerRules.isIR(p, '2026-12-01'), false);
   assert.strictEqual(PlayerRules.isIR(p, '2026-12-04'), true);
   assert.strictEqual(calc.weekTotal([p]), 1);
 });
 
-test('WeekPlan: добавление вейвера считается с завтра', () => {
+test('WeekPlan: a waiver add counts from tomorrow', () => {
   const plan = new WeekPlan([]);
   plan.add({ name: 'W', pos: 2, team: 1, wv: true }, week, '2026-12-01');
   assert.strictEqual(plan.players[0].from, '2026-12-02');
   assert.strictEqual(plan.plannedAdds, 1);
 });
 
-test('WeekPlan: IR включается и выключается обратно без следов', () => {
+test('WeekPlan: IR is switched on and off again without a trace', () => {
   const plan = new WeekPlan([P('X', 4)]);
   plan.toggleIR(0, week, '2026-12-02');
   assert.strictEqual(plan.players[0].irAt, '2026-12-02');
@@ -127,7 +127,7 @@ test('WeekPlan: IR включается и выключается обратно
   assert.strictEqual(plan.players[0].ir, false);
 });
 
-test('PlanMerger: игрока из плана забрали, а состав изменился', () => {
+test('PlanMerger: a planned player was taken and the roster has changed', () => {
   const d = new LeagueData();
   d.roster = [{ name: 'A', pos: 2, team: 1, ir: false, acq: '' }];
   d.skaters = [];
@@ -139,7 +139,7 @@ test('PlanMerger: игрока из плана забрали, а состав �
   assert.strictEqual(plans['2026-11-30'].players.length, 1);
 });
 
-test('PlanMerger: забранный игрок называет команду, свободный вне списков остаётся в плане', () => {
+test('PlanMerger: a taken player is reported with his team, a free one outside the lists stays in the plan', () => {
   const d = new LeagueData();
   d.apply({ roster: [], sk: [], g: [], teams: {}, start: '2026-11-30',
             pa: [['Y', 2, 1, 0.5, '', 0, 22]], pt: { 11: 'Wolves' } });
@@ -153,7 +153,7 @@ test('PlanMerger: забранный игрок называет команду,
   assert.strictEqual(plans['2026-11-30'].players[0].from, '2026-12-03');
 });
 
-test('поиск: игрок другой команды добавляется в план без траты лимита и переживает обновление', () => {
+test('search: a player of another team is added to the plan without using the limit and survives a refresh', () => {
   const d = new LeagueData();
   d.apply({ roster: [], sk: [], g: [], teams: {}, start: '2026-11-30' });
   d.addSearch('mcd', { p: [['Connor McDavid', 1, 1, 99.9, '', 0, 77, 'Wolves'], ['Free Mcd', 2, 1, 0.1, '', 0, 78, '']],
@@ -173,11 +173,11 @@ test('поиск: игрок другой команды добавляется 
   assert.strictEqual(plans['2026-11-30'].players[0].ot, 'Wolves 2');
 });
 
-test('WeekPlan сериализуется как {players}', () => {
+test('WeekPlan is serialized as {players}', () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(new WeekPlan([P('X', 1)]))).players[0].name, 'X');
 });
 
-test('DayTotals: итог дня как в ESPN (без скамейки и IR, ATOI среднее)', () => {
+test('DayTotals: the day total as on ESPN (without the bench and IR, ATOI is an average)', () => {
   const sk = (g, toi, slot) => [1, g, 0, g, 1, 0, 0, 0, 0, 20, toi, 0, 3, 1, 1, 0, slot];
   const rows = { A: sk(1, 1200, 3), B: sk(0, 600, 4), C: sk(5, 900, 7), D: sk(5, 900, 8) };
   const t = DayTotals.compute(rows, false);
@@ -191,7 +191,7 @@ test('DayTotals: итог дня как в ESPN (без скамейки и IR, 
   assert.strictEqual(DayTotals.compute({}, true), null);
 });
 
-test('ATOI: доли секунды отбрасываются, как в ESPN', () => {
+test('ATOI: fractions of a second are cut off, as on ESPN', () => {
   // a real day: 8 players, 10399 s in total, average 1299.875 -> ESPN shows 21:39
   const tois = [1189, 1572, 1565, 1096, 1353, 1424, 945, 1255];
   const rows = Object.fromEntries(tois.map((t, i) => [i, [1, 0, 0, 0, 0, 0, 0, 0, 0, 20, t, 0, 0, 0, 0, 0, 3]]));
@@ -199,12 +199,12 @@ test('ATOI: доли секунды отбрасываются, как в ESPN',
   assert.strictEqual(PlayerStatsView.format('ATOI', 59.99), '0:59');
 });
 
-test('убранные игроки добавляются в план как «locked»', () => {
+test('dropped players are added to the plan as locked', () => {
   const plan = WeekPlan.fresh([{ name: 'A', pos: 2, team: 1, ir: false }], '2026-11-30', [{ name: 'Gone', pos: 2, team: 1, date: '2026-12-01' }]);
   assert.ok(plan.withDrops([]).players.length >= 1);
 });
 
-test('WeekPlan.carryFrom: сброс на прошлой неделе убирает игрока, отмена сброса возвращает', () => {
+test('WeekPlan.carryFrom: a drop last week removes the player, undoing the drop brings him back', () => {
   const roster = [{ name: 'A', pos: 2, team: 1, ir: false }, { name: 'Tyson', pos: 2, team: 1, ir: false }];
   const w1 = WeekPlan.fresh(roster, '2026-11-30');
   w1.drop(1, new Week('2026-11-30', cal), '2026-12-02');
@@ -215,7 +215,7 @@ test('WeekPlan.carryFrom: сброс на прошлой неделе убира
   assert.deepStrictEqual(w2.players.map(p => p.name).sort(), ['A', 'Tyson']);
 });
 
-test('WeekPlan.carryFrom: добавленный раньше игрок в составе всю неделю и не тратит лимит', () => {
+test('WeekPlan.carryFrom: a player added earlier is on the roster all week and does not use the limit', () => {
   const roster = [{ name: 'A', pos: 2, team: 1, ir: false }];
   const w1 = WeekPlan.fresh(roster, '2026-11-30');
   w1.add({ name: 'New', id: 5, pos: 4, team: 1 }, new Week('2026-11-30', cal), '2026-12-02');
@@ -248,14 +248,14 @@ const vsData = () => {
   return d;
 };
 
-test('MatchupCompare: соперник по матчу недели', () => {
+test('MatchupCompare: the opponent by the matchup of the week', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
   assert.strictEqual(vs.opponentOf('2026-11-30').name, 'Eagles');
   assert.strictEqual(vs.opponentOf('2026-12-07'), null);
   assert.strictEqual(vs.days(new Week('2026-12-07', cal), new WeekPlan([])), null);
 });
 
-test('MatchupCompare: прошедший день по боксскору — скамейка с игрой считается, IR нет, вратарь без старта не играл', () => {
+test('MatchupCompare: a past day by the box score: a game on the bench counts, IR does not, a goalie without a start did not play', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
   const d = vs.days(week, new WeekPlan([]))[1];   // December 1
   assert.ok(d.past);
@@ -264,7 +264,7 @@ test('MatchupCompare: прошедший день по боксскору — с
   assert.deepStrictEqual([d.op.sk, d.op.g], [1, 1]);
 });
 
-test('MatchupCompare: сегодня у соперника его расстановка, травмированный на скамейке', () => {
+test('MatchupCompare: today the opponent has his own lineup, an injured player is on the bench', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
   const d = vs.days(week, new WeekPlan([]))[2];   // December 2
   assert.ok(d.today);
@@ -273,7 +273,7 @@ test('MatchupCompare: сегодня у соперника его расстан
   assert.deepStrictEqual(d.op.names.map(n => n.why), ['inj', 'bench']);
 });
 
-test('MatchupCompare: будущий день соперника — лучшая расстановка, лишние на скамейке, DTD играет', () => {
+test('MatchupCompare: a future day of the opponent is the best lineup, the extra ones on the bench, DTD plays', () => {
   const vs = new MatchupCompare(vsData(), cal, '2026-12-02');
   const plan = new WeekPlan([P('Mine', 2)]);
   const d = vs.days(week, plan)[4];   // December 4
@@ -285,13 +285,13 @@ test('MatchupCompare: будущий день соперника — лучша�
   assert.strictEqual(t.op.bench, 2 + 3);   // Dec 2: injury and goalie; Dec 4: injury, did not fit, goalie
 });
 
-test('название тура: номер матча и даты, месяц с большой буквы', () => {
+test('matchup title: number and dates, the month is capitalized', () => {
   assert.strictEqual(cal.title('2026-12-28'), 'Тур 14 (28 Декабря – 3 Января)');
   assert.strictEqual(cal.title('2027-01-04'), 'Тур 15 (4–10 Января)');
   assert.strictEqual(new Week('2027-02-01', cal).title, 'Тур 19 (1–14 Февраля)');
 });
 
-test('вкладки: прошлая неделя перед текущей, закончившиеся матчи отмечены', () => {
+test('tabs: the past week comes before the current one, finished matchups are marked', () => {
   assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28', 1), ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']);
   assert.deepStrictEqual(cal.weeksFrom('2026-12-07', 3, '2027-01-28'), ['2026-12-07', '2026-12-14', '2026-12-21']);
   assert.deepStrictEqual(cal.weeksFrom('2026-09-30', 3, '2027-01-28', 1), ['2026-09-29', '2026-10-05', '2026-10-12']);   // the season's first matchup
@@ -300,7 +300,7 @@ test('вкладки: прошлая неделя перед текущей, з�
   assert.ok(cal.isPast('2026-12-08', '2026-12-07'));   // no such week in the calendar
 });
 
-test('вкладки: текущий тур есть всегда, даже без расписания; остальные туры без расписания не предлагаются', () => {
+test('tabs: the running matchup is always there, even without a schedule; others without a schedule are not offered', () => {
   const end = '2027-01-28';   // the end of the built-in snapshot
   assert.deepStrictEqual(cal.weeksFrom('2027-01-24', 3, end, 1), ['2027-01-11', '2027-01-18']);
   assert.deepStrictEqual(cal.weeksFrom('2027-01-29', 3, end, 1), ['2027-01-18', '2027-01-25']);   // covered only in part
@@ -313,14 +313,14 @@ test('вкладки: текущий тур есть всегда, даже бе
   assert.strictEqual(cal.weeksFrom('2027-06-01', 3, end, 1).length, 1);   // after the season the page opens too
 });
 
-test('история запрашивается с прошлого тура, даже если его вкладки ещё нет', () => {
+test('history is asked for from the past matchup, even if it has no tab yet', () => {
   assert.strictEqual(cal.historyStart('2026-12-07', 3, 1), '2026-11-30');
   assert.strictEqual(cal.historyStart('2027-02-03', 3, 1), '2027-01-25');
   assert.strictEqual(cal.historyStart('2027-02-16', 3, 1), '2027-02-01');
   assert.strictEqual(cal.historyStart('2026-09-30', 3, 1), '2026-09-29');   // the season's first matchup
 });
 
-test('прошлая неделя по боксскорам: пришёл, ушёл, IR', () => {
+test('a past week by the box scores: came, left, IR', () => {
   const w = new Week('2026-11-30', cal), lu = {};
   w.days.forEach(({ iso }, i) => {
     lu[iso] = [['Stay', 2, 1, 3, 1], ['Hurt', 4, 1, i < 3 ? 4 : IR, 0]];
@@ -339,7 +339,7 @@ test('прошлая неделя по боксскорам: пришёл, уш�
   assert.deepStrictEqual(copy.players[0], { name: 'X', added: true, locked: true });
 });
 
-test('слияние: план закончившейся недели не трогается', () => {
+test('merge: the plan of a finished week is not touched', () => {
   const d = mkData({ 1: ['AAA', dates] });
   d.roster = [{ name: 'B', pos: 2, team: 1, ir: false }];
   const old = new WeekPlan([{ name: 'Gone FA', pos: 2, team: 1, added: true, dropped: false }]);
@@ -348,7 +348,7 @@ test('слияние: план закончившейся недели не тр
   assert.strictEqual(report.size, 0);
 });
 
-test('история с прошлой недели: расписание есть с hs, лимит прошлой недели по её играм', () => {
+test('history from the past week: the schedule is there from hs, the limit of the past week follows its games', () => {
   const d = new LeagueData();
   d.apply({ roster: [], sk: [], g: [], start: '2026-12-07', hs: '2026-11-30', teams: { 1: ['AAA', ['2026-12-01', '2026-12-08']] } });
   assert.ok(d.hasSchedule('2026-11-30') && !d.hasSchedule('2026-11-29'));
@@ -370,7 +370,7 @@ const scoreData = () => {
   return d;
 };
 
-test('MatchupScore: счёт матча недели, как на ESPN', () => {
+test('MatchupScore: the score of the matchup, as on ESPN', () => {
   const s = MatchupScore.of(scoreData(), cal, '2026-12-07');
   assert.deepStrictEqual([s.me.name, MatchupScore.wltText(s.me.wlt), MatchupScore.recordText(s.me)], ['Black Sea Rangers', '5-9-6', '7-3-0, 2nd']);
   assert.deepStrictEqual([s.op.name, MatchupScore.wltText(s.op.wlt), MatchupScore.recordText(s.op)], ['Gilead Billy-Bumblers', '9-5-6', '7-2-1, 1st']);
@@ -380,7 +380,7 @@ test('MatchupScore: счёт матча недели, как на ESPN', () => {
   assert.strictEqual(MatchupScore.of(new LeagueData(), cal, '2026-12-07'), null);
 });
 
-test('MatchupScore: значения категорий в формате ESPN', () => {
+test('MatchupScore: category values in the format of ESPN', () => {
   assert.strictEqual(MatchupScore.format('ATOI', 1178.38095238), '19:38');   // fractions are dropped
   assert.strictEqual(MatchupScore.format('ATOI', 1179.88), '19:39');
   assert.strictEqual(MatchupScore.format('GAA', 2.50173732), '2.502');
@@ -392,7 +392,7 @@ test('MatchupScore: значения категорий в формате ESPN',
   assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(MatchupScore.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
 });
 
-test('MatchupScore: будущая неделя — матч ещё не начался, счёт 0-0-0 и нули в категориях', () => {
+test('MatchupScore: a future week: the matchup has not started, the score is 0-0-0 and the categories are zeros', () => {
   const d = scoreData();
   d.opp = { m: { 12: 3 }, t: { 3: { n: 'Kuznya Brozzers', r: [] } }, p: {} };
   d.score.rec[3] = ['Kuznya Brozzers', 3, 7, 0, 9];
@@ -411,7 +411,7 @@ test('MatchupScore: будущая неделя — матч ещё не нач�
   assert.strictEqual(MatchupScore.pick(new LeagueData(), cal, '2026-12-14', '2026-12-10'), null);
 });
 
-test('MatchupScore: текущая неделя до первой игры — счёта у ESPN ещё нет, карточка 0-0-0', () => {
+test('MatchupScore: the current week before the first game: ESPN has no score yet, the card shows 0-0-0', () => {
   const d = scoreData();
   d.opp = { m: { 12: 3 }, t: { 3: { n: 'Kuznya Brozzers', r: [] } }, p: {} };
   // Monday of matchup 12: ESPN still keeps matchup 11 as current, so there is no score for 12
@@ -423,7 +423,7 @@ test('MatchupScore: текущая неделя до первой игры — �
   assert.strictEqual(MatchupScore.pick(d, cal, '2026-12-14', DateUtil.addDays(cal.end('2026-12-14'), 1)), null);
 });
 
-test('NhlGames: игры дня по одному разу, со временем, счётом и часами', () => {
+test('NhlGames: the games of the day, each once, with the time, score and clock', () => {
   const d = mkData({ 1: ['DAL', ['2026-12-21']], 2: ['MTL', ['2026-12-21']], 3: ['EDM', ['2026-12-21']], 4: ['VAN', ['2026-12-21']] });
   d.games = {
     1: { '2026-12-21': ['MTL', 0, 501, 1, 2, 3, '', 2000, '2nd - 4:12'] },
@@ -440,7 +440,7 @@ test('NhlGames: игры дня по одному разу, со времене�
   assert.deepStrictEqual(NhlGames.ofDay(d, '2026-12-21').map(x => [x.start, x.suffix, x.home.abbr]), [[null, 'OT', 'MTL']]);
 });
 
-test('NhlGames: игроки игры и что показывать до и после начала', () => {
+test('NhlGames: the players of a game and what to show before and after the start', () => {
   const d = mkData({});
   d.roster = [{ name: 'Mine', pos: 1, team: 1, ir: false, acq: '', out: '' },
     { name: 'Gone', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
@@ -459,7 +459,7 @@ test('NhlGames: игроки игры и что показывать до и п�
   assert.strictEqual(NhlGames.statsFor(mine[0], { ...game, state: 2 }, {}, season).tag, 'не играл');
 });
 
-test('NhlGames: живой счёт дополняет данные, вчерашние составы из протокола, когда спрашивать снова', () => {
+test("NhlGames: the live score completes the data, yesterday's lineups come from the box score, when to ask again", () => {
   const d = new LeagueData();
   d.games = { 1: { '2026-12-20': ['MTL', 0, 400, 2, 1, 2, '', 1, ''], '2026-12-21': ['MTL', 0, 501, 0, 0, 0, '', 2, ''] } };
   d.dayStats = { '2026-12-21': { Old: [1] } };
@@ -480,7 +480,7 @@ test('NhlGames: живой счёт дополняет данные, вчера�
   assert.strictEqual(NhlGames.anyLive([g(0, null)], 9e12), false);            // no start time: not asked
 });
 
-test('Favorites: добавить, убрать и лимит 50', () => {
+test('Favorites: add, remove and the limit of 50', () => {
   const f = new Favorites();
   assert.strictEqual(f.toggle('A'), 'added');
   assert.ok(f.has('A'));
@@ -495,7 +495,7 @@ test('Favorites: добавить, убрать и лимит 50', () => {
   assert.strictEqual(f.toggle('Extra'), 'added');
 });
 
-test('Favorites: из файла без мусора и дублей, не больше лимита', () => {
+test('Favorites: from the file without junk and duplicates, not over the limit', () => {
   const many = Array.from({ length: 60 }, (_, i) => 'N' + i);
   assert.strictEqual(new Favorites(many).size, 50);
   assert.deepStrictEqual(new Favorites(['A', 'A', '', 5, null, 'B']).names, ['A', 'B']);
@@ -503,12 +503,12 @@ test('Favorites: из файла без мусора и дублей, не бо�
   assert.deepStrictEqual(JSON.parse(JSON.stringify({ _fav: new Favorites(['A']) })), { _fav: ['A'] });
 });
 
-test('избранное в файле планов не превращается в неделю', () => {
+test('favorites in the plans file do not turn into a week', () => {
   const plans = PlanRepository.fromRaw({ '2026-12-14': { players: [] }, _fav: ['A'] });
   assert.deepStrictEqual(Object.keys(plans), ['2026-12-14']);
 });
 
-test('ходы, которые ESPN проведёт завтра: следующая неделя по новому составу, текущая без изменений', () => {
+test('moves ESPN makes tomorrow: the next week is on the new roster, the current one does not change', () => {
   const roster = [
     { name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
     { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },        // dropped today, leaves tomorrow
@@ -527,7 +527,7 @@ test('ходы, которые ESPN проведёт завтра: следую�
     [['Stay', false, undefined, undefined, false], ['Kadri', true, '2026-12-17', undefined, true], ['Nichushkin', false, undefined, '2026-12-17', false]]);
 });
 
-test('сохранённый план следующей недели подхватывает завтрашние ходы ESPN', () => {
+test("the saved plan of the next week picks up tomorrow's moves on ESPN", () => {
   const roster = [
     { name: 'Stay', pos: 2, team: 1, ir: false, acq: '', out: '' },
     { name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
@@ -542,7 +542,7 @@ test('сохранённый план следующей недели подхв
   assert.deepStrictEqual(saved.players.map(p => p.name), ['Stay', 'Kempe', 'Nichushkin']);
 });
 
-test('удаление на ESPN важнее запланированного: строка закрыта, дата ESPN, день не выбрать', () => {
+test("a drop on ESPN wins over the planned one: the row is locked, the date is ESPN's, the day cannot be chosen", () => {
   const planned = () => new WeekPlan([
     { name: 'Stay', pos: 2, team: 1, ir: false, added: false, dropped: false },
     { name: 'Kastelic', pos: 1, team: 1, ir: false, added: false, dropped: true, dropFrom: '2026-12-23', edit: 'drop' },
@@ -578,13 +578,13 @@ test('удаление на ESPN важнее запланированного: 
     .players.map(p => p.name), ['Stay', 'Kadri', 'Kastelic']);
 });
 
-test('LeagueData: дата ухода из строки состава', () => {
+test('LeagueData: the leaving date from the roster row', () => {
   const d = new LeagueData();
   d.apply({ roster: [['A', 1, 1, 0, '', '2026-12-21'], ['B', 1, 1, 0, '2026-12-21']], sk: [], g: [], start: '2026-12-14', teams: {} });
   assert.deepStrictEqual(d.roster.map(r => [r.name, r.acq, r.out]), [['A', '', '2026-12-21'], ['B', '2026-12-21', '']]);
 });
 
-test('статус травмы: из состава и агентов, в план не попадает, после выздоровления исчезает', () => {
+test('injury status: from the roster and the agents, not saved in the plan, gone after the recovery', () => {
   const d = new LeagueData(), base = { g: [], start: '2026-12-21', teams: {} };
   d.apply({ ...base, roster: [['Rob', 2, 9, 0, '', '', 'DTD', 1], ['Fit', 2, 9, 0, '', '', '', 2]], sk: [['Agent', 2, 9, 5, 'SUSP', 0, 3]] });
   assert.deepStrictEqual(['Rob', 'Fit', 'Agent', 'Nobody'].map(n => d.injuryOf(n)), ['DTD', '', 'SUSP', '']);
@@ -596,7 +596,7 @@ test('статус травмы: из состава и агентов, в пл�
   assert.deepStrictEqual([d.injuryOf('Rob'), d.idOf('Rob')], ['', 4233875]);
 });
 
-test('слияние: завтрашние ходы ESPN в отчёте', () => {
+test("merge: tomorrow's moves on ESPN are in the report", () => {
   const d = mkData({ 1: ['AAA', dates] });
   d.roster = [{ name: 'Kadri', pos: 1, team: 1, ir: false, acq: '', out: '2026-12-21' },
     { name: 'Nichushkin', pos: 3, team: 1, ir: false, acq: '2026-12-21', out: '' }];
@@ -607,7 +607,7 @@ test('слияние: завтрашние ходы ESPN в отчёте', () =>
   assert.ok(report.has('Kadri: убран на ESPN, в составе до 20 декабря включительно'));
 });
 
-test('статы запланированного игрока другой команды есть после перезагрузки страницы', () => {
+test('stats of a planned player of another team are there after a page reload', () => {
   // after a reload there are no search results: stats come only with the server data (st)
   const row = [32, 10, 17, 27, -4, 32, 11, 0, 0, 738, 1176, 1, 99, 34, 9, 0];
   const payload = { roster: [], sk: [], g: [], start: '2026-12-21', teams: {}, pt: { 3114802: 'Gilead Billy-Bumblers' }, st: { 'Adrian Kempe': row } };
@@ -619,7 +619,7 @@ test('статы запланированного игрока другой ко
   assert.strictEqual(d.stats['Adrian Kempe'], undefined);
 });
 
-test('id игроков для карточки: из состава, агентов, убранных, соперников и поиска', () => {
+test('player ids for the card: from the roster, agents, dropped players, opponents and search', () => {
   const d = new LeagueData();
   d.apply({
     start: '2026-12-14', teams: {}, roster: [['A B', 1, 9, 0, '', '', '', 11], ['Old Row', 1, 9, 0, '']],
@@ -634,7 +634,7 @@ test('id игроков для карточки: из состава, агент
   assert.strictEqual(d.idOf('Other Star'), 51);              // found players keep their id after a refresh
 });
 
-test('карточка игрока: ссылка на имени только при известном id, журнал как на ESPN', () => {
+test('player card: the name is a link only with a known id, the game log as on ESPN', () => {
   const d = new LeagueData();
   d.ids = { 'Jason Robertson': 4233875 };
   assert.ok(PlayerCard.link(d, 'Jason Robertson').includes('data-a="card" data-name="Jason Robertson"'));
@@ -657,14 +657,14 @@ test('карточка игрока: ссылка на имени только �
   assert.deepStrictEqual(PlayerCard.visibleLog(undefined, false), []);
 });
 
-test('список команд НХЛ: английские названия по алфавиту, неизвестная команда по сокращению', () => {
+test('the list of NHL teams: English names in alphabetical order, an unknown team by its abbreviation', () => {
   const s = new Schedule({ 21: ['TOR', []], 1: ['BOS', []], 25: ['ANA', []], 999: ['NEW', []] });
   assert.deepStrictEqual(s.teamList().map(t => t.name), ['Anaheim Ducks', 'Boston Bruins', 'NEW', 'Toronto Maple Leafs']);
   assert.deepStrictEqual(s.teamList()[0], { id: 25, name: 'Anaheim Ducks' });
   assert.ok(LeagueData.fromSnapshot().schedule.teamList().every(t => t.name.length > 4));   // all 32 have a name
 });
 
-test('свободные агенты: фильтры по позиции и команде, сортировка при смене позиции', () => {
+test('free agents: filters by position and team, sorting when the position changes', () => {
   const d = mkData({ 1: ['BOS', dates], 21: ['TOR', dates] });
   const agent = (name, pos, team) => ({ name, pos, team, own: 1, inj: '', wv: false });
   d.skaters = [agent('Center', 1, 1), agent('Wing', 2, 21), agent('Def', 4, 21)];
@@ -688,7 +688,7 @@ test('свободные агенты: фильтры по позиции и к�
   assert.deepStrictEqual([list.sort, list.reversed], ['own', true]);
 });
 
-test('свободные агенты: фильтр по дням оставляет тех, кто играет во все выбранные дни', () => {
+test('free agents: the day filter keeps those who play on all the chosen days', () => {
   const [mon, tue, wed, thu] = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'];
   const d = mkData({ 1: ['BOS', [mon, wed]], 21: ['TOR', [tue, wed]], 25: ['ANA', [wed]] });
   const agent = (name, pos, team, wv = false) => ({ name, pos, team, own: 1, inj: '', wv });
@@ -716,7 +716,7 @@ test('свободные агенты: фильтр по дням оставля
 const stepsOf = (weeks, roster, today) => PlanSteps.days(weeks, roster, today)
   .map(d => [d.iso, d.late, d.steps.map(s => s.kind + ' ' + s.player.name)]);
 
-test('шаги плана: по дням, сначала убрать, потом добавить; сделанное на ESPN не показывается', () => {
+test('plan steps: by day, drops first, then adds; what is done on ESPN is not shown', () => {
   const plan = new WeekPlan([
     P('New', 2, { added: true, from: '2026-12-03' }), P('Old', 2, { dropped: true, dropFrom: '2026-12-03' }),
     P('Late', 4, { dropped: true, dropFrom: '2026-12-01' }), P('Gone', 4, { dropped: true, dropFrom: '2026-12-04', locked: true }),
@@ -729,13 +729,13 @@ test('шаги плана: по дням, сначала убрать, пото�
     ['2026-12-04', false, ['ir Hurt']]]);
 });
 
-test('шаги плана: заявка на вейверы нужна за день до даты', () => {
+test('plan steps: a waiver claim is due a day before the date', () => {
   const plan = new WeekPlan([P('W', 2, { added: true, wv: true, from: '2026-12-03' })]);
   const day = today => PlanSteps.days([{ start: '2026-11-30', plan }], [], today)[0];
   assert.deepStrictEqual([day('2026-12-02').steps[0].due, day('2026-12-02').late, day('2026-12-03').late], ['2026-12-02', false, true]);
 });
 
-test('шаги плана: перенос на следующую неделю не повторяет шаги', () => {
+test('plan steps: carrying over to the next week does not repeat the steps', () => {
   const roster = [P('Old', 2), P('Hurt', 4)];
   const first = new WeekPlan([P('Old', 2, { dropped: true, dropFrom: '2026-12-03' }), P('New', 2, { added: true, from: '2026-12-03' }),
     P('Hurt', 4, { ir: true, ir0: false, irAt: '2026-12-04' })]);
@@ -757,7 +757,7 @@ const shortStay = () => {
   return { d, plan, p: plan.players[0] };
 };
 
-test('добавленного в плане можно сбросить в том же туре: даты, лимит, игры, шаги', () => {
+test('a player added in the plan can be dropped in the same matchup: dates, limit, games, steps', () => {
   const { d, plan, p } = shortStay();
   assert.deepStrictEqual([p.added, p.dropped, p.from, p.dropFrom], [true, true, '2026-12-02', '2026-12-03']);
   plan.setDay(0, '2026-12-02');                                // not on the day he comes
@@ -782,7 +782,7 @@ test('добавленного в плане можно сбросить в то
   assert.deepStrictEqual([WeekPlan.firstDrop(p, week, '2026-11-30'), p.dropped], ['', false]);
 });
 
-test('PlanMerger: запланированный сброс добавленного игрока переживает обновление и его приход на ESPN', () => {
+test('PlanMerger: a planned drop of an added player survives a refresh and his arrival on ESPN', () => {
   const merge = (over, roster = []) => {
     const { plan } = shortStay(), d = new LeagueData();
     d.apply({ roster: [], sk: [], g: [], teams: {}, start: '2026-11-30', ...over });
@@ -802,7 +802,7 @@ test('PlanMerger: запланированный сброс добавленно
   assert.deepStrictEqual(merge({}, gone).rows, [['Strome', false, true, '2026-12-02', '2026-12-03']]);
 });
 
-test('замечание: в отдельный день в составе 25 из 24, хотя к концу недели 24', () => {
+test('note: 25 of 24 on the roster on a single day, although it is 24 by the end of the week', () => {
   const players = Array.from({ length: 23 }, (_, i) => P('K' + i, 2, { team: 9 }));
   players.push(P('Old', 2, { team: 9, dropped: true, dropFrom: '2026-12-04' }), P('New', 2, { team: 9, added: true, from: '2026-12-03' }));
   const limits = { used: () => 0, limit: () => 5 };
@@ -813,7 +813,7 @@ test('замечание: в отдельный день в составе 25 и
   assert.deepStrictEqual(notes('2026-12-01'), []);
 });
 
-test('перебор состава: все дни, худший день в шапке и пометка у дня в «Что сделать»', () => {
+test('roster over the limit: all days, the worst day in the header and a mark at the day in "What to do"', () => {
   const week = new Week('2026-12-28', cal), today = '2026-12-23';
   const players = Array.from({ length: 22 }, (_, i) => P('K' + i, 2, { team: 9 }));
   players.push(P('Out1', 4, { team: 9, dropped: true, dropFrom: '2026-12-28' }), P('Out2', 2, { team: 9, dropped: true, dropFrom: '2026-12-30' }),
@@ -848,13 +848,13 @@ const ticks = rows => rows.map(r => [r.name, r.on]);
 const sent = s => EspnSwaps.body(s.requests).swaps.map(r => [r.add, r.drop]);
 const isFree = { st: 'free' }, swapData = mkData({ 1: ['AAA', []] });
 
-test('ходы на ESPN: сброс игрока, которого там ещё нет, ждёт его прихода', () => {
+test('moves on ESPN: the drop of a player who is not there yet waits for his arrival', () => {
   const strome = { name: 'Strome', id: 60, pos: 1, added: true, dropped: true };
   const s = swapsOf([{ kind: 'add', player: strome }, { kind: 'drop', player: strome }, stepDrop('Gone', 77, 2)], { 60: isFree });
   assert.deepStrictEqual([s.waiting.map(r => r.name), s.gone.map(r => r.name), s.drops.length, s.adds.length], [['Strome'], ['Gone'], 0, 1]);
 });
 
-test('ходы на ESPN: при полном составе добор уходит вместе со сбросом, при свободном месте отдельно', () => {
+test('moves on ESPN: with a full roster an add goes together with a drop, with a free place on its own', () => {
   const steps = [stepDrop('M1', 1, 2), stepDrop('M2', 2, 4), stepAdd('X', 60, 4)];
   const full = swapsOf(steps, { 60: isFree });
   assert.deepStrictEqual([sent(full), full.rosterAfter, full.budget.left, full.problem], [[[60, 2], [null, 1]], 23, 5, '']);   // of the same position
@@ -866,7 +866,7 @@ test('ходы на ESPN: при полном составе добор уход
   assert.deepStrictEqual([hurt.problem, hurt.rosterAfter], ['room', 25]);
 });
 
-test('ходы на ESPN: за занятого игрока никто не сбрасывается', () => {
+test('moves on ESPN: nobody is dropped for a taken player', () => {
   const taken = { st: 'taken', team: 'Rivals' };
   const s = swapsOf([stepDrop('M1', 1, 2), stepDrop('M2', 2, 4), stepAdd('X', 60, 2), stepAdd('Y', 61, 4)], { 60: taken, 61: isFree });
   assert.deepStrictEqual([ticks(s.adds), ticks(s.drops), sent(s)], [[['Y', true], ['X', false]], [['M1', false], ['M2', true]], [[61, 2]]]);
@@ -879,7 +879,7 @@ test('ходы на ESPN: за занятого игрока никто не с�
   assert.ok(EspnSwapsDialog.resultHtml(s.requests[0], { error: '<b>x' }).includes('&lt;b&gt;x'));
 });
 
-test('ходы на ESPN: только сброс', () => {
+test('moves on ESPN: a drop alone', () => {
   const s = swapsOf([stepDrop('M1', 1, 2)], {}, { used: { 13: 5 } });
   assert.deepStrictEqual([sent(s), s.problem, EspnSwapsDialog.sendLabel(s)], [[[null, 1]], '', 'Сбросить M1']);
   s.set(1, false);
@@ -888,7 +888,7 @@ test('ходы на ESPN: только сброс', () => {
   assert.deepStrictEqual([sent(star), star.drops[0].why.includes('не разрешает')], [[], true]);
 });
 
-test('ходы на ESPN: не хватает места или ходов, порядок доборов', () => {
+test('moves on ESPN: not enough places or adds, the order of the adds', () => {
   const s = swapsOf([stepDrop('M1', 1, 2), stepAdd('X', 60, 2), stepAdd('Y', 61, 2)], { 60: isFree, 61: isFree }, { used: { 13: 4 } });
   assert.deepStrictEqual([s.problem, s.rosterAfter], ['room', 25]);
   assert.ok(EspnSwapsDialog.notesHtml(s).includes('отметьте ещё 1 сброс') && EspnSwapsDialog.countsHtml(s).includes('25 из 24'));
@@ -903,7 +903,7 @@ test('ходы на ESPN: не хватает места или ходов, по
   assert.strictEqual(many.problem, 'many');
 });
 
-test('ходы на ESPN: кого нельзя взять', () => {
+test('moves on ESPN: who cannot be added', () => {
   const why = (now, x) => EspnSwaps.why({ name: 'X', ...x }, 60, now);
   assert.strictEqual(why({ st: 'free' }, { wv: true }), '');
   assert.ok(why({ st: 'waivers' }).includes('заявку') && why({ st: 'mine' }).includes('уже в вашем'));
@@ -911,7 +911,7 @@ test('ходы на ESPN: кого нельзя взять', () => {
   assert.ok(why({ st: 'none' }) && why(undefined) && EspnSwaps.why({ name: 'X' }, undefined, undefined));
 });
 
-test('ходы на ESPN: только наступившие, после первого матча и на завтра', () => {
+test("moves on ESPN: only those due, after the first game tomorrow's as well", () => {
   const days = [swapDays([stepDrop('M1', 1, 2)], '2026-12-24'), swapDays([stepAdd('X', 60, 2)], '2026-12-25'),
     swapDays([stepAdd('Y', 61, 2)], '2026-12-26'), swapDays([{ kind: 'ir', player: { name: 'I' } }], '2026-12-26')];
   const free = { 60: isFree, 61: isFree }, when = (s, r) => EspnSwapsDialog.whenHtml(s, r).replace(/<[^>]*>/g, '');
@@ -932,7 +932,7 @@ test('ходы на ESPN: только наступившие, после пер
   assert.ok(EspnSwapsDialog.noneHtml([days[3]]).includes('IR'));   // only an IR move is planned
 });
 
-test('«Что сделать»: туры сворачиваются, открыт ближайший с ходами', () => {
+test('"What to do": matchups fold, the nearest one with moves is open', () => {
   const weeks = ['2026-12-21', '2026-12-28', '2027-01-04'], [w1, w2, w3] = weeks;
   const strip = new StepsStrip({ calendar: cal, weeks, today: '2026-12-25', defaultWeekStart: () => w1 });
   const day = (iso, week, x) => ({ iso, week, late: false, over: 0, steps: [], ...x });
@@ -950,7 +950,7 @@ test('«Что сделать»: туры сворачиваются, откры
   assert.ok(StepsStrip.swapsHtml().includes('Сделать ходы на ESPN'));
 });
 
-test('«Что сделать»: крестик отменяет ход, «Вернуть» ставит его обратно', () => {
+test('"What to do": the cross cancels a move, "Put back" restores it', () => {
   const [w1, w2] = ['2026-12-21', '2026-12-28'], today = '2026-12-25', data = Object.assign(new LeagueData(), { dropsFor: () => [] });
   data.roster = Array.from({ length: 24 }, (_, i) => ({ name: 'K' + i, pos: 2, team: 9, ir: false }));
   const plans = {}, planOf = w => WeekPlan.forWeek(w, { plans, weeks: [w1, w2], data, calendar: cal, today });
@@ -988,7 +988,7 @@ test('«Что сделать»: крестик отменяет ход, «Ве�
   assert.strictEqual(StepsStrip.noticeHtml(null, []), '');
 });
 
-test('ходы на ESPN: лимит нового тура с первого матча последнего дня', () => {
+test("moves on ESPN: the new matchup's limit applies from the first game of the last day", () => {
   const days = [swapDays([stepAdd('X', 60, 2), stepDrop('M1', 1, 2)], '2026-12-28')], opts = { days, n: 20, day: '2026-12-27', today: '2026-12-27', next: 1000 };
   const s = swapsOf(null, { 60: isFree }, { ...opts, used: { 13: 5 } });
   assert.deepStrictEqual([s.lastDay, ticks(s.adds), s.mustWait, s.budget], [true, [['X', true]], true, { week: '2026-12-28', limit: 5, left: 5 }]);
@@ -1008,7 +1008,7 @@ test('ходы на ESPN: лимит нового тура с первого м�
   assert.deepStrictEqual([1, 2, 5, 11, 21].map(n => EspnSwapsDialog.count(n, EspnSwapsDialog.MOVES)), ['1 ход', '2 хода', '5 ходов', '11 ходов', '21 ход']);
 });
 
-test('адрес страницы: раздел и тур', () => {
+test('page address: section and matchup', () => {
   assert.deepStrictEqual(SectionNav.parse('#vs/2026-12-28'), { section: 'vs', week: '2026-12-28', day: '' });
   assert.strictEqual(SectionNav.parse('#plan/2026-12-28/2026-12-30').day, '2026-12-30');
   assert.deepStrictEqual(SectionNav.parse('#agents'), { section: 'agents', week: '', day: '' });   // old bookmarks
@@ -1021,7 +1021,7 @@ test('адрес страницы: раздел и тур', () => {
   assert.strictEqual(nav.hrefFor('vs', '2026-12-28'), '#vs/2026-12-28');
 });
 
-test('туры: в «Матчах НХЛ» списка нет, в «Свободных агентах» нет прошедшего', () => {
+test('matchups: no list in the NHL games section, no past one in the free agents section', () => {
   const nav = Object.create(SectionNav.prototype);
   nav.app = { defaultWeekStart: () => '2026-12-21', isPastWeek: w => w < '2026-12-21' };
   assert.strictEqual(nav.allows('agents', '2026-12-14'), false);
@@ -1032,7 +1032,7 @@ test('туры: в «Матчах НХЛ» списка нет, в «Свобо�
   assert.deepStrictEqual(['plan', 'vs', 'agents', 'score', 'nhl', 'cal'].filter(SectionNav.hasWeeks), ['plan', 'vs', 'agents', 'score', 'cal']);
 });
 
-test('разделы владельца: без тура в адресе, туры ведут в план, остальным не открываются', () => {
+test("owner's sections: no matchup in the address, matchups lead to the plan, closed to everyone else", () => {
   const nav = Object.create(SectionNav.prototype);
   nav.app = { defaultWeekStart: () => '2026-12-21', isPastWeek: () => false };
   assert.strictEqual(nav.hrefFor('home', '2026-12-28'), '#home');
@@ -1058,7 +1058,7 @@ const lineupData = (rows, games = {}) => {
 };
 const fill = (n, pos, slot, team = 1, tag = '') => Array.from({ length: n }, (_, i) => [`${tag}p${pos}s${slot}t${team}n${i}`, pos, team, slot, '', 0]);
 
-test('расстановка ESPN: на скамейке с игрой, а в слоте игрок без игры', () => {
+test('ESPN lineup: a player with a game on the bench while one without a game holds a slot', () => {
   const x = EspnLineup.day(lineupData([...fill(8, 2, 3), ...fill(1, 2, 3, 2), ...fill(5, 4, 4), ['Connor', 2, 1, 6, '', 0], ['Walker', 4, 1, 6, '', 0],
     ['Kempe', 3, 1, 7, '', 0], ['Idle', 3, 2, 7, '', 0], ['Hurt', 3, 1, 7, 'OUT', 0], ['InIR', 4, 1, 8, 'IR', 0]]), LD, LT);
   assert.deepStrictEqual([x.real, x.best, x.lost.map(p => p.name)], [15, 16, ['Kempe']]);
@@ -1066,20 +1066,20 @@ test('расстановка ESPN: на скамейке с игрой, а в с
   assert.deepStrictEqual(x.rows.slice(-1)[0].name, 'InIR');
 });
 
-test('расстановка ESPN: слоты заняты играющими, скамейка не ошибка', () => {
+test('ESPN lineup: the slots are held by those who play, the bench is not a mistake', () => {
   const x = EspnLineup.day(lineupData([...fill(9, 2, 3), ...fill(6, 4, 4), ...fill(2, 2, 6), ...fill(2, 5, 5), ...fill(2, 2, 7), ...fill(1, 5, 7)]), LD, LT);
   assert.deepStrictEqual([x.real, x.best, x.lost.length], [19, 19, 0]);
   assert.strictEqual(EspnLineup.day(lineupData([]), '2026-12-27', LT), null);   // the day is not loaded
 });
 
-test('расстановка ESPN: игра началась — игрока на скамейке уже не поставить', () => {
+test('ESPN lineup: once the game has started a benched player cannot be put in', () => {
   const rows = [['G1', 5, 2, 5, '', 0], ['G3', 5, 1, 7, '', 0]];
   assert.strictEqual(EspnLineup.day(lineupData(rows), LD, LD).best, 1);
   const x = EspnLineup.day(lineupData(rows, { 1: { [LD]: ['BBB', 1, 5, 1, 0, 0, '', 0, ''] } }), LD, LD);
   assert.deepStrictEqual([x.real, x.best, x.lost.length], [0, 0, 0]);
 });
 
-test('расстановка ESPN: прошедший день из боксскора, без «можно поставить»', () => {
+test('ESPN lineup: a past day from the box score, without "could be put in"', () => {
   const d = lineupData([]);
   d.teamId = 8;
   d.opp.p = { [LD]: { 8: [['A', 2, 1, 3, 1, 1], ['B', 2, 1, 7, 1, 2], ['C', 2, 1, 3, 0, 3]] } };
@@ -1087,7 +1087,7 @@ test('расстановка ESPN: прошедший день из боксск
   assert.deepStrictEqual([x.past, x.real, x.best, x.lost.length], [true, 1, 1, 0]);
 });
 
-test('расстановка ESPN: день без ответа убирается, остальные остаются', () => {
+test('ESPN lineup: a day without an answer is removed, the others stay', () => {
   const d = lineupData([]);
   d.lineups['2026-12-27'] = [['Old', 2, 1, 3, '', 1]];
   d.setLineups([LD, '2026-12-27'], { [LD]: [['New', 2, 1, 3, '', 1]] });
@@ -1099,7 +1099,7 @@ const planOf = rows => rows.map(([name, pos, team, slot]) => ({ name, pos, team,
 const planDay = (rows, moves = {}, players = planOf(rows), games = {}, today = LT) => PlanLineup.day(lineupData(rows, games), players, LD, today, '2026-12-21', moves);
 const slotsOf = day => Object.fromEntries(day.rows.map(r => [r.name, r.slot]));
 
-test('расстановка плана: без перестановок как на ESPN, прошедший день и день без данных — null', () => {
+test('plan lineup: without moves as on ESPN, a past day and a day without data are null', () => {
   const rows = [['A', 2, 1, 3, '', 1], ['B', 4, 1, 7, '', 2], ['C', 4, 1, 8, 'IR', 3]], x = planDay(rows);
   assert.deepStrictEqual(slotsOf(x), { A: 3, B: 7, C: 8 });
   assert.deepStrictEqual([x.real, x.best, x.lost.map(p => p.name), x.rows.some(r => r.moved)], [1, 2, ['B'], false]);
@@ -1107,7 +1107,7 @@ test('расстановка плана: без перестановок как 
   assert.strictEqual(PlanLineup.day(lineupData(rows), planOf(rows), '2026-12-27', LT, '2026-12-21'), null);
 });
 
-test('замечание: травмированный в слоте в день игры', () => {
+test('note: an injured player in a slot on a game day', () => {
   const rows = [['Hurt', 2, 1, 3, 'IR', 1], ['Susp', 4, 1, 6, 'SUSP', 2], ['Dtd', 2, 1, 3, 'DTD', 3], ['Bench', 2, 1, 7, 'OUT', 4], ['InIR', 2, 1, 8, 'IR', 5], ['Idle', 2, 2, 3, 'OUT', 6]];
   const names = (...a) => PlanSummary.injuredInSlots([null, planDay(...a)]).map(x => x.name);
   assert.deepStrictEqual(names(rows), ['Hurt', 'Susp']);
@@ -1122,7 +1122,7 @@ test('замечание: травмированный в слоте в день
   assert.strictEqual(sum(one).total, sum().total);   // the plan's numbers do not depend on it
 });
 
-test('расстановка плана: перестановка, обмен слотами, недопустимый слот', () => {
+test('plan lineup: a move, a swap of slots, a slot that is not allowed', () => {
   const rows = [...fill(9, 2, 3), ['U1', 2, 1, 6, '', 0], ['U2', 4, 1, 6, '', 0], ['Bn', 3, 1, 7, '', 0], ['Gl', 5, 1, 7, '', 0]];
   const x = planDay(rows);
   assert.deepStrictEqual(PlanLineup.options(x, 'Gl').map(o => [o.slot, o.free]), [[5, true]]);   // a goalie: G only
@@ -1138,21 +1138,21 @@ test('расстановка плана: перестановка, обмен с
   assert.deepStrictEqual(slotsOf(planDay(rows, PlanLineup.moves(x))), slotsOf(x));
 });
 
-test('расстановка плана: начатый матч и IR не двигаются', () => {
+test('plan lineup: a started game and IR do not move', () => {
   const rows = [['On', 2, 1, 7, '', 0], ['Ir', 2, 1, 8, 'IR', 0], ['Free', 2, 2, 3, '', 0]];
   const x = planDay(rows, { On: 3, Ir: 3, Free: 6 }, planOf(rows), { 1: { [LD]: ['BBB', 1, 5, 1, 0, 0, '', 0, ''] } }, LD);
   assert.deepStrictEqual(slotsOf(x), { On: 7, Ir: 8, Free: 6 });
   assert.deepStrictEqual([PlanLineup.options(x, 'On'), PlanLineup.options(x, 'Ir')], [[], []]);
 });
 
-test('расстановка плана: слотов не больше лимита, если состав на ESPN поменялся', () => {
+test('plan lineup: no more slots than the limit if the roster on ESPN has changed', () => {
   const rows = [...fill(2, 5, 5), ['G3', 5, 1, 7, '', 0]];
   assert.deepStrictEqual(slotsOf(planDay(rows, { G3: 5 })), { p5s5t1n0: 5, p5s5t1n1: 5, G3: 7 });   // both places are taken
   assert.strictEqual(slotsOf(planDay(rows, { G3: 5, p5s5t1n0: 7 })).G3, 5);
   assert.strictEqual(slotsOf(planDay(rows, { G3: 5, Gone: 7 })).G3, 7);   // the one he replaced has left the roster
 });
 
-test('расстановка плана: убранный освобождает слот, добавленный занимает свободный', () => {
+test('plan lineup: a dropped player frees his slot, an added one takes a free slot', () => {
   const rows = [...fill(2, 5, 5), ['G3', 5, 1, 7, '', 0]], players = planOf(rows);
   Object.assign(players[0], { dropped: true, dropFrom: '2026-12-25' });
   players.push({ name: 'New', pos: 2, team: 1, ir: false, added: true, dropped: false, from: '2026-12-25' }, { name: 'Late', pos: 2, team: 1, added: true, from: '2026-12-27' });
@@ -1165,7 +1165,7 @@ test('расстановка плана: убранный освобождает
   assert.strictEqual(slotsOf(planDay(rows, {}, ir)).p5s5t1n0, 8);   // a planned IR move
 });
 
-test('«Расставить»: играющие в слотах, остальных не трогает, UTIL освобождает для другой позиции', () => {
+test('seat players: those who play are in slots, the others stay, UTIL is freed for another position', () => {
   const rows = [...fill(8, 2, 3), ['Idle', 2, 2, 3, '', 0], ['Hurt', 2, 1, 7, 'OUT', 0], ['Bn', 2, 1, 7, '', 0], ...fill(2, 4, 6), ...fill(1, 4, 4), ['Bn2', 2, 1, 7, '', 0]];
   const x = planDay(rows);
   PlanLineup.fill(x);
@@ -1176,7 +1176,7 @@ test('«Расставить»: играющие в слотах, остальн
   assert.deepStrictEqual(PlanLineup.moves(x), again);
 });
 
-test('«Расставить» всегда даёт максимум игр и не превышает слоты', () => {
+test('seat players: always gives the most games and never exceeds the slots', () => {
   let seed = 7;
   const rnd = n => (seed = seed * 48271 % 2147483647) % n, cap = { F: 9, D: 6, U: 2, G: 2 };
   for (let t = 0; t < 400; t++) {
@@ -1196,7 +1196,7 @@ test('«Расставить» всегда даёт максимум игр и 
   }
 });
 
-test('перестановки: хранение, прошедшие дни, сделанное на ESPN забывается', () => {
+test('lineup moves: storage, past days, what is done on ESPN is forgotten', () => {
   const m = new LineupMoves({ [LD]: { A: 3, B: 'x', C: 99 }, '2026-12-20': { A: 7 }, bad: { A: 3 }, '2026-12-21': null });
   assert.deepStrictEqual(m.toJSON(), { [LD]: { A: 3 }, '2026-12-20': { A: 7 } });
   m.dropPast('2026-12-21');
@@ -1208,7 +1208,7 @@ test('перестановки: хранение, прошедшие дни, с�
   assert.deepStrictEqual(PlanRepository.fromRaw({ _lineup: { [LD]: { A: 3 } } }), {});   // not taken for a week's plan
 });
 
-test('отправка на ESPN: только перестановки, остальное с причиной', () => {
+test('sending to ESPN: only the lineup moves, the rest with a reason', () => {
   const rows = [['A', 2, 1, 7, '', 11], ['B', 2, 2, 3, '', 12], ['On', 2, 3, 7, '', 13], ['Ir', 4, 1, 8, 'IR', 14], ['NoId', 4, 1, 7, '', null]];
   const players = planOf(rows); Object.assign(players[3], { ir: false, ir0: true, irAt: '2026-12-24' });
   players.push({ name: 'New', pos: 2, team: 1, added: true, from: '2026-12-25' });
@@ -1220,7 +1220,7 @@ test('отправка на ESPN: только перестановки, ост�
   assert.deepStrictEqual(EspnUpdate.body([u]), { days: { [LD]: [{ id: 11, from: 7, to: 3 }, { id: 12, from: 3, to: 7 }] } });
 });
 
-test('отправка на ESPN: день не уходит, пока слот на ESPN держит убранный в плане', () => {
+test('sending to ESPN: a day is not sent while a player dropped in the plan holds the slot on ESPN', () => {
   const rows = [['Old', 5, 1, 5, '', 1], ['G2', 5, 1, 5, '', 2], ['G3', 5, 1, 7, '', 3]], players = planOf(rows), moves = { G3: 5 };
   Object.assign(players[0], { dropped: true, dropFrom: '2026-12-25' });
   const u = EspnUpdate.day(planDay(rows, moves, players), moves);
@@ -1233,7 +1233,7 @@ test('отправка на ESPN: день не уходит, пока слот 
   assert.deepStrictEqual([1, 2, 5, 11, 21, 112].map(EspnUpdateDialog.plural), ['изменение', 'изменения', 'изменений', 'изменений', 'изменение', 'изменений']);
 });
 
-test('отправка на ESPN: окно показывает все туры, а не только открытый, последний тур уходит первым', async () => {
+test('sending to ESPN: the window shows all matchups, not only the open one, the last matchup is sent first', async () => {
   const day = (iso, blocked = '') => ({ iso, changes: [{ id: 1, name: 'A', from: 3, to: 7 }], skipped: [], blocked, lost: [] });
   const week = start => ({ start, week: new Week(start, cal), error: '' }), sent = [], shown = [];
   const dlg = Object.create(EspnUpdateDialog.prototype);
@@ -1255,7 +1255,7 @@ test('отправка на ESPN: окно показывает все туры,
   assert.ok(shown[5].includes('Обновить на ESPN: 1 изменение<') && !/data-euweek="2027-01-04" checked/.test(shown[5]));
 });
 
-test('отправка на ESPN: слот не освобождается для игрока, которого там ещё нет', () => {
+test('sending to ESPN: a slot is not freed for a player who is not there yet', () => {
   const f = 'ABCDEFGHI'.split('').map((n, i) => [n, 2, 1, 3, '', i + 1]), u = [['U1', 2, 1, 6, '', 11], ['U2', 2, 1, 6, '', 12]];
   const add = { name: '<New', pos: 2, team: 1, added: true };
   const send = (rows, act, players = [...planOf(rows), add]) => {
@@ -1283,7 +1283,7 @@ test('отправка на ESPN: слот не освобождается дл�
   assert.deepStrictEqual(short(send([...full, ['<New', 2, 1, 7, '', 30]], d => PlanLineup.move(d, '<New', 3, 'A'), planOf([...full, ['<New', 2, 1, 7]])))[0], ['A37', '<New73']);
 });
 
-test('перестановки: если слот на ESPN с тех пор поменялся, прав ESPN', () => {
+test('lineup moves: if the slot on ESPN has changed since, ESPN is right', () => {
   const m = new LineupMoves(), row = (name, slot) => [name, 4, 1, slot, '', 1];
   m.set(LD, { Walker: 7, Same: 7, New: 3 }, { Walker: 6, Same: 6, New: null });
   assert.deepStrictEqual(m.toJSON(), { [LD]: { Walker: [7, 6], Same: [7, 6], New: 3 } });
@@ -1301,13 +1301,13 @@ test('перестановки: если слот на ESPN с тех пор п�
   assert.ok(LineupBar.staleHtml([{ iso: LD, name: '<A', slot: 7, espn: 4 }]).includes('&lt;A, Сб 26 декабря (в плане Bench, на ESPN D)'));
 });
 
-test('план: есть ли что отменять кнопкой «Отменить добавления и отчисления»', () => {
+test('plan: whether there is anything to undo with the reset button', () => {
   const changed = (...rows) => new WeekPlan(rows.map(r => ({ name: 'A', pos: 2, team: 1, ir: false, ir0: false, added: false, dropped: false, ...r }))).changed;
   assert.deepStrictEqual([changed(), changed({}), changed({ carried: true }), changed({ dropped: true, locked: true })], [false, false, false, false]);
   assert.deepStrictEqual([changed({}, { added: true }), changed({ dropped: true }), changed({ ir: true, irAt: LD })], [true, true, true]);
 });
 
-test('меню слота и строка над таблицей: тексты и экранирование', () => {
+test('slot menu and the bar above the table: texts and escaping', () => {
   const rows = [...fill(2, 5, 5, 2), ['G"3', 5, 1, 7, '', 0]], x = planDay(rows), html = SlotMenu.html(x.byName.get('G"3'), PlanLineup.options(x, 'G"3'), 'Сб');
   assert.ok(html.includes('вместо: p5s5t2n0 (нет игры)') && html.includes('data-swap="p5s5t2n1"'));
   assert.ok(LineupBar.text([x]).includes('есть место'));
@@ -1316,7 +1316,7 @@ test('меню слота и строка над таблицей: тексты 
   assert.ok(SlotMenu.html(x.byName.get('p5s5t2n0'), PlanLineup.options(x, 'p5s5t2n0'), 'Сб').includes('data-swap="G&quot;3"'));
 });
 
-test('день перемещения: убран, добавлен, дни вне состава', () => {
+test('the day of a move: dropped, added, days off the roster', () => {
   const mon = '2026-12-28', wed = '2026-12-30', thu = '2026-12-31', tue = '2026-12-29';
   const on = (p, iso) => { const m = PlayerRules.moveOn(p, iso, mon); return [m.away, m.gone, m.move]; };
   const out = { dropped: true, dropFrom: wed }, added = { added: true, from: wed };
@@ -1329,7 +1329,7 @@ test('день перемещения: убран, добавлен, дни вн
   assert.deepStrictEqual(on({}, mon), [false, false, '']);
 });
 
-test('слоты ESPN в браузере: только своей команды и только с сегодняшнего дня', () => {
+test('ESPN slots in the browser: only of the own team and only from today on', () => {
   const box = {}, had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = v; } } });
   try {
@@ -1344,7 +1344,7 @@ test('слоты ESPN в браузере: только своей команд�
   }
 });
 
-test('слоты ESPN: при смене команды старые отбрасываются', () => {
+test('ESPN slots: the old ones are thrown away when the team changes', () => {
   const d = new LeagueData(), answer = tid => ({ roster: [], sk: [], g: [], teams: {}, start: '2026-12-21', tid });
   d.apply(answer(8));
   d.lineups = { '2026-12-28': [] };
@@ -1364,7 +1364,7 @@ const calendarOf = (players, today = '2026-12-28', extra = {}) => {
 };
 const squad = (n, pos, team) => Array.from({ length: n }, (_, i) => ({ name: `${pos}-${team}-${i}`, pos, team }));
 
-test('NhlCalendar: соперники, второй матч за два дня, лёгкие дни, игроки команд', () => {
+test('NhlCalendar: opponents, the second game in two days, light days, players of the teams', () => {
   const { c } = calendarOf([...squad(2, 1, 1), { name: 'Gone', pos: 1, team: 1, dropped: true }], '2026-12-29', { opponent: squad(1, 4, 2) });
   const bos = c.rows.find(r => r.id === 1), buf = c.rows.find(r => r.id === 2);
   assert.deepStrictEqual(bos.cells.map(x => x && [x.opp, x.home, x.second]), [['BUF', true, true], null, ['CGY', false, false], null, null, null, null]);
@@ -1375,7 +1375,7 @@ test('NhlCalendar: соперники, второй матч за два дня,
   assert.deepStrictEqual(c.days.slice(0, 4).map(d => [d.games, d.open]), [[1, false], [1, true], [1, true], [0, false]]);
 });
 
-test('NhlCalendar: прирост такой же, как у свободного агента этой команды', () => {
+test('NhlCalendar: the gain is the same as for a free agent of that team', () => {
   const cases = [[], squad(11, 1, 1), squad(12, 4, 1), [...squad(9, 1, 1), ...squad(8, 4, 1)], [...squad(11, 1, 2), ...squad(3, 5, 1)]];
   cases.forEach(players => {
     const { c, calc } = calendarOf(players), base = calc.weekTotal(players);
@@ -1387,14 +1387,14 @@ test('NhlCalendar: прирост такой же, как у свободног�
   assert.deepStrictEqual([bos.gain.F, bos.gain.D, NhlCalendar.skaterGain(bos)], [0, 2, 2]);
 });
 
-test('NhlCalendar: сколько моих играет и сколько не влезает', () => {
+test('NhlCalendar: how many of mine play and how many do not fit', () => {
   const day = players => { const d = calendarOf(players).c.days[0]; return [d.F + d.D, d.overSk, d.G, d.overG]; };
   assert.deepStrictEqual(day([...squad(11, 1, 1), ...squad(6, 4, 1), ...squad(2, 5, 1)]), [17, 0, 2, 0]);
   assert.deepStrictEqual(day([...squad(12, 1, 1), ...squad(7, 4, 1), ...squad(3, 5, 1)]), [19, 2, 3, 1]);
   assert.deepStrictEqual(day(squad(9, 4, 1)), [9, 1, 0, 0]);   // fewer than 17, but defensemen have only 6 + 2 slots
 });
 
-test('NhlCalendar: отбор по дням и сортировка', () => {
+test('NhlCalendar: choosing by day and sorting', () => {
   const { c } = calendarOf(squad(1, 1, 3));
   const abbr = (...a) => c.list(...a).map(r => r.abbr);
   assert.deepStrictEqual(abbr(['2026-12-28']), ['BOS', 'BUF']);
@@ -1403,7 +1403,7 @@ test('NhlCalendar: отбор по дням и сортировка', () => {
   assert.deepStrictEqual(abbr([], 'name'), ['BOS', 'BUF', 'CGY']);
 });
 
-test('NhlOutlook: игры по турам с сегодняшнего дня, лёгкие дни, сортировка', () => {
+test('NhlOutlook: games by matchup from today on, light days, sorting', () => {
   const busy = '2027-01-05', teams = { 1: ['BOS', ['2026-12-28', '2026-12-30', busy, '2027-01-12']], 2: ['BUF', ['2026-12-30', busy, '2027-01-06']] };
   for (let i = 100; i < 116; i++) teams[i] = ['T' + i, [busy]];   // 18 teams play that day: not a light one
   const d = mkData(teams);
@@ -1419,7 +1419,7 @@ test('NhlOutlook: игры по турам с сегодняшнего дня, �
   assert.strictEqual(o.list('name')[0].abbr, 'BOS');
 });
 
-test('WeekBoard: шайбы по слотам, скамейка и пауза', () => {
+test('WeekBoard: pucks by slot, the bench and the break', () => {
   const app = off => ({ today: '2026-12-29', defaultWeekStart: () => '2026-12-28', data: { isOffDay: () => off } });
   const c = { fF: 9, fD: 4, util: 1, fG: 2, played: 16, benchSk: 0, benchG: 1, freeSk: 3, freeG: 0 };
   const names = (g, n) => Array.from({ length: n }, (_, i) => g + i);
@@ -1434,7 +1434,7 @@ test('WeekBoard: шайбы по слотам, скамейка и пауза', 
   assert.ok(pause.includes('Пауза в НХЛ') && !pause.includes('class="pk'));
 });
 
-test('SlotCalculator.seats: игроки по слотам, места ESPN сохраняются, числа как в day()', () => {
+test('SlotCalculator.seats: players by slot, the places on ESPN are kept, the numbers as in day()', () => {
   const week = new Week('2026-12-28', cal), calc = new SlotCalculator(week, mkData({ 1: ['AAA', ['2026-12-28']], 2: ['BBB', []] }));
   const mk = (g, pos, n) => Array.from({ length: n }, (_, i) => ({ name: g + i, pos, team: 1 }));
   const same = (P, kinds = {}) => {
@@ -1452,7 +1452,7 @@ test('SlotCalculator.seats: игроки по слотам, места ESPN со
   for (let f = 0; f < 13; f++) for (let d = 0; d < 9; d++) same([...mk('f', 2, f), ...mk('d', 4, d)], { f0: 'U', f1: 'U', d0: 'U', d1: 'bench' });
 });
 
-test('WeekBoard: подсказка с соперником и слотом ESPN', () => {
+test('WeekBoard: the tooltip with the opponent and the slot on ESPN', () => {
   assert.strictEqual(WeekBoard.tip('A', 'MTL', ['BOS', 1], ''), 'A · MTL vs BOS');
   assert.strictEqual(WeekBoard.tip('A', 'PIT', ['OTT', 0], 'только в плане'), 'A · PIT @OTT · только в плане');
   assert.strictEqual(WeekBoard.tip('A', 'PIT', undefined, ''), 'A · PIT');
@@ -1467,7 +1467,7 @@ test('WeekBoard: подсказка с соперником и слотом ESPN
   assert.strictEqual(WeekBoard.dayTip({ F: ['a'], D: [], U: ['b'], G: [], bench: ['c'] }), 'F: a\nUTIL: b\nBench: c');
 });
 
-test('журнал владельца: строки по турам, свежий тур первым', () => {
+test("owner's log: rows by matchup, from the running one to the later ones", () => {
   const log = [
     { t: 3, day: '2027-01-09', mv: [['<A', 3, 7], ['B', 7, 8]] },
     { t: 2, day: '2026-12-26', add: ['C'], drop: ['D'], how: 'fa' },
@@ -1492,7 +1492,7 @@ test('журнал владельца: строки по турам, свежи�
   assert.ok(OwnerLog.html(g, cal, 'move').includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Перестановок нет'));
 });
 
-test('результаты владельца: счёт сезона после каждого тура, график с идущим туром', () => {
+test("owner's results: the season record after each matchup, the chart with the running one", () => {
   const s = SeasonResults.build([[1, 'X', 6, 12, 2, -1], [2, '<Y', 12, 6, 2, 1], [3, 'Z', 9, 9, 2, 0], [4, 'X', 7, 9, 4, null]]);
   assert.deepStrictEqual(s.rows.map(x => [x.diff, x.record]), [[-6, '0–1'], [6, '1–1'], [0, '1–1–1'], [-2, '1–1–1']]);
   assert.deepStrictEqual([s.record, s.done], ['1–1–1', 3]);
@@ -1502,7 +1502,7 @@ test('результаты владельца: счёт сезона после 
   assert.ok(!SeasonResults.html(SeasonResults.build([])).includes('NaN'));
 });
 
-test('ошибки сайта: открытые сверху, исправленные в конце, старые без ссылки в Cloudflare', () => {
+test('site errors: open ones on top, fixed ones at the end, old ones without a link to Cloudflare', () => {
   const now = Date.UTC(2026, 11, 25), e = (id, more) => ({ id, api: '/api/plans', status: 500, text: 'сбой <b>', n: 1, first: now, last: now, ray: 'r' + id, fixed: null, ...more });
   const html = SiteErrors.html([e(1, { n: 2 }), e(2, { last: now - 8 * 86400000 }), e(3, { fixed: now })], now);
   assert.ok(html.includes('сбой &lt;b&gt;') && html.includes('Планы · код 500 · 2 раза · впервые'));
@@ -1514,7 +1514,7 @@ test('ошибки сайта: открытые сверху, исправлен
   assert.strictEqual(SiteErrors.where('/api/owner/log'), 'Панель владельца');
 });
 
-test('пользователи: визит словами, доступ, подсказка без ключа', () => {
+test('users: the visit in words, access, a hint without the key', () => {
   const now = new Date(2026, 11, 25, 12).getTime(), u = more => ({ email: 'a@x.ru', access: true, league: 'L', team: '<T', first: 1, last: now, ...more });
   assert.ok(SiteUsers.seen(u(), now).includes('сейчас на сайте'));
   assert.ok(SiteUsers.seen(u({ last: now - 3600000 }), now).startsWith('сегодня'));
@@ -1541,7 +1541,7 @@ const tasksOf = d => OwnerTasks.build(d, TW, cal, TODAY, Date.UTC(2026, 11, 25))
 const mate = (name, id, inj = '', ir = 0) => [name, 2, 1, ir, '', '', inj, id];
 const inPlan = (name, more = {}) => ({ name, pos: 2, team: 1, ir: false, ir0: false, added: false, dropped: false, ...more });
 
-test('задачи: перестановка и добавление только из плана, сделанное на ESPN уходит', () => {
+test('tasks: a lineup move and an add only from the plan, what is done on ESPN goes away', () => {
   const roster = [mate('A', 1), mate('B', 2)], rows = (a, b) => ({ [SAT]: [['A', 2, 1, a, '', 1], ['B', 2, 1, b, '', 2]] });
   const raw = { '2026-12-21': { players: [inPlan('A'), inPlan('B', { dropped: true, dropFrom: '2026-12-27' }), inPlan('New', { id: 50, added: true, from: '2026-12-27' })] }, _lineup: { [SAT]: { A: [3, 7] } } };
   const { planned, todo } = tasksOf(taskData(roster, rows(7, 3), raw));
@@ -1552,13 +1552,13 @@ test('задачи: перестановка и добавление тольк�
   assert.deepStrictEqual(tasksOf(taskData([mate('A', 1), mate('New', 50)], {}, { ...raw, _lineup: {} })).planned, []);
 });
 
-test('задачи: на скамейке при свободном месте, по дням', () => {
+test('tasks: on the bench with a free place, by day', () => {
   const lu = { [SAT]: [['A', 2, 1, 7, '', 1], ['B', 2, 1, 7, 'OUT', 2], ['C', 2, 1, 7, '', 3]], '2027-01-02': [['A', 2, 1, 3, '', 1]] };
   const d = taskData([mate('A', 1), mate('B', 2, 'OUT', 1), mate('C', 3)], lu);
   assert.deepStrictEqual(tasksOf(d).todo.map(x => [x.key, x.week, x.room]), [['bench|2026-12-26|A,C', '2026-12-21', 2]]);
 });
 
-test('задачи: на скамейке, когда мест нет', () => {
+test('tasks: on the bench when there is no place', () => {
   // three goalies for two slots
   const g = (name, id) => [name, 5, 1, 0, '', '', '', id], lu = c => ({ [SAT]: [['A', 5, 1, 5, '', 1], ['B', 5, 1, 5, '', 2], ['C', 5, 1, 7, c, 3]] });
   const roster = [g('A', 1), g('B', 2), g('C', 3)], keys = d => { const t = tasksOf(d); return [t.planned, t.todo, t.full].map(l => l.map(x => x.key)); };
@@ -1572,7 +1572,7 @@ test('задачи: на скамейке, когда мест нет', () => {
   assert.ok(html.includes('все места заняты') && html.includes('href="#plan/2026-12-21/2026-12-26"') && !html.includes('только в плане'));
 });
 
-test('задачи: смена статуса, место в IR и здоровый в IR', () => {
+test('tasks: a changed status, a place on IR and a healthy player on IR', () => {
   const now = Date.UTC(2026, 11, 25), day = 86400000;
   const roster = [mate('Dtd', 1, 'DTD'), mate('Old', 2, 'DTD'), mate('Hurt', 3, 'OUT'), mate('Well', 4, '', 1), mate('Fine', 5), mate('Same', 6, 'IR', 1)];
   const status = { Dtd: { was: '', t: now - day }, Old: { was: '', t: now - 8 * day }, Fine: { was: 'DTD', t: now - day } };
@@ -1586,7 +1586,7 @@ test('задачи: смена статуса, место в IR и здоров�
   assert.deepStrictEqual([both.planned.map(x => x.key), both.todo], [['ir|2026-12-21|Hurt'], []]);   // one task, not two
 });
 
-test('сводка владельца: счёт, сегодня и замечания, как на главной', () => {
+test("owner's summary: score, today and notes, as on the main page", () => {
   const day = SAT, roster = [mate('Hurt', 1, 'IR'), mate('Fit', 2)], lu = {};
   ['2026-12-26', '2026-12-27'].forEach(iso => { lu[iso] = [['Hurt', 2, 1, 3, 'IR', 1], ['Fit', 2, 1, 3, '', 2]]; });
   const d = taskData(roster, lu);
@@ -1609,14 +1609,14 @@ test('сводка владельца: счёт, сегодня и замеча�
   assert.ok(empty.includes('Соперник пока неизвестен') && empty.includes('today-card') && !empty.includes('href="#vs"'));   // the rink does not need an opponent
 });
 
-test('сводка владельца: травмированные по дате возвращения', () => {
+test("owner's summary: the injured by the date of return", () => {
   const p = (name, back, more = {}) => ({ name, inj: 'IR', since: '2026-12-04', back, season: false, ...more });
   const html = OwnerSummary.injuredHtml({ players: [p('Season', '', { season: true }), p('Unknown', '', { since: '' }), p('Later', '2027-01-04'), p('<Late', '2026-12-20')] }, TODAY);
   const text = html.replace(/<\/small>/g, ' ').replace(/<\/div><\/div>/g, '\n').replace(/<[^>]+>/g, '').trim().split('\n').map(x => x.trim());
   assert.deepStrictEqual(text, ['&lt;Late IRс 4 декабря ожидался 20 декабря', 'Later IRс 4 декабря ≈ 4 января', 'Unknown IRс — срок неизвестен', 'Season IRс 4 декабря до конца сезона']);
 });
 
-test('задачи: порядок, ссылки на тур и день, безопасный текст', () => {
+test('tasks: order, links to the matchup and the day, safe text', () => {
   const x = (kind, day, more = {}) => ({ kind, key: kind + day, week: '2026-12-21', day, name: '<X', from: 7, to: 3, blocked: '', due: day, ...more });
   const o = OwnerTasks.order({ planned: [x('mv', '2026-12-26'), x('add', '2026-12-27', { ot: '', wv: true })], todo: [x('bench', '2026-12-27', { names: ['<Y'], room: 1 }), x('inj', '2026-12-26', { inj: 'DTD', was: '', t: 5 })], full: [x('full', '2026-12-27', { names: ['<Z'] })] },
     { 'mv2026-12-26': 1, 'add2026-12-27': 2 });
@@ -1631,7 +1631,7 @@ test('задачи: порядок, ссылки на тур и день, без
   assert.ok(OwnerTasks.html({ planned: [], todo: o.todo, full: [] }, ctx, 'planned').includes('уже сделано на ESPN') && OwnerTasks.html({ planned: [], todo: [], full: [] }, {}, 'todo').includes('Задач нет'));
 });
 
-test('сохранение планов: изменение, сразу отменённое, не уходит на сервер', () => {
+test('saving plans: a change undone at once is not sent to the server', () => {
   const real = [global.setTimeout, global.clearTimeout], sent = [];
   let waits = null;
   global.setTimeout = fn => { waits = fn; return 1; };
@@ -1651,4 +1651,4 @@ test('сохранение планов: изменение, сразу отме
   } finally { [global.setTimeout, global.clearTimeout] = real; }
 });
 
-Promise.all(waiting).then(() => console.log('\nПройдено тестов: ' + passed));
+Promise.all(waiting).then(() => console.log('\nTests passed: ' + passed));

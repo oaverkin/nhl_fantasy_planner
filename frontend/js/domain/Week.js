@@ -24,7 +24,7 @@ class Week {
     return player.wv ? DateUtil.addDays(today, 1) : today;
   }
 
-  /** Day caption for labels: "Чт 3". */
+  /** Day caption for labels: weekday and day of the month. */
   dayLabel(iso) {
     const d = this.days.find(x => x.iso === iso);
     if (!d) return iso < this.firstIso ? 'нач.' : 'после';

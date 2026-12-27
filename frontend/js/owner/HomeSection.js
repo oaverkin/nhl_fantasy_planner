@@ -1,4 +1,4 @@
-// "Главная": the running matchup, today, tasks, ESPN's log and the season's results. Only for the site owner and always about
+// The Home section: the running matchup, today, tasks, ESPN's log and the season's results. Only for the site owner and always about
 // the default team, whatever team is chosen. Nothing here changes the lineup or the plan.
 class HomeSection extends OwnerBlocks {
   static FRESH_MS = 300000;   // the blocks that do not depend on the plan are not asked for again sooner

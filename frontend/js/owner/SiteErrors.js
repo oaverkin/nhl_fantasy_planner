@@ -1,4 +1,4 @@
-// "Ошибки сайта" of the owner's panel: 5xx answers of the main site, the ones marked as fixed at the end.
+// The site's errors in the owner's panel: 5xx answers of the main site, the ones marked as fixed at the end.
 class SiteErrors {
   static LOGS = 'https://dash.cloudflare.com/?to=/:account/workers-and-pages/observability/';
   static LOG_DAYS = 7;       // Cloudflare keeps its logs this long
