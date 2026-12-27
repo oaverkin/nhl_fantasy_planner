@@ -145,7 +145,8 @@ class LineupWriter:
         team = next((t for t in resp.get('teams', []) if t.get('id') == self.s.team_id), None)
         entries = ((team or {}).get('roster') or {}).get('entries') or []
         status = resp.get('status') or {}
-        current = status.get('transactionScoringPeriod') or status.get('latestScoringPeriod')
+        # the day's first game moves transactionScoringPeriod to the next day, but ESPN takes changes for latestScoringPeriod (409 otherwise)
+        current = status.get('latestScoringPeriod') or status.get('transactionScoringPeriod')
         if not entries or not current:
             raise EspnError('ESPN не отдал состав на этот день.')
         return {e.get('playerId'): e for e in entries}, current, status.get('finalScoringPeriod') or 0

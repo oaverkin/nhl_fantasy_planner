@@ -127,7 +127,8 @@ class RosterWriter:
         the next period: after the day's first game ESPN makes the changes from the next day."""
         resp = self.client.team_roster() or {}
         status = resp.get('status') or {}
-        current = status.get('transactionScoringPeriod') or status.get('latestScoringPeriod')
+        # the day's first game moves transactionScoringPeriod to the next day, but ESPN takes changes for latestScoringPeriod (409 otherwise)
+        current = status.get('latestScoringPeriod') or status.get('transactionScoringPeriod')
         if not current:
             raise EspnError('ESPN не отдал состав.')
         used = MyTeam(self.s, resp, None).acquisitions()['used']
