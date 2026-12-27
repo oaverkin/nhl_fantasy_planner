@@ -182,7 +182,8 @@ nhl_fantasy_planner/
 - **Лимит добавлений.** 5/7 за каждый игровой день матча, округление до ближайшего целого, как на ESPN. Дни без игр
   (праздники) не считаются: 21–27 декабря при четырёх игровых днях лимит равен 3 (2,86), при шести днях — 4 (4,29).
   Правило лимита берётся из настроек лиги ESPN при каждом обновлении данных; если лимит какой-то из текущих и будущих
-  недель изменился, это видно в отчёте об изменениях.
+  недель изменился, это видно в отчёте об изменениях. В строке под заголовком тура «добавлений 5/5 (на ESPN 2)»
+  значит: вместе с планом пять из пяти, из них два уже сделаны на ESPN.
 
 ## Что добавлено в последних версиях
 
@@ -522,7 +523,8 @@ nhl_fantasy_planner/
 - **Acquisition limit.** 5/7 per game day of the matchup, rounded to the nearest integer as ESPN does; days without
   games (holidays) don't count: with four game days on Dec 21–27 the limit is 3 (2.86), with six days it is 4 (4.29).
   The limit rule is read from the ESPN league settings on every data refresh; if the limit of a current or upcoming
-  week changes, the change report says so.
+  week changes, the change report says so. In the line under the matchup's title, "добавлений 5/5 (на ESPN 2)" means
+  five of five adds counting the plan, two of them already made on ESPN.
 
 ## Recent features
 
