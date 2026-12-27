@@ -17,6 +17,8 @@ import { OwnerCache, OwnerLog, OwnerResults, isOwner } from './owner.js';
 import { Injured } from './injured.js';
 import { TaskTimes, checkStatuses } from './owner_tasks.js';
 import { AccessList, ErrorLog, VisitLog, siteUsers } from './site_log.js';
+import { Bot } from './bot.js';
+import { Telegram } from './telegram.js';
 import { UserStore } from './users.js';
 import { dayNum, etDate, parseIso } from './dates.js';
 import { accessEnabled, leaguesFromEnv, settingsFor } from './settings.js';
@@ -425,7 +427,7 @@ const NEED_TEAM = new Set(['/api/data', '/api/live', '/api/lineups', '/api/searc
 const ROUTES = new Set([...GET_ONLY, ...NEED_TEAM, '/api/me', '/api/espn/lineup', '/api/espn/swaps', '/api/owner/log', '/api/owner/results',
   '/api/owner/errors', '/api/owner/users', '/api/owner/injured', '/api/owner/plan', '/api/owner/lineups', '/api/owner/tasks']);
 
-const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'CF_ACCOUNT_ID', 'CF_ACCESS_TOKEN'];
+const SECRETS = ['ESPN_S2', 'SWID', 'OWNER_EMAIL', 'OWNER_ESPN_S2', 'OWNER_SWID', 'CF_ACCOUNT_ID', 'CF_ACCESS_TOKEN', 'TELEGRAM_TOKEN'];
 
 /** An error text for the log: without e-mails and ESPN keys, which some runtime errors quote. */
 export function logText(text, env) {
@@ -517,8 +519,22 @@ export async function hourly(env, { makeClient = (s) => new EspnClient(s), now =
   }
 }
 
+const EVERY_MINUTE = '* * * * *';   // as in wrangler.jsonc
+
+/** The other Cron Trigger: the Telegram bot of the default team (bot.js). Off without its secrets, and on previews. */
+export async function minutely(env, { makeClient = (s) => new EspnClient(s), scoreboard, telegram = Telegram.fromEnv(env), now = Date.now() } = {}) {
+  if (!accessEnabled(env) || !env.DB || !telegram) return;
+  try {
+    const s = settingsFor(env, Number(env.LEAGUE_ID), Number(env.TEAM_ID));
+    const { sent, looked } = await new Bot(s, makeClient(s), new OwnerCache(env.DB, s), telegram, scoreboard).tick(now);
+    if (sent || looked) console.log(JSON.stringify({ cron: 'bot', sent }));
+  } catch (e) {
+    await saveError(env, {}, '/cron/bot', e instanceof EspnError ? 502 : 500, e.message);
+  }
+}
+
 export default {
-  async scheduled(event, env) { await hourly(env); },
+  async scheduled(event, env) { await (event.cron === EVERY_MINUTE ? minutely : hourly)(env); },
 
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
