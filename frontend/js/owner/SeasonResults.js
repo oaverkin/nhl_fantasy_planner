@@ -22,7 +22,7 @@ class SeasonResults {
   static html(s) {
     return `<div class="ow-res"><div><div class="ow-rec"><b>${s.record}</b><span>побед и поражений<br>сыграно туров: ${s.done}</span></div>${SeasonResults.chart(s.rows)}` +
       '<p class="ow-lg"><i class="w"></i>победа<i class="l"></i>поражение · столбец: на сколько категорий больше выиграно или проиграно, пунктир: тур идёт</p></div>' +
-      `<div class="scroll"><table class="ow-rt"><thead><tr><th>Тур</th><th class="l">Соперник</th><th>Категории</th><th>Итог</th><th>Сезон</th></tr></thead><tbody>${[...s.rows].reverse().map(SeasonResults._row).join('')}</tbody></table></div></div>`;
+      `<div class="ow-rl" tabindex="0" role="region" aria-label="Результаты по турам"><table class="ow-rt"><thead><tr><th>Тур</th><th class="l">Соперник</th><th>Категории</th><th>Итог</th><th>Сезон</th></tr></thead><tbody>${[...s.rows].reverse().map(SeasonResults._row).join('')}</tbody></table></div></div>`;
   }
 
   static _row(x) {
@@ -31,7 +31,7 @@ class SeasonResults {
 
   /** A bar per matchup: up for more categories won, down for more lost. */
   static chart(rows) {
-    const W = 720, H = 236, max = Math.max(4, ...rows.map(x => Math.abs(x.diff))), step = W / Math.max(rows.length, 13), mid = 114, k = 88 / max;
+    const W = 720, H = 220, max = Math.max(4, ...rows.map(x => Math.abs(x.diff))), step = W / Math.max(rows.length, 13), mid = 106, k = 80 / max;
     const bars = rows.map((x, i) => {
       const h = Math.max(1, Math.abs(x.diff) * k), up = x.diff >= 0, cx = Math.round((i + .5) * step), w = Math.round(step * .7);
       return `<rect class="${x.result === null ? 'now' : x.result === 1 ? 'w' : 'l'}" x="${cx - w / 2}" y="${(up ? mid - h : mid).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" rx="3"><title>Тур ${x.id}: ${Html.text(x.opp)}, ${x.w}–${x.l}–${x.t}, ${SeasonResults.name(x.result)}</title></rect>` +
