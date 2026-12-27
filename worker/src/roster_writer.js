@@ -1,5 +1,6 @@
 // Adds free agents to the owner's team on ESPN and drops his players for them (backend/roster_writer.py). No waiver
 // claims, no trades, no IR moves. A swap is one ESPN transaction: the player is dropped only if the other one is added.
+// A player may also be dropped alone.
 // Only the site owner may use it: writeSettings in lineup_writer.js. Every rule and message must match the Python version.
 import { EspnError } from './espn_client.js';
 import { EspnRefused, EspnWriteClient } from './lineup_writer.js';
@@ -156,11 +157,12 @@ export class RosterWriter {
     };
   }
 
+  /** The ESPN transaction. A drop alone is a ROSTER one, as in ESPN's own log; FREEAGENT there always has an add. */
   body(add, drop, current) {
     const team = this.s.teamId;
     const items = [];
     if (add !== null) items.push({ playerId: add, type: 'ADD', toTeamId: team });
     if (drop !== null) items.push({ playerId: drop, type: 'DROP', fromTeamId: team });
-    return { isLeagueManager: false, teamId: team, memberId: `{${this.s.swid}}`, type: 'FREEAGENT', scoringPeriodId: current, executionType: 'EXECUTE', items };
+    return { isLeagueManager: false, teamId: team, memberId: `{${this.s.swid}}`, type: add === null ? 'ROSTER' : 'FREEAGENT', scoringPeriodId: current, executionType: 'EXECUTE', items };
   }
 }

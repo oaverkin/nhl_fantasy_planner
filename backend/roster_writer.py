@@ -1,6 +1,6 @@
 """Adds free agents to my team on ESPN and drops my players for them (/api/espn/swaps). Used only after the user has
 confirmed the list of swaps on the page. No waiver claims, no trades, no IR moves.
-A swap is one ESPN transaction: the player is dropped only if the other one is added."""
+A swap is one ESPN transaction: the player is dropped only if the other one is added. A player may also be dropped alone."""
 import threading
 import time
 from datetime import timedelta
@@ -144,10 +144,11 @@ class RosterWriter:
         return player.get('fullName') or 'Игрок %s' % pid
 
     def _body(self, add, drop, current):
+        """The ESPN transaction. A drop alone is a ROSTER one, as in ESPN's own log; FREEAGENT there always has an add."""
         team, items = self.s.team_id, []
         if add is not None:
             items.append({'playerId': add, 'type': 'ADD', 'toTeamId': team})
         if drop is not None:
             items.append({'playerId': drop, 'type': 'DROP', 'fromTeamId': team})
         return {'isLeagueManager': False, 'teamId': team, 'memberId': '{%s}' % self.s.swid.strip('{} '),
-                'type': 'FREEAGENT', 'scoringPeriodId': current, 'executionType': 'EXECUTE', 'items': items}
+                'type': 'ROSTER' if add is None else 'FREEAGENT', 'scoringPeriodId': current, 'executionType': 'EXECUTE', 'items': items}

@@ -24,7 +24,7 @@ class StepsStrip {
   /** The button that makes the planned adds and drops on ESPN, whatever their day. */
   static swapsHtml(days) {
     if (!EspnSwaps.moves(days).length) return '';
-    return '<div class="swapbar"><button type="button" data-a="espnswaps">Сделать замены на ESPN</button>' +
+    return '<div class="swapbar"><button type="button" data-a="espnswaps">' + EspnSwapsDialog.titleOf(EspnSwaps.onlyDrops(days)) + '</button>' +
       '<span class="note">Покажет список и спросит подтверждение.</span></div>';
   }
 

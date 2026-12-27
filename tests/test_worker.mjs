@@ -772,6 +772,7 @@ await test('roster writer: a swap is one request, nobody is dropped for a player
     executionType: 'EXECUTE', items: [{ playerId: 11, type: 'ADD', toTeamId: 8 }, { playerId: 1, type: 'DROP', fromTeamId: 8 }] }]), 'body');
   eq((await swap(e, [[12, null], [null, 2]])).join(), 'ok 1,ok 1', 'add alone, drop alone');
   eq(e.posts.slice(1).map((p) => p.items.map((x) => x.type).join('+')).join(), 'ADD,DROP', 'items');
+  eq(e.posts.slice(1).map((p) => p.type).join(), 'FREEAGENT,ROSTER', 'types as in the ESPN log');
 
   const t = swapEspn();
   eq((await swap(t, [[14, 1], [13, 2], [99, 3], [11, 1]])).join('|'),
