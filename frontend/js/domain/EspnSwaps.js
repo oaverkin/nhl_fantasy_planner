@@ -1,56 +1,48 @@
-// The planned adds and drops as swaps to make on ESPN: "add X, drop Y" is one request there, so Y is dropped only if X is
-// really added. Made from the plan steps and RosterWriter.check (what ESPN has right now). ESPN makes a swap at once,
-// whatever its date in the plan: the date only decides which swaps are ticked at first.
+// The planned adds and drops to make on ESPN right now, as two independent lists. ESPN makes a move at once and cannot put
+// it off, so only the moves whose day has come are shown; the later ones stay in the "What to do" block. Made from the plan
+// steps and RosterWriter.check (what ESPN has right now). With a full roster an add is sent in one request with a chosen
+// drop (requests), so that nobody is lost if the player to add has just been taken.
 class EspnSwaps {
+  static MAX_REQUESTS = 7;   // RosterWriter.MAX_SWAPS
+
   /**
    * @param days PlanSteps.days
    * @param check { roster: [[id, name, slot, droppable]], used: { matchup: adds }, players: { id: { st, team } }, day, next }
    * @param idOf (player) => his ESPN id, or undefined
    * @param limits AcquisitionLimit
+   * @param today today (ET)
    */
-  constructor(days, check, idOf, limits) {
+  constructor(days, check, idOf, limits, today) {
     this.roster = new Map(check.roster.map(([id, name, slot, ok]) => [id, { id, name, ir: slot === IR_SLOT_ID, ok: !!ok }]));
     this.used = check.used;
     this.limits = limits;
-    this.day = check.day;      // the date a swap made now counts from
+    this.today = today;
+    this.day = check.day;      // the date a move made now counts from
     this.next = check.next;    // when it becomes the day after: the start of the day's first NHL game (ms), or null
-    this.rows = [];            // { add: { id, name, iso, why } or null, drop: id or null, on }; why: the reason he cannot be added
-    this.gone = [];            // names of the planned drops that are not on the ESPN roster any more
-    this.waiting = [];         // planned drops of players who are not on ESPN yet: [{ name, iso }]
-    this.planned = [];         // ids of the planned drops, offered first in every swap
-    this.dropDates = new Map();   // id of a planned drop => its date in the plan
-    const lone = [], until = this.mustWait(1) ? DateUtil.addDays(this.day, 1) : this.day;
+    // every planned move, a row each: { id, name, player, iso, why, on }; why: the reason it cannot be made
+    this.allAdds = [];
+    this.allDrops = [];        // also ir: he frees no place; keptFor: the name of the unavailable player he was to make room for
+    this.allGone = [];         // planned drops who are not on the ESPN roster any more: [{ name, iso }]
+    this.allWaiting = [];      // planned drops who are not on ESPN yet: [{ name, iso }]
     EspnSwaps.moves(days).forEach(({ iso, adds, drops }) => {
-      const free = [];
       drops.forEach(p => {
-        const id = idOf(p);
-        if (this.roster.has(id)) { free.push({ id, pos: p.pos }); this.dropDates.set(id, iso); }
-        else if (p.added || p.carried) this.waiting.push({ name: p.name, iso });
-        else this.gone.push(p.name);
+        const id = idOf(p), now = this.roster.get(id);
+        if (now) this.allDrops.push({ id, name: p.name, player: p, iso, ir: now.ir, on: false, why: now.ok ? '' : 'ESPN не разрешает сбрасывать этого игрока' });
+        else (p.added || p.carried ? this.allWaiting : this.allGone).push({ name: p.name, iso });
       });
-      this.planned.push(...free.map(d => d.id));
-      // whoever can be added gets a drop first; of the same position if there is one
-      adds.map(p => ({ id: idOf(p), name: p.name, pos: p.pos, iso, why: EspnSwaps.why(p, idOf(p), check.players[idOf(p)]) }))
-        .sort((a, b) => !!a.why - !!b.why).forEach(add => {
-          const drop = free.splice(Math.max(0, free.findIndex(d => d.pos === add.pos)), 1)[0];
-          this.rows.push({ add, drop: drop ? drop.id : null, on: !add.why && iso <= until });
-        });
-      lone.push(...free);
+      adds.forEach(p => {
+        const id = idOf(p);
+        this.allAdds.push({ id, name: p.name, player: p, iso, on: false, why: EspnSwaps.why(p, id, check.players[id]) });
+      });
     });
-    this.rows.sort((a, b) => !!a.add.why - !!b.add.why);   // those who can be added first
-    lone.forEach(d => this.rows.push({ add: null, drop: d.id, on: false }));   // a drop alone only if the user ticks it
+    this.ticked = new Set();   // rows already ticked at first: the user's choice is kept when more rows appear
+    this._tick();
   }
 
   /** The planned adds and drops by day: [{ iso, adds: [player], drops: [player] }]. */
   static moves(days) {
     const of = (d, kind) => d.steps.filter(s => s.kind === kind).map(s => s.player);
     return days.map(d => ({ iso: d.iso, adds: of(d, 'add'), drops: of(d, 'drop') })).filter(d => d.adds.length || d.drops.length);
-  }
-
-  /** The plan only drops players: nobody is to be added. */
-  static onlyDrops(days) {
-    const moves = EspnSwaps.moves(days);
-    return moves.length > 0 && moves.every(d => !d.adds.length);
   }
 
   /** Why the player cannot be added, or ''. now: his place on ESPN. */
@@ -61,68 +53,109 @@ class EspnSwaps {
       waivers: 'сейчас на вейверах: оставьте заявку на сайте ESPN' }[now.st] ?? 'сейчас недоступен на ESPN';
   }
 
+  // --- what is shown ---
+
+  /** The last planned date that is shown: the day a move made now counts from. On the last day of a matchup with no adds
+   *  left also the next day: its adds can be prepared and sent when the new limit opens. */
+  get until() {
+    const now = this.day > this.today ? this.day : this.today, next = DateUtil.addDays(now, 1);
+    return this.lastDay && this._left(this.day) < 1 && this.allAdds.some(r => !r.why && r.iso <= next) ? next : now;
+  }
+
+  _shown(rows) { const until = this.until; return rows.filter(r => r.iso <= until); }
+
+  /** Those who can be added first. */
+  get adds() { return this._shown(this.allAdds).sort((a, b) => !!a.why - !!b.why); }
+  get drops() { return this._shown(this.allDrops); }
+  get gone() { return this._shown(this.allGone); }
+  get waiting() { return this._shown(this.allWaiting); }
+
+  /** The planned moves for later: { n, iso: the date of the nearest one or '' }. */
+  get later() {
+    const until = this.until, rows = [...this.allAdds, ...this.allDrops, ...this.allWaiting].filter(r => r.iso > until);
+    return { n: rows.length, iso: rows.map(r => r.iso).sort()[0] || '' };
+  }
+
+  /** Ticks the rows shown for the first time. For every player who cannot be added one drop stays unticked. */
+  _tick() {
+    const fresh = rows => rows.filter(r => !this.ticked.has(r)), adds = fresh(this.adds), drops = fresh(this.drops);
+    const spare = drops.filter(r => !r.why && !r.ir);
+    [...adds, ...drops].forEach(r => { r.on = !r.why; this.ticked.add(r); });
+    adds.forEach(add => {   // those who can be added come first and take their drops
+      const drop = EspnSwaps._take(spare, add);
+      if (drop && add.why) Object.assign(drop, { on: false, keptFor: add.name });
+    });
+  }
+
+  /** Takes a drop for the add out of the list: of the same position if there is one. */
+  static _take(drops, add) { return drops.splice(Math.max(0, drops.findIndex(d => d.player.pos === add.player.pos)), 1)[0]; }
+
   // --- the acquisition limit ---
 
-  /** Start of the matchup a swap made now counts in, or undefined out of the season. */
-  get week() { return this.limits.calendar.weekContaining(this.day, Object.keys(this.limits.calendar.byStart)); }
+  _week(day) { return this.limits.calendar.weekContaining(day, Object.keys(this.limits.calendar.byStart)); }
 
-  get limit() { return this.limits.limit(this.week); }
-
-  /** Adds left in that matchup. */
-  get left() { return this.week ? Math.max(0, this.limit - (this.used[this.limits.calendar.matchupId(this.week)] || 0)) : Infinity; }
+  /** Adds left in the matchup of the day; no limit out of the season. */
+  _left(day) {
+    const week = this._week(day);
+    return week ? Math.max(0, this.limits.limit(week) - (this.used[this.limits.calendar.matchupId(week)] || 0)) : Infinity;
+  }
 
   /** The matchup's last day before its first game: when that starts, adds go into the next matchup's limit. */
-  get lastDay() { return !!this.next && !!this.week && this.day === this.limits.calendar.end(this.week); }
+  get lastDay() { const week = this._week(this.day); return !!this.next && !!week && this.day === this.limits.calendar.end(week); }
 
-  /** So many adds can only be made after the first game. */
-  mustWait(adds = this.adds) { return this.lastDay && adds > this.left; }
+  /** The chosen moves can only be made after the first game: they are for the next day or need the next limit. */
+  get mustWait() {
+    return this.lastDay && (this.chosenAdds.length > this._left(this.day) || [...this.chosenAdds, ...this.chosenDrops].some(r => r.iso > this.day));
+  }
+
+  /** The limit the chosen adds go into: { week, limit, left: before them }; week is undefined out of the season. */
+  get budget() {
+    const day = this.mustWait ? DateUtil.addDays(this.day, 1) : this.day, week = this._week(day);
+    return { week, limit: week ? this.limits.limit(week) : Infinity, left: this._left(day) };
+  }
 
   /** The day's first game has started. */
   turn() {
     this.day = DateUtil.addDays(this.day, 1);
     this.next = null;
+    this._tick();
   }
 
   // --- the user's choice ---
 
-  /** Whom to drop: { planned: [ids], others: [ids] }, the whole roster. */
-  get drops() { return { planned: this.planned, others: [...this.roster.keys()].filter(id => !this.planned.includes(id)) }; }
+  get chosenAdds() { return this.adds.filter(r => r.on && !r.why); }
+  get chosenDrops() { return this.drops.filter(r => r.on && !r.why); }
 
-  /** Sets who is dropped in the row (null: nobody). A player taken from another row leaves his place to the one he replaces. */
-  setDrop(i, id) {
-    const row = this.rows[i], was = row.drop, other = this.rows.find(r => r !== row && r.drop === id && id !== null);
-    if (was === id) return;
-    row.drop = id;
-    if (other) other.drop = was;
-    else if (was !== null) this.rows.push({ add: null, drop: was, on: false });
-    this.rows = this.rows.filter(r => r.add || this.planned.includes(r.drop));   // nobody else is left as a drop alone
+  set(id, on) { const row = [...this.adds, ...this.drops].find(r => r.id === id); if (row) row.on = on; }
+
+  /** Adds are sent from the top down: the most wanted player goes first. */
+  moveUp(id) {
+    const shown = this.adds, i = shown.findIndex(r => r.id === id), all = this.allAdds;
+    if (i < 1) return;
+    const a = all.indexOf(shown[i - 1]), b = all.indexOf(shown[i]);
+    [all[a], all[b]] = [all[b], all[a]];
   }
 
-  /** Swaps are sent from the top down: the most wanted player goes first. */
-  moveUp(i) { if (i > 0) this.rows.splice(i - 1, 2, this.rows[i], this.rows[i - 1]); }
+  get _active() { return [...this.roster.values()].filter(p => !p.ir).length; }
 
-  blocked(row) {
-    if (row.add && row.add.why) return row.add.why;
-    return row.drop !== null && !this.roster.get(row.drop).ok ? `ESPN не разрешает сбрасывать игрока ${this.roster.get(row.drop).name}` : '';
+  /** Players on the roster after the chosen moves, without IR. */
+  get rosterAfter() { return this._active + this.chosenAdds.length - this.chosenDrops.filter(r => !r.ir).length; }
+
+  /** What to send, in order: [{ add: row or null, drop: row or null }]. While there is a free place a player is added alone,
+   *  then together with a drop. The drops left go last. */
+  get requests() {
+    const drops = this.chosenDrops, room = drops.filter(r => !r.ir);
+    let free = SLOT_LIMITS.ACTIVE - this._active;
+    const out = this.chosenAdds.map(add => ({ add, drop: free-- > 0 ? null : EspnSwaps._take(room, add) || null }));
+    return [...out, ...drops.filter(d => !out.some(r => r.drop === d)).map(drop => ({ add: null, drop }))];
   }
 
-  /** The rows to send, in the order of sending: a drop alone goes last, so that it never comes before an add. */
-  get chosen() {
-    const rows = this.rows.filter(r => r.on && !this.blocked(r));
-    return [...rows.filter(r => r.add), ...rows.filter(r => !r.add)];
+  /** Why the chosen moves cannot be sent: 'room', 'moves', 'many' or ''. */
+  get problem() {
+    if (this.chosenAdds.length && this.rosterAfter > SLOT_LIMITS.ACTIVE) return 'room';
+    if (this.chosenAdds.length > this.budget.left) return 'moves';
+    return this.requests.length > EspnSwaps.MAX_REQUESTS ? 'many' : '';
   }
 
-  get adds() { return this.chosen.filter(r => r.add).length; }
-
-  /** The name of the first player to add there is no roster place for at his turn, or ''. */
-  get noRoom() {
-    let n = [...this.roster.values()].filter(p => !p.ir).length;
-    for (const r of this.chosen) {
-      if (r.drop !== null && !this.roster.get(r.drop).ir) n--;
-      if (r.add && ++n > SLOT_LIMITS.ACTIVE) return r.add.name;
-    }
-    return '';
-  }
-
-  static body(rows) { return { swaps: rows.map(r => ({ add: r.add ? r.add.id : null, drop: r.drop })) }; }
+  static body(requests) { return { swaps: requests.map(r => ({ add: r.add ? r.add.id : null, drop: r.drop ? r.drop.id : null })) }; }
 }

@@ -120,7 +120,7 @@ nhl_fantasy_planner/
 │       │   ├── PlanLineup       расстановка дня в плане: выбор слота, обмен, «Расставить игроков»
 │       │   ├── LineupMoves      выбранные на странице слоты по дням: только отличия от ESPN
 │       │   ├── EspnUpdate       что из расстановки плана отправить на ESPN по дням и что нельзя, с причиной
-│       │   ├── EspnSwaps        добавления и отчисления плана парами для отправки на ESPN: кого сбросить и что нельзя
+│       │   ├── EspnSwaps        сбросы и доборы плана, которые пора сделать на ESPN: места, ходы тура, что нельзя
 │       │   ├── MatchupCompare   сравнение с соперником: игры в слотах и скамейка по дням
 │       │   ├── MatchupScore     счёт матча по категориям, как на ESPN
 │       │   ├── NhlGames         игры НХЛ дня и игроки обеих команд матча в каждой
@@ -136,7 +136,7 @@ nhl_fantasy_planner/
 │       │                        TodayCard (блок «Сегодня»), SectionNav (меню разделов и адрес страницы),
 │       │                        LineupBar (кнопки расстановки над таблицей), SlotMenu (выбор слота),
 │       │                        EspnUpdateDialog и EspnSwapsDialog (окна «Обновить состав на ESPN» и
-│       │                        «Сделать замены на ESPN»), EspnDialog (их общая основа)
+│       │                        «Сделать ходы на ESPN»), EspnDialog (их общая основа)
 │       ├── app/                 App (состояние и перерисовка), EventBinder (события)
 │       └── main.js              запуск
 └── tests/
@@ -264,18 +264,16 @@ nhl_fantasy_planner/
   отдельно: если ESPN переносит изменение на следующий день, программа возвращает его как было. Ваш игрок не уходит из слота ради того,
   кто есть только в плане: такой обмен отправится, когда новый игрок появится на ESPN. Меняются только слоты: игроки не
   добавляются, не убираются и не переводятся в IR.
-- **«Сделать замены на ESPN»** (локальная версия) в блоке «Что сделать». Берёт свободных агентов из плана и сбрасывает
-  игроков в любой момент, пока есть добавления: дата в плане только решает, какие замены отмечены сначала. ESPN делает
-  замену сразу. Окно сначала проверяет на сайте, свободен ли каждый игрок, и показывает замены парами «взять, сбросить»:
-  галочкой выберите, кого взять, в списке — кого сбросить (любого из состава), стрелкой — кто уйдёт первым.
-  Окно пишет, с какого дня замена начнёт действовать и сколько добавлений осталось: с началом первого матча НХЛ она
-  считается со следующего дня. Поэтому в последний день тура с первым матчем открывается лимит следующего тура; если
-  добавлений в этом туре не осталось, окно можно открыть заранее: кнопка включится по отсчёту. Если игрока уже забрали,
-  видно какая команда, и за него никто не сбрасывается: из двух намеченных на сброс выберите одного за того, кто остался.
-  Перед отправкой каждой замены игрок проверяется ещё раз, «взять» и «сбросить» уходят одним запросом, результат
+- **«Сделать ходы на ESPN»** (локальная версия) в блоке «Что сделать». Показывает двумя списками, «Сбросить» и «Взять», ходы
+  плана, которые пора сделать: на сегодня и просроченные. ESPN делает ход сразу и отложить его не умеет, поэтому ходы на
+  потом остаются в «Что сделать». С началом первого матча НХЛ ходы считаются со следующего дня, и окно показывает также
+  ходы на завтра. Всё отмечено сразу, лишнее снимите галочкой. Сверху видно, сколько игроков будет в составе и сколько
+  ходов останется в туре (сброс ход не тратит); если места или ходов не хватает, кнопка не включится.
+  Если состав полный, добор уходит одним запросом со сбросом, по возможности той же позиции: если игрока уже забрали, никто
+  не будет сброшен. Если игрока взять нельзя, видно почему, и один сброс остаётся без галочки. Стрелка отправляет игрока раньше.
+  В последний день тура с первым матчем открывается лимит следующего: если ходов не осталось, окно можно открыть заранее,
+  ходы на завтра уже будут в нём, а кнопка включится по отсчёту. Перед отправкой игрок проверяется ещё раз, результат
   сверяется с составом на ESPN. Игроков с вейверов, обмены и переводы в IR делайте на сайте ESPN.
-  Если в плане только сбросы, кнопка и окно называются **«Сбросить на ESPN»**: отметьте игрока, и он будет сброшен сразу,
-  без замены; добавление на это не тратится.
 - **Панель дня**: клик по дате в шапке (Пн30 и т.д.) раскрывает весь состав этого дня по слотам, как на ESPN, вместе со
   скамейкой и IR: соперник, время начала или счёт, статистика матча (для будущих дней — сезонная), строка «Общая
   (TOTALS)» без скамейки и IR, отдельно для вратарей. Игроки только из плана отмечены «на ESPN нет». Показываются три недели и прошлая.
@@ -454,7 +452,7 @@ nhl_fantasy_planner/
 │       │   ├── PlanLineup       a day's lineup in the plan: choosing a slot, swapping, filling the slots
 │       │   ├── LineupMoves      slots chosen on the page by day: only what differs from ESPN
 │       │   ├── EspnUpdate       what of the plan's lineup to send to ESPN by day, and what cannot go and why
-│       │   ├── EspnSwaps        the plan's adds and drops as pairs to send to ESPN: whom to drop and what cannot go
+│       │   ├── EspnSwaps        the plan's drops and adds due on ESPN now: roster places, adds left, what cannot go
 │       │   ├── MatchupCompare   comparison with the opponent: games in slots and bench by day
 │       │   ├── MatchupScore     matchup score by category, as on ESPN
 │       │   ├── NhlGames         a day's NHL games and both fantasy teams' players in each
@@ -470,7 +468,7 @@ nhl_fantasy_planner/
 │       │                        TodayCard (the "Today" block), SectionNav (the section menu and the page address),
 │       │                        LineupBar (the lineup buttons above the table), SlotMenu (choosing a slot),
 │       │                        EspnUpdateDialog and EspnSwapsDialog (the "Обновить состав на ESPN" and
-│       │                        "Сделать замены на ESPN" windows), EspnDialog (their common base)
+│       │                        "Сделать ходы на ESPN" windows), EspnDialog (their common base)
 │       ├── app/                 App (state and re-rendering), EventBinder (events)
 │       └── main.js              startup
 └── tests/
@@ -596,17 +594,17 @@ nhl_fantasy_planner/
   copies a change to the next day, the app puts that day back. Your player does not leave his slot for someone who is only in
   the plan: that swap goes once the new player is on ESPN. Only slots
   change: no player is added, dropped or put on IR.
-- **"Сделать замены на ESPN" (make the swaps on ESPN)**: the local version, in the "What to do" block. It adds free agents
-  from the plan and drops players at any moment while there are adds left: the date in the plan only decides which swaps are
-  ticked at first. ESPN makes a swap at once. The window first checks on the site whether each player is still free and
-  lists the swaps as pairs, "add, drop": tick whom to add, choose whom to drop (anyone on the roster) and use the arrow to
-  send a swap earlier. It says from what day the swaps count and how many adds are left: once the day's first NHL game has
-  started, a swap counts from the next day. So on the last day of a matchup the first game opens the next matchup's limit;
-  if no adds are left in this one, open the window in advance: the button turns on when the countdown ends. If a player has been taken, the window names the team, and nobody is dropped for him: of the two players you
-  meant to drop, choose one for the player who is left. Each player is checked again right before his swap is sent, the add
-  and the drop go in one request, and the result is compared with the roster on ESPN. Make waiver claims, trades and IR
-  moves on the ESPN site. If the plan only has drops, the button and the window are called **"Сбросить на ESPN" (drop on
-  ESPN)**: tick the player and he is dropped at once, nobody is added and no add is used.
+- **"Сделать ходы на ESPN" (make the moves on ESPN)**: the local version, in the "What to do" block. It shows as two lists,
+  drops and adds, the planned moves that are due: today's and overdue ones. ESPN makes a move at once and cannot put it off,
+  so later moves stay in "What to do". Once the day's first NHL game has started, moves count from the next day and the
+  window also shows tomorrow's. Everything is ticked at first; untick what you do not want. Two counters show how many
+  players the roster will have and how many adds will be left in the matchup (a drop uses none); if there are not enough
+  places or adds, the button stays off. With a full roster an add goes in one request with a drop, of the same position if
+  possible: if the player has just been taken, nobody is dropped. If a player cannot be added, the window says why and one
+  drop is left unticked. The arrow sends a player earlier. On the last day of a matchup the first game opens the next
+  matchup's limit: with no adds left, open the window in advance, tomorrow's moves are already there and the button turns on
+  when the countdown ends. Each player is checked again right before sending, and the result is compared with the roster on
+  ESPN. Make waiver claims, trades and IR moves on the ESPN site.
 - **Day panel**: click a date in the header (Mon 30, etc.) to list that day's whole roster by slots, as on ESPN, with
   the bench and IR: opponent, start time or score, game stats (season stats for future days), and a "TOTALS" row
   without the bench and IR, with goalies separate. Players only in the plan are marked "на ESPN нет" (not on ESPN). Three weeks are shown, plus the previous one.
