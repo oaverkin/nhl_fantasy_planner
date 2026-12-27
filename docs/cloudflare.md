@@ -110,7 +110,7 @@ Checked in December 2026.
   It is saved before sending, so a failure does not repeat old news; an unsent message is tried for 30 minutes.
 - **Kept quiet on purpose:** a lower stat is told after three looks in a row (ESPN's caches sometimes give an older answer), leaders at most
   once in 10 minutes, wins and shutouts only after the game. Started in the middle of an evening, it does not tell what has already happened.
-- From 22:00 to 8:00 in Kyiv messages come without a sound, and the summary waits for 8:00.
+- From midnight to 8:00 in Kyiv (`Bot.QUIET`) messages come without a sound, and the summary waits for 8:00.
 - Failures are `/cron/bot` in "Ошибки сайта"; a look leaves `{"cron":"bot","sent":N}` in the log.
 
 ## Checking the logs

@@ -1309,7 +1309,8 @@ await test('bot texts: categories, periods, plurals, quiet hours in winter and s
   eq([1, 3, 5, 11, 21, 22].map((n) => plural(n, 'a', 'b', 'c')).join(''), 'abccab', 'plurals');
   eq(planButton('2026-12-27')[1].split('#')[1], 'plan/2026-12-28/2026-12-28', 'a new week');
   const q = (...t) => Bot.quiet(Date.UTC(...t));
-  eq([q(2026, 11, 27, 19, 59), q(2026, 11, 27, 20), q(2026, 11, 27, 5, 59), q(2026, 11, 27, 6), q(2027, 3, 1, 5), q(2027, 3, 1, 4, 59)].join(), 'false,true,true,false,false,true', 'quiet');
+  eq([q(2026, 11, 27, 21, 59), q(2026, 11, 27, 22), q(2026, 11, 27, 5, 59), q(2026, 11, 27, 6), q(2026, 11, 27, 12), q(2027, 3, 1, 20, 59), q(2027, 3, 1, 21),
+    q(2027, 3, 1, 4, 59), q(2027, 3, 1, 5)].join(), 'false,true,true,false,false,false,true,true,false', 'quiet');
 });
 
 console.log('Tests passed: ' + passed + (failed ? ', failed: ' + failed : ''));
