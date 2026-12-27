@@ -24,7 +24,7 @@ export class Bot {
   static LEADS_EVERY_MS = 10 * MIN;
   static LOWER_TIMES = 3;           // a stat must be lower this many looks in a row: ESPN's caches sometimes give an older answer
   static KEEP_MS = 30 * MIN;        // an unsent message is dropped after this
-  static QUIET = { zone: 'Europe/Kiev', from: 22, to: 8 };
+  static QUIET = { zone: 'Europe/Kiev', from: 0, to: 8 };
 
   constructor(settings, client, cache, telegram, scoreboard = new Scoreboard()) {
     this.s = settings;
@@ -37,7 +37,7 @@ export class Bot {
   static quiet(now) {
     const { zone, from, to } = Bot.QUIET;
     const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' }).format(now));
-    return h >= from || h < to;
+    return from < to ? h >= from && h < to : h >= from || h < to;   // may go over midnight
   }
 
   /** One look. Returns {sent, looked: whether ESPN was asked for the stats}. */
