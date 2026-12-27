@@ -75,7 +75,7 @@
 .ow-tag.m{background:var(--past);color:var(--mut)}
 @media (min-width:1101px){.ow{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.ow-full{grid-column:1/-1}}
 /* the season's results */
-.ow-res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 36px;align-items:start}
+.ow-res{--row:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 36px}
 .ow-rec{display:flex;align-items:flex-end;gap:14px;margin-bottom:6px}
 .ow-rec b{font:850 64px/.9 var(--disp);white-space:nowrap}
 .ow-rec span{color:var(--mut);font-size:14px}
@@ -89,15 +89,21 @@
 .ow-lg{font-size:12px;color:var(--mut);margin:4px 0 0}
 .ow-lg i{display:inline-block;width:12px;height:8px;border-radius:2px;margin:0 5px 0 14px}
 .ow-lg i:first-child{margin-left:0}
-.ow-rt{border-collapse:collapse;font-size:13.5px}
-.ow-rt td,.ow-rt th{padding:4px 10px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ow-rl{max-height:calc(11*var(--row));overflow:auto;scrollbar-gutter:stable;align-self:start}   /* the heading and 10 matchups, the rest scrolls */
+.ow-rl:focus-visible{outline:2px solid var(--acc)}
+.ow-rt{border-collapse:separate;border-spacing:0;font-size:13.5px}
+.ow-rt tr{height:var(--row)}
+.ow-rt thead th{position:sticky;top:0;background:var(--card)}
+.ow-rt td,.ow-rt th{box-sizing:border-box;height:var(--row);padding:0 10px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ow-rt th{color:var(--mut);font-weight:500;font-size:12px}
 .ow-rt .l{text-align:left}
 .ow-rt tbody tr:nth-child(even){background:var(--zebra)}
 .ow-rt .w{color:var(--good);font-weight:700}
 .ow-rt .x{color:var(--mut);font-weight:700}
+/* side by side the chart takes the height the list leaves it */
+@media (min-width:1101px){.ow-res>div:first-child{display:flex;flex-direction:column}.ow-ch{flex:1 1 0;height:0;min-height:170px}}
 @media (max-width:1100px){.ow-res{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){
   .ow-ch text{font-size:19px}.ow-ch .v{font-size:20px}
-  .ow-rt{font-size:12.5px}.ow-rt td,.ow-rt th{padding:4px}
+  .ow-rt{font-size:12.5px}.ow-rt td,.ow-rt th{padding:0 4px}
 }
