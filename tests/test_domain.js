@@ -7,8 +7,8 @@ const order = [
   'domain/PlayerRules.js', 'domain/SlotCalculator.js', 'domain/WeekPlan.js', 'domain/PlanSummary.js', 'domain/PlanSteps.js', 'domain/EspnSwaps.js', 'domain/DayTotals.js', 'domain/EspnLineup.js', 'domain/LineupMoves.js', 'domain/PlanLineup.js', 'domain/EspnUpdate.js', 'domain/MatchupCompare.js', 'domain/MatchupScore.js', 'domain/Favorites.js', 'domain/NhlGames.js', 'domain/NhlCalendar.js', 'domain/NhlOutlook.js', 'domain/Transactions.js', 'ui/PlayerStatsView.js', 'ui/PlayerCard.js', 'ui/FreeAgentList.js', 'ui/SectionNav.js', 'ui/WeekBoard.js', 'ui/DayPanel.js', 'ui/SlotMenu.js', 'ui/RosterTable.js', 'ui/EspnDialog.js', 'ui/EspnUpdateDialog.js', 'ui/EspnSwapsDialog.js', 'ui/StepsStrip.js', 'ui/LineupBar.js', 'ui/MatchupPanel.js', 'ui/ScoreCard.js', 'ui/TodayCard.js', 'ui/SummaryTiles.js', 'owner/OwnerLog.js', 'owner/SeasonResults.js', 'owner/SiteErrors.js', 'owner/OwnerTasks.js', 'owner/OwnerSummary.js', 'owner/SiteUsers.js', 'services/PlanMerger.js', 'services/LocalStore.js', 'services/Repositories.js', 'services/PlanSync.js',
 ];
 const src = order.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-const api = new Function(src + '\nreturn {OwnerTasks,OwnerSummary,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,EspnSwaps,EspnSwapsDialog,StepsStrip,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS,PlanSync,Transactions};')();
-const { OwnerTasks, OwnerSummary, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, EspnSwaps, EspnSwapsDialog, StepsStrip, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS, PlanSync, Transactions } = api;
+const api = new Function(src + '\nreturn {OwnerTasks,OwnerSummary,OwnerLog,SeasonResults,SiteErrors,SiteUsers,IR_SLOT_ID,DateUtil,LeagueCalendar,Week,Schedule,LeagueData,AcquisitionLimit,SlotCalculator,WeekPlan,PlanSummary,PlanSteps,EspnSwaps,EspnSwapsDialog,StepsStrip,PlanMerger,PlayerRules,DayTotals,EspnLineup,LineupMoves,PlanLineup,EspnUpdate,EspnUpdateDialog,SlotMenu,LineupBar,MatchupCompare,MatchupScore,NhlGames,NhlCalendar,NhlOutlook,Favorites,FAVORITES_MAX,PlanRepository,PlayerStatsView,PlayerCard,FreeAgentList, SectionNav, WeekBoard,WeekBoard,LineupRepository,MATCHUPS,PlanSync,Transactions,SummaryTiles};')();
+const { OwnerTasks, OwnerSummary, OwnerLog, SeasonResults, SiteErrors, SiteUsers, IR_SLOT_ID: IR, DateUtil, LeagueCalendar, Week, Schedule, LeagueData, AcquisitionLimit, SlotCalculator, WeekPlan, PlanSummary, PlanSteps, EspnSwaps, EspnSwapsDialog, StepsStrip, PlanMerger, PlayerRules, DayTotals, EspnLineup, LineupMoves, PlanLineup, EspnUpdate, EspnUpdateDialog, SlotMenu, LineupBar, MatchupCompare, MatchupScore, NhlGames, NhlCalendar, NhlOutlook, Favorites, FAVORITES_MAX, PlanRepository, PlayerStatsView, PlayerCard, FreeAgentList, SectionNav, WeekBoard, LineupRepository, MATCHUPS, PlanSync, Transactions, SummaryTiles } = api;
 
 let passed = 0;
 const waiting = [];   // async tests: counted when they are over; a failed one ends the run with an error
@@ -1654,6 +1654,12 @@ test('saving plans: a change undone at once is not sent to the server', () => {
     s.flush();
     assert.strictEqual(sent.length, 3);
   } finally { [global.setTimeout, global.clearTimeout] = real; }
+});
+
+test('summary line: adds made on ESPN are shown apart from the planned ones', () => {
+  const text = s => SummaryTiles.addsHtml(s).replace(/<[^>]*>/g, '');
+  assert.strictEqual(text({ used: 2, planned: 3, adds: 5, limit: 5, addsOver: false }), 'добавлений 5/5 (на ESPN 2)');
+  assert.ok(SummaryTiles.addsHtml({ used: 2, planned: 4, adds: 6, limit: 5, addsOver: true }).includes('<b class="bad">6/5</b>'));
 });
 
 test('transactions: filters by type, team and the reader\'s own dates, new ones, days', () => {

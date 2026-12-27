@@ -10,9 +10,15 @@ class SummaryTiles {
     Html.byId('stats').innerHTML =
       `<span>${v(s.total)} игр в слотах</span><span>осталось ${v(s.remaining)}</span>` +
       `<span title="${Html.text(benchTitle).replace(/"/g, '&quot;')}">на скамейке ${v(s.bench, s.benchAhead)}</span>` +
-      `<span title="${s.used} сделано + ${s.planned} в плане">добавлений ${v(s.adds + '/' + s.limit, s.addsOver)}</span>` +
+      SummaryTiles.addsHtml(s) +
       `<span>в составе ${v((worst ? worst.n : s.activeCount) + '/' + SLOT_LIMITS.ACTIVE, worst || s.activeOver)}` +
       `${worst ? ` (${PlanSummary.shortLabel(worst.iso)})` : ''}</span>`;
+  }
+
+  /** Acquisitions with the planned ones, out of the limit, and how many of them are already made on ESPN. */
+  static addsHtml(s) {
+    return `<span title="${s.used} сделано на ESPN + ${s.planned} в плане">добавлений ` +
+      `<b class="${s.addsOver ? 'bad' : ''}">${s.adds}/${s.limit}</b> (на ESPN ${s.used})</span>`;
   }
 }
 
