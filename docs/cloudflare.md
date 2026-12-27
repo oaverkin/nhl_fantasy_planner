@@ -42,6 +42,8 @@ Checked in December 2026.
 - Only for the site owner: `isOwner` in `worker/src/owner.js` (Access is on and the e-mail is the secret `OWNER_EMAIL`). For everyone
   else `/api/owner/*` answers 404 and `/api/me` has no `owner`: the menu does not show the two sections (`data-owner hidden`) and their
   addresses open the plan (`SectionNav.setOwner`). Their markup holds no data, it is in the page for everybody.
+- The browser remembers that the owner was signed in (`bsr-owner` in localStorage), so after a reload the two menu items are there at once,
+  not after the answer of `/api/me`. It is only about the menu: the data is asked for after that answer, and if it is not the owner the items go away.
 - Always about the default team (`LEAGUE_ID`/`TEAM_ID`), whatever team the owner has chosen. ESPN is only read.
 - **ESPN lists transactions by the day they were made**, not by the day they are for: `scoringPeriodId` of an `mTransactions2` request
   is the former, `scoringPeriodId` of a transaction the latter. So the log needs no requests for the days ahead, but all days

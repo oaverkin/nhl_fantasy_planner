@@ -1039,6 +1039,10 @@ test('разделы владельца: без тура в адресе, тур
   nav.owner = false;
   nav.show('home');                     // returns before it touches the page
   assert.strictEqual(nav.current, 'vs');
+  // until the server has told who has come, they open only for the owner of the last visit
+  const can = (owner, wasOwner) => { Object.assign(nav, { owner, wasOwner }); return nav.canOpen('home'); };
+  assert.deepStrictEqual([can(null, true), can(null, false), can(false, true), can(true, false)], [true, false, false, true]);
+  assert.strictEqual(nav.canOpen('plan'), true);
 });
 
 // --- the lineup set on ESPN ---
