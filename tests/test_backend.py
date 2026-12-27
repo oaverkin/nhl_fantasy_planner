@@ -974,7 +974,7 @@ class LineupClient(FakeClient):
         return self.own[max(p for p in self.own if p <= period)]
 
     def team_roster(self, scoring_period=None):
-        return {'status': {'transactionScoringPeriod': self.current, 'finalScoringPeriod': self.last}, 'teams': [{'id': 8, 'roster': {'entries': [
+        return {'status': {'latestScoringPeriod': self.current, 'transactionScoringPeriod': self.current + 1, 'finalScoringPeriod': self.last}, 'teams': [{'id': 8, 'roster': {'entries': [
             {'playerId': i, 'lineupSlotId': s, 'playerPoolEntry': {'lineupLocked': i in self.locked, 'player': {
                 'id': i, 'fullName': 'P%d' % i, 'defaultPositionId': 2, 'proTeamId': 9, 'eligibleSlots': self.eligible[i]}}}
             for i, s in self.slots(scoring_period).items()]}}]}
@@ -1110,7 +1110,7 @@ class SwapClient(FakeClient):
         slots = self.next if scoring_period == 65 else self.mine
         if self.posts and scoring_period == 65 and self.slow:
             self.slow, slots = self.slow - 1, self.mine
-        return {'status': {'transactionScoringPeriod': 64, 'finalScoringPeriod': 194, 'currentMatchupPeriod': 10}, 'teams': [{
+        return {'status': {'latestScoringPeriod': 64, 'transactionScoringPeriod': 65, 'finalScoringPeriod': 194, 'currentMatchupPeriod': 10}, 'teams': [{
             'id': 8, 'transactionCounter': {'matchupAcquisitionTotals': {'10': 2}}, 'roster': {'entries': [
                 {'playerId': i, 'lineupSlotId': slot, 'playerPoolEntry': {'player': {'fullName': 'P%d' % i, 'droppable': i not in self.undroppable}}}
                 for i, slot in slots.items()]}}]}

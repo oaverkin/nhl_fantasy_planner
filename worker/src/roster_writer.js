@@ -144,7 +144,8 @@ export class RosterWriter {
   async read() {
     let resp = (await this.client.teamRoster()) || {};
     const status = resp.status || {};
-    const current = status.transactionScoringPeriod || status.latestScoringPeriod;
+    // the day's first game moves transactionScoringPeriod to the next day, but ESPN takes changes for latestScoringPeriod (409 otherwise)
+    const current = status.latestScoringPeriod || status.transactionScoringPeriod;
     if (!current) throw new EspnError('ESPN не отдал состав.');
     const { used } = new MyTeam(this.s, resp, null).acquisitions();
     if (current < (status.finalScoringPeriod || 0)) resp = await this.client.teamRoster(current + 1);

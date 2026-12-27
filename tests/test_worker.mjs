@@ -586,7 +586,7 @@ function lineupEspn() {
     eligible: { 1: [3, 6, 7, 8], 2: [3, 6, 7, 8], 3: [5, 7, 8], 4: [5, 7, 8], 5: [5, 7, 8], 6: [3, 6, 7, 8] },
     proSchedule: async () => ({ settings: { proTeams: [{ id: 9, abbrev: 'A',
       proGamesByScoringPeriod: { [sp(TODAY)]: [{ date: Date.parse(TODAY + 'T20:00:00Z') }] } }] } }),
-    teamRoster: async (p) => ({ status: { transactionScoringPeriod: e.current, finalScoringPeriod: e.last }, teams: [{ id: 8, roster: {
+    teamRoster: async (p) => ({ status: { latestScoringPeriod: e.current, transactionScoringPeriod: e.current + 1, finalScoringPeriod: e.last }, teams: [{ id: 8, roster: {
       entries: Object.entries(e.slots(p)).map(([i, s]) => ({ playerId: +i, lineupSlotId: s, playerPoolEntry: {
         lineupLocked: e.locked.includes(+i), player: { fullName: 'P' + i, eligibleSlots: e.eligible[i] } } })) } }] }),
     post: async (body) => {
@@ -747,7 +747,7 @@ function swapEspn(over = {}) {
       if (e.posts.length && e.unread) throw new EspnError('Нет связи с ESPN.');
       let slots = p === 65 ? e.next : e.mine;
       if (e.posts.length && p === 65 && e.slow) { e.slow--; slots = e.mine; }
-      return { status: { transactionScoringPeriod: 64, finalScoringPeriod: 194, currentMatchupPeriod: 10 }, teams: [{
+      return { status: { latestScoringPeriod: 64, transactionScoringPeriod: 65, finalScoringPeriod: 194, currentMatchupPeriod: 10 }, teams: [{
         id: 8, transactionCounter: { matchupAcquisitionTotals: { 10: 2 } }, roster: { entries: Object.entries(slots).map(([i, s]) => ({
           playerId: +i, lineupSlotId: s, playerPoolEntry: { player: { fullName: 'P' + i, droppable: !e.undroppable.includes(+i) } } })) } }] };
     },

@@ -182,7 +182,8 @@ export class LineupWriter {
     const team = (resp.teams || []).find((t) => t.id === this.s.teamId);
     const entries = ((team || {}).roster || {}).entries || [];
     const status = resp.status || {};
-    const current = status.transactionScoringPeriod || status.latestScoringPeriod;
+    // the day's first game moves transactionScoringPeriod to the next day, but ESPN takes changes for latestScoringPeriod (409 otherwise)
+    const current = status.latestScoringPeriod || status.transactionScoringPeriod;
     if (!entries.length || !current) throw new EspnError('ESPN не отдал состав на этот день.');
     return { entries: new Map(entries.map((e) => [e.playerId, e])), current, last: status.finalScoringPeriod || 0 };
   }
