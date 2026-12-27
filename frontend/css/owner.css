@@ -21,7 +21,7 @@
 /* today: the numbers and the rink next to them */
 .ow-today{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}
 .ow-today>div:first-child{flex:1 1 150px}
-.ow-today>.wb-d{flex:0 0 150px}
+.ow-today>.wb-d{flex:0 0 124px}
 .ow-today .more:hover{text-decoration:underline}
 .ow-sum a:hover .more{text-decoration:underline}
 .ow-sum a:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
