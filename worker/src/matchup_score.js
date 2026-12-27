@@ -6,6 +6,8 @@ const RESULT = { WIN: 1, LOSS: -1, TIE: 0 };
 const MATCHUPS_BEFORE = 1;
 
 export class MatchupScore {
+  static SIZE = CATEGORY_IDS.length;
+
   constructor(settings) {
     this.s = settings;
   }

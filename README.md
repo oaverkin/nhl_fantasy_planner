@@ -73,7 +73,8 @@ nhl_fantasy_planner/
 ├── wrangler.jsonc               настройки облачной версии (Cloudflare Worker `nhl-fantasy-planner`)
 ├── worker/src/                  облачный сервер на JS: тот же /api/*, что у Python (те же модули, что в backend/);
 │                                планы и избранное хранятся в базе Cloudflare D1 (plan_store.js); вход через
-│                                Cloudflare Access (access.js), лига и команда каждого пользователя в D1 (users.js)
+│                                Cloudflare Access (access.js), лига и команда каждого пользователя в D1 (users.js);
+│                                бот Telegram владельца: голы, категории, итог дня (bot.js, docs/cloudflare.md)
 ├── backend/                     серверная часть (Python, только стандартная библиотека)
 │   ├── settings.py              Settings (лига, команда, порт), константы, часовой пояс ET
 │   ├── config_store.py          ConfigStore: чтение и запись ключей и настроек espn_config.json
@@ -414,7 +415,8 @@ nhl_fantasy_planner/
 ├── wrangler.jsonc               cloud version settings (Cloudflare Worker `nhl-fantasy-planner`)
 ├── worker/src/                  cloud server in JS: the same /api/* as the Python one (the same modules as backend/);
 │                                plans and favorites are kept in the Cloudflare D1 database (plan_store.js); sign-in
-│                                through Cloudflare Access (access.js), each user's league and team in D1 (users.js)
+│                                through Cloudflare Access (access.js), each user's league and team in D1 (users.js);
+│                                the owner's Telegram bot: goals, categories, summary of the day (bot.js, docs/cloudflare.md)
 ├── backend/                     server side (Python, standard library only)
 │   ├── settings.py              Settings (league, team, port), constants, ET time zone
 │   ├── config_store.py          ConfigStore: reads and writes the keys and settings in espn_config.json

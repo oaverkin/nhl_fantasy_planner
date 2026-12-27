@@ -98,6 +98,21 @@ Checked in December 2026.
   My Profile → API Tokens → Create Token → Create Custom Token, one permission: Account, "Access: Apps and Policies", **Read**;
   Account Resources: this account only. The account ID is on the overview page of Workers & Pages.
 
+## The Telegram bot (`worker/src/bot.js`, `bot_text.js`, `telegram.js`)
+
+- Writes to the owner's group about the default team: goals and assists of the players in slots, goalies' wins and shutouts, changed leaders of
+  the categories, corrected stats and the summary of the day. It only sends: nothing is received from Telegram yet.
+- **Secrets of the Worker**: `TELEGRAM_TOKEN` (from @BotFather) and `TELEGRAM_CHAT_ID` (a group's is negative). Without either one the bot is off.
+  If the group becomes a supergroup, its id changes: the new one is in the error text in "Ошибки сайта". Previews do not run the bot.
+- Cron Trigger `* * * * *` -> `minutely` in `index.js`. The NHL schedule is read once a day; ESPN is asked further only from the start of a game until
+  15 minutes after its end: the scoreboard, the day's box score and the matchup (the live score is only in `mMatchupScore`). A game day lasts until 5:00 ET.
+- The state is in `owner_cache` (kind `bot`): `day` what was seen, `out` messages waiting to be sent, `settings` what to send (`BOT_DEFAULTS`).
+  It is saved before sending, so a failure does not repeat old news; an unsent message is tried for 30 minutes.
+- **Kept quiet on purpose:** a lower stat is told after three looks in a row (ESPN's caches sometimes give an older answer), leaders at most
+  once in 10 minutes, wins and shutouts only after the game. Started in the middle of an evening, it does not tell what has already happened.
+- From 22:00 to 8:00 in Kyiv messages come without a sound, and the summary waits for 8:00.
+- Failures are `/cron/bot` in "Ошибки сайта"; a look leaves `{"cron":"bot","sent":N}` in the log.
+
 ## Checking the logs
 
 Done before work on a new feature starts (read only). Workers Logs keep 7 days. In the dashboard: the Worker -> Observability.

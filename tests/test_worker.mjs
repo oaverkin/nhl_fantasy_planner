@@ -1,9 +1,12 @@
 // Tests of the Cloudflare Worker (worker/src) without Cloudflare: Node 22+ has Request/Response
 // and node:sqlite, which stands in for D1.
 import { DatabaseSync } from 'node:sqlite';
-import worker, { handleApi, hourly, logText } from '../worker/src/index.js';
+import worker, { handleApi, hourly, logText, minutely } from '../worker/src/index.js';
 import { PlannerDataBuilder } from '../worker/src/data_builder.js';
 import { PlanStore, planKey } from '../worker/src/plan_store.js';
+import { Bot } from '../worker/src/bot.js';
+import { closeOnes, gameLine, leadsText, planButton, plural } from '../worker/src/bot_text.js';
+import { Telegram, TelegramError } from '../worker/src/telegram.js';
 import { AccessAuth } from '../worker/src/access.js';
 import { LeagueDirectory } from '../worker/src/leagues.js';
 import { OwnerCache, OwnerLog, OwnerResults } from '../worker/src/owner.js';
@@ -1128,6 +1131,185 @@ await test('hourly check: one roster request, changed statuses with their hour, 
   asked = [];
   await hourly({ ...ENV, DB: fakeD1() }, { makeClient: () => client });
   eq(asked.length, 0, 'nothing on previews');
+});
+
+// The Telegram bot: one evening of 2026-12-26 with two games, at 19:00 and 22:00 ET (2:00 and 5:00 in Kyiv)
+const EVENING = Date.UTC(2026, 11, 27, 0), M = 60000;
+const skater = (id, name, team, g, a, slot = 3) => ({ playerId: id, lineupSlotId: slot, playerPoolEntry: { player: { fullName: name, proTeamId: team,
+  defaultPositionId: 1, stats: [{ statSplitTypeId: 5, statSourceId: 0, stats: { 13: g, 14: a, 30: 1 } }] } } });
+const goalie = (id, name, team, w, so, sv) => ({ playerId: id, lineupSlotId: 5, playerPoolEntry: { player: { fullName: name, proTeamId: team,
+  defaultPositionId: 5, stats: [{ statSplitTypeId: 5, statSourceId: 0, stats: { 0: 1, 1: w, 7: so, 6: sv } }] } } });
+
+/** Scores of a game as Scoreboard gives them: by team id and by side. */
+const goals = (home, h, away, a) => ({ [home]: [h, 1], home: [h, 1], [away]: [a, 0], away: [a, 0] });
+
+function botWorld() {
+  const w = { db: fakeD1(), sent: [], asked: [], entries: [], fail: null, blocks: [10, 12], wlt: [8, 8, 4], state: [1, 0] };
+  const games = [{ id: 71, homeProTeamId: 1, awayProTeamId: 2, date: EVENING }, { id: 72, homeProTeamId: 3, awayProTeamId: 4, date: EVENING + 180 * M }];
+  const client = {
+    proSchedule: async () => { w.asked.push('pro'); return { settings: { proTeams: [1, 2, 3, 4].map((id) => ({ id, abbrev: 'T' + id,
+      proGamesByScoringPeriod: { 89: games.filter((g) => [g.homeProTeamId, g.awayProTeamId].includes(id)) } })) } }; },
+    boxScore: async (sp) => { w.asked.push('box' + sp); if (w.down) throw new EspnError('ESPN ответил ошибкой 503.');
+      return { schedule: [{ matchupPeriodId: 12, home: { teamId: 8 } },
+        { matchupPeriodId: 13, home: { teamId: 3 }, away: { teamId: 8, rosterForCurrentScoringPeriod: { entries: w.entries } } }] }; },
+    matchups: async (p) => {
+      const [a, b] = w.blocks, side = (teamId, x, y, wins, losses) => ({ teamId, cumulativeScoreLive: { wins, losses, ties: w.wlt[2],
+        scoreByStat: { 32: { score: x, result: x > y ? 'WIN' : x < y ? 'LOSS' : 'TIE' } } } });
+      return { teams: [], schedule: [{ matchupPeriodId: p[0], home: side(3, b, a, w.wlt[1], w.wlt[0]), away: side(8, a, b, w.wlt[0], w.wlt[1]) }] };
+    },
+  };
+  const scoreboard = { get: async () => ({ 71: [w.state[0], goals(1, 3, 2, 2), '', w.state[0] === 1 ? '12:31 - 2nd' : ''],
+    72: [w.state[1], goals(3, 0, 4, 1), '', ''] }) };
+  const telegram = { send: async (m, silent) => { if (w.fail) throw w.fail; w.sent.push({ ...m, silent }); } };
+  const env = { ...SITE, SEASON: '2027', DB: w.db };
+  w.cache = new OwnerCache(w.db, PANEL_TEAM);
+  w.env = env;
+  w.at = async (min) => { w.sent = []; w.asked = []; await minutely(env, { makeClient: () => client, scoreboard, telegram, now: EVENING + min * M }); return w.sent; };
+  w.errors = async () => (await new ErrorLog(w.db).list()).map((x) => `${x.api} ${x.status} ${x.text}`).join();
+  return w;
+}
+const plain = (m) => m.text.replace(/<[^>]+>/g, '');
+
+await test('bot: goals and assists of the players in slots, once each, silent at night', async () => {
+  const w = botWorld();
+  await w.at(-60); eq(w.asked.join(), 'pro', 'before the games only the schedule');
+  await w.at(-59); eq(w.asked.join(), '', 'and only once');
+  w.entries = [skater(5, 'A <B>', 1, 0, 0), skater(6, 'Bench', 1, 2, 2, 7)];
+  await w.at(1); eq(w.sent.length, 0, 'no news yet'); eq(w.asked.join(), 'box89', 'the day by its period');
+  w.entries = [skater(5, 'A <B>', 1, 1, 1), skater(6, 'Bench', 1, 3, 3, 7)];
+  const [m] = await w.at(2);
+  eq(w.sent.length, 1, 'one message');
+  eq(plain(m), '🚨 A &lt;B&gt;: гол и передача!\nСегодня 1+1 · T1 3:2 T2, 2-й период', 'text');
+  has(m.text, 'https://www.espn.com/nhl/player/_/id/5'); has(m.text, 'gameId=71');
+  eq(m.silent, true, 'night in Kyiv');
+  eq((await w.at(3)).length, 0, 'not twice');
+  w.entries = [skater(5, 'A', 1, 3, 1)];
+  has(plain((await w.at(4))[0]), '2 гола! Хет-трик!');
+  eq(await w.errors(), '', 'errors');
+});
+
+await test('bot: a lower stat is told only when it stays, an older answer is not news', async () => {
+  const w = botWorld(), set = (a) => { w.entries = [skater(5, 'A', 1, 1, a)]; };
+  set(1); await w.at(1);
+  for (const [min, a] of [[2, 0], [3, 1], [4, 0], [5, 0]]) { set(a); eq((await w.at(min)).length, 0, 'minute ' + min); }
+  eq(plain((await w.at(6))[0]), '✏️ A: передачу отменили, сегодня 1+0', 'text');
+  w.entries = [];
+  await w.at(7); has(await w.errors(), 'нет моей команды');
+  set(0); eq((await w.at(8)).length, 0, 'an empty answer forgets nothing');
+});
+
+await test('bot: changed leaders at most once in 10 minutes, with the score before', async () => {
+  const w = botWorld();
+  w.entries = [skater(5, 'A', 1, 0, 0)];
+  await w.at(1);
+  w.blocks = [13, 12]; w.wlt = [9, 7, 4];
+  const [m] = await w.at(2);
+  eq(plain(m), '📈 Блоки: вы вышли вперёд, 13:12\nСчёт матча: 9:7:4 (было 8:8:4)', 'text');
+  has(m.buttons[0][1], 'matchupPeriodId=13');
+  w.blocks = [13, 14]; w.wlt = [8, 8, 4];
+  eq((await w.at(5)).length, 0, 'too soon');
+  has(plain((await w.at(12))[0]), '📉 Блоки: соперник впереди, 13:14');
+});
+
+await test('bot: goalies after the game, the summary at 8:00 in Kyiv with a sound, then silence', async () => {
+  const w = botWorld();
+  w.entries = [goalie(9, 'G', 1, 0, 0, 0), skater(5, 'A', 4, 0, 0)];
+  await w.at(1);
+  w.entries = [goalie(9, 'G', 1, 1, 1, 30), skater(5, 'A', 4, 0, 0)];
+  eq((await w.at(100)).length, 0, 'the game is still on');
+  w.state = [2, 0];
+  eq(plain((await w.at(150))[0]), '🧤 G: победа и шатаут\n30 сейвов · T1 3:2 T2, матч окончен', 'goalie');
+  await w.at(170); eq(w.asked.join(), '', 'between the games ESPN is not asked');
+  w.state = [2, 1]; w.entries = [goalie(9, 'G', 1, 1, 1, 30), skater(5, 'A', 4, 1, 1)];
+  eq((await w.at(200)).length, 1, 'the late game, after midnight ET');
+  w.state = [2, 2];
+  await w.at(330);
+  await w.at(346); eq(w.asked.join() + w.sent.length, '0', 'over at 7:46, waits');
+  w.wlt = [10, 6, 4];
+  const [m] = (await w.at(360)).slice(-1);
+  eq(m.silent, false, 'sound');
+  eq(plain(m), '🏒 Итог дня, 26 декабря\nСчёт матча: 10:6:4 (до игр было 8:8:4)\n\nМои игроки: 1 гол, 1 передача, 1 победа, 1 шатаут\n'
+    + 'A 1+1 · G победа, шатаут', 'summary');
+  eq(m.buttons[1][1], 'https://nhl.averinteractive.com/#plan/2026-12-21/2026-12-27', 'the plan of the next day');
+  await w.at(361); eq(w.asked.join() + w.sent.length, '0', 'nothing more this day');
+  eq(await w.errors(), '', 'errors');
+});
+
+await test('bot: turned on in the middle of the evening it does not tell the past', async () => {
+  const w = botWorld();
+  w.entries = [skater(5, 'A', 1, 2, 0)];
+  eq((await w.at(60)).length, 0, 'the past');
+  w.entries = [skater(5, 'A', 1, 2, 1)];
+  eq(plain((await w.at(61))[0]).split('\n')[0], '🍎 A: передача', 'news');
+  w.state = [2, 2]; await w.at(62);
+  if (plain((await w.at(400)).at(-1)).includes('до игр')) throw new Error('the score before the games is not known');
+});
+
+await test('bot: settings from D1 turn the kinds off', async () => {
+  const w = botWorld();
+  await w.cache.put('bot', [['settings', { assists: false, leads: false, quiet: false }]]);
+  w.entries = [skater(5, 'A', 1, 0, 0)];
+  await w.at(1);
+  w.entries = [skater(5, 'A', 1, 0, 1)]; w.blocks = [13, 12];
+  eq((await w.at(2)).length, 0, 'an assist and a leader');
+  w.entries = [skater(5, 'A', 1, 1, 1)];
+  eq((await w.at(3))[0].silent, false, 'no quiet hours');
+});
+
+await test('bot: an unsent message waits if Telegram may take it later; ESPN and Telegram failures go to the errors', async () => {
+  const w = botWorld();
+  w.entries = [skater(5, 'A', 1, 0, 0)];
+  await w.at(1);
+  w.entries = [skater(5, 'A', 1, 1, 0)]; w.fail = new TelegramError('Нет связи с Telegram', true);
+  await w.at(2);
+  w.fail = null; w.down = true;
+  eq((await w.at(3)).length, 1, 'sent a minute later, even with ESPN down');
+  w.down = false;
+  eq((await w.at(4)).length, 0, 'once');
+  w.entries = [skater(5, 'A', 1, 2, 0)]; w.fail = new TelegramError('Telegram не принял сообщение (400)', false);
+  await w.at(5); w.fail = null;
+  eq((await w.at(6)).length, 0, 'refused for good');
+  const errors = await w.errors();
+  for (const x of ['/cron/bot 500 Нет связи с Telegram', '/cron/bot 502 ESPN', '(400)']) has(errors, x);
+});
+
+await test('bot: off without its secrets and on previews; the minute trigger is its own', async () => {
+  const telegram = { send: async () => { throw new Error('sent'); } }, makeClient = () => { throw new Error('asked'); };
+  await minutely({ ...ENV, DB: fakeD1() }, { telegram, makeClient });
+  const env = { ...SITE, DB: fakeD1() };
+  await minutely(env, { makeClient });
+  await worker.scheduled({ cron: '* * * * *' }, env);
+  eq((await new ErrorLog(env.DB).list()).length, 0, 'errors');
+  eq(Telegram.fromEnv({ TELEGRAM_TOKEN: 't' }), null, 'no chat');
+});
+
+await test('telegram: the request, and errors without the token', async () => {
+  const calls = [], answer = (r) => new Telegram('1:SECRET', '-5', async (url, init) => { calls.push([url, JSON.parse(init.body)]); return r(); });
+  await answer(() => new Response('{}')).send({ text: 'x', buttons: [['A', 'https://a']] }, true);
+  const [url, body] = calls[0];
+  eq(url, 'https://api.telegram.org/bot1:SECRET/sendMessage', 'address');
+  eq(`${body.chat_id} ${body.disable_notification} ${body.reply_markup.inline_keyboard[0][0].url} ${body.link_preview_options.is_disabled}`, '-5 true https://a true', 'body');
+  const error = async (r) => { try { await answer(r).send({ text: 'x' }); } catch (e) { return `${e.message} ${e.retry}`; } throw new Error('no error'); };
+  eq(await error(() => { throw new Error('fetch https://api.telegram.org/bot1:SECRET failed'); }), 'Нет связи с Telegram true', 'network');
+  has(await error(() => new Response('{"description":"Too Many"}', { status: 429 })), 'true');
+  has(await error(() => new Response('{"description":"upgraded","parameters":{"migrate_to_chat_id":-100}}', { status: 400 })), 'TELEGRAM_CHAT_ID: -100 false');
+  eq(logText('x 1:SECRET', { TELEGRAM_TOKEN: '1:SECRET' }), 'x ***', 'log');
+});
+
+await test('bot texts: categories, periods, plurals, quiet hours in winter and summer', async () => {
+  const zero = () => new Array(20).fill(0), mine = zero(), other = zero(), was = zero(), now = zero();
+  mine[9] = 1178.9; other[9] = 1190; now[9] = -1; mine[18] = 'Infinity'; other[18] = 2.5; now[18] = 1;
+  const text = leadsText({ w: [[0, 0, 0]], r: was }, { w: [[1, 1, 18]], v: [mine, other], r: now });
+  has(text, 'соперник впереди, 19:38 : 19:50'); has(text, '0.000 : 2.500');
+  eq(closeOnes([mine, other]).join(), 'среднее время на льду 19:38 : 19:50', 'close');
+  const game = { id: 1, h: [1, 'A'], a: [2, 'B'] }, line = (row) => gameLine(game, 2, row).replace(/<[^>]+>/g, '');
+  eq(line([1, goals(2, 4, 1, 1), 'OT', '2:00 - OT']), 'B 4:1 A, овертайм', 'sides swapped by the fantasy schedule');
+  eq(line([1, { home: [1, 1], away: [4, 0] }, '', 'End of 1st']), 'B 4:1 A, перерыв', 'by side');
+  eq(line([0, {}, '', '']) + line(undefined), '', 'no score');
+  eq([1, 3, 5, 11, 21, 22].map((n) => plural(n, 'a', 'b', 'c')).join(''), 'abccab', 'plurals');
+  eq(planButton('2026-12-27')[1].split('#')[1], 'plan/2026-12-28/2026-12-28', 'a new week');
+  const q = (...t) => Bot.quiet(Date.UTC(...t));
+  eq([q(2026, 11, 27, 19, 59), q(2026, 11, 27, 20), q(2026, 11, 27, 5, 59), q(2026, 11, 27, 6), q(2027, 3, 1, 5), q(2027, 3, 1, 4, 59)].join(), 'false,true,true,false,false,true', 'quiet');
 });
 
 console.log('Tests passed: ' + passed + (failed ? ', failed: ' + failed : ''));
