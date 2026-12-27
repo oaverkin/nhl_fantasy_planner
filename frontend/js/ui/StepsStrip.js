@@ -21,11 +21,11 @@ class StepsStrip {
       `<div class="strip-clip"><div class="strip-days">${days.filter(d => d.week === week).map(d => this.dayHtml(d, split)).join('')}</div></div>`).join('');
   }
 
-  /** The button that makes the planned adds and drops on ESPN, whatever their day. */
+  /** The button of the window that makes on ESPN the planned adds and drops whose day has come. */
   static swapsHtml(days) {
     if (!EspnSwaps.moves(days).length) return '';
-    return '<div class="swapbar"><button type="button" data-a="espnswaps">' + EspnSwapsDialog.titleOf(EspnSwaps.onlyDrops(days)) + '</button>' +
-      '<span class="note">Покажет список и спросит подтверждение.</span></div>';
+    return '<div class="swapbar"><button type="button" data-a="espnswaps">Сделать ходы на ESPN</button>' +
+      '<span class="note">Покажет ходы на сейчас и спросит подтверждение.</span></div>';
   }
 
   /** split: the week is named above the day, not beside it. */
