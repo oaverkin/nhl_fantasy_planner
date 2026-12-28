@@ -480,6 +480,17 @@ test("NhlGames: the live score completes the data, yesterday's lineups come from
   assert.strictEqual(NhlGames.anyLive([g(0, null)], 9e12), false);            // no start time: not asked
 });
 
+test('free agents: "+" is off when the limit is used up on ESPN, not by the planned adds', () => {
+  const button = (used, plannedAdds, past = false, ot = '') => {
+    const list = new FreeAgentList({ isPastWeek: () => past, week: { start: '2026-12-28' }, plan: { plannedAdds }, limits: { used: () => used, limit: () => 5 } });
+    return list.addButtonHtml({ name: 'A', ot }, list.limitReached());
+  };
+  assert.ok(!button(2, 3).includes('disabled') && !button(4, 9).includes('disabled'));
+  assert.ok(button(5, 0).includes('disabled title="Лимит добавлений на эту неделю уже исчерпан на ESPN"'));
+  assert.ok(!button(5, 0, false, 'Rivals').includes('disabled'));   // a trade does not use the limit
+  assert.ok(button(0, 0, true).includes('Неделя закончилась'));
+});
+
 test('Favorites: add, remove and the limit of 50', () => {
   const f = new Favorites();
   assert.strictEqual(f.toggle('A'), 'added');

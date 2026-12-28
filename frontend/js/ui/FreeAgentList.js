@@ -174,10 +174,11 @@ class FreeAgentList {
     return list.map(x => x.p.name);
   }
 
-  /** No more adds this week: it is over or the acquisition limit is used up. */
+  /** No more adds this week: it is over or the limit is used up on ESPN. Planned adds do not count: the plan may go over the limit
+   *  to compare players, PlanSummary warns about it. */
   limitReached() {
     const a = this.app;
-    return a.isPastWeek(a.week.start) || a.limits.used(a.week.start) + a.plan.plannedAdds >= a.limits.limit(a.week.start);
+    return a.isPastWeek(a.week.start) || a.limits.used(a.week.start) >= a.limits.limit(a.week.start);
   }
 
   /** The number of free agents next to the menu item. */
@@ -236,7 +237,7 @@ class FreeAgentList {
     const a = this.app;
     const past = a.isPastWeek(a.week.start);
     const disabled = past ? 'disabled title="Неделя закончилась: в её план добавить нельзя"'
-      : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю исчерпан"' : '';
+      : limitReached && !p.ot ? 'disabled title="Лимит добавлений на эту неделю уже исчерпан на ESPN"' : '';
     return `<button class="add" type="button" data-a="add" data-name="${Html.escapeAttr(p.name)}" ${disabled}>+</button>`;
   }
 
