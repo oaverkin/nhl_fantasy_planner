@@ -895,7 +895,7 @@ await test('owner log: what ESPN has carried out, by the day it is for; finished
   eq(e.asked.tr.join(), '1,2,3,4,5,6', 'no requests for the days ahead');
   e.asked.tr.length = 0;
   eq((await log().build('2027-01-04', '2027-01-10', PANEL_NOW)).length, 1, 'made earlier for a later day');
-  eq(e.asked.tr.join() + '|' + e.asked.pro, '5,6|1', 'only yesterday and today again');
+  eq(e.asked.tr.join() + '|' + e.asked.pro, '5,6|2', 'only yesterday and today again');
   e.asked.tr.length = 0;
   eq((await log().build('2026-12-20', '2026-12-22', PANEL_NOW)).length, 3, 'finished days');
   eq(e.asked.tr.length, 0, 'come from the database');
@@ -903,6 +903,16 @@ await test('owner log: what ESPN has carried out, by the day it is for; finished
   await cache.put('log', [...await cache.all('log')].map(([d, list]) => [d, list.map(({ p, ...x }) => x)]));   // as saved before the ids came
   eq((await log().build('2026-12-20', '2026-12-22', PANEL_NOW)).every((x) => x.p), true, 'old entries get the ids');
   eq(e.asked.tr.join(), '2,3', 'only the days with entries are read again');
+});
+
+await test('owner log: adds and drops made after the first game of the day count from the next day', async () => {
+  const start = Date.UTC(2026, 11, 20, 18), add = [{ type: 'ADD', playerId: 5, toTeamId: 8 }];     // the first game of period 1
+  const e = panelEspn({ 1: [tx('a', 'FREEAGENT', 1, start - 1, add), tx('b', 'FREEAGENT', 1, start, add), tx('c', 'ROSTER', 1, start + 1, [moved(1, 7, 3)]),
+    tx('d', 'ROSTER', 1, start + 2, [{ type: 'DROP', playerId: 6, fromTeamId: 8 }])], 2: [tx('e', 'FREEAGENT', 2, start + 86400000, add)] });
+  const db = fakeD1(), get = async (from, to) => (await new OwnerLog(PANEL_TEAM, e, new OwnerCache(db, PANEL_TEAM)).build(from, to, PANEL_NOW)).map((x) => [x.t - start, x.day, x.on || '']);
+  eq(JSON.stringify(await get('2026-12-21', '2026-12-27')), JSON.stringify([[86400000, '2026-12-21', ''], [2, '2026-12-20', '2026-12-21'], [0, '2026-12-20', '2026-12-21']]), 'the next matchup; no games on the 21st');
+  eq((await get('2026-12-14', '2026-12-20')).length, 4, 'made on the day');
+  eq(e.asked.pro, 2, 'the schedule: for the offset and for the first games, then from the database');
 });
 
 await test('owner results: wins and losses from my side, finished matchups are asked once', async () => {

@@ -56,8 +56,8 @@ export class OwnerLog {
     this.cache = cache;
   }
 
-  /** [{t, day, mv?: [[name, from slot, to slot]], add?: [names], drop?: [names], how?, p: {name: ESPN id}}], the newest first: changes for the
-   *  days from..to. t: when it was made (ms), day: the game day it is for.
+  /** [{t, day, on?, mv?: [[name, from slot, to slot]], add?: [names], drop?: [names], how?, p: {name: ESPN id}}], the newest first: changes for
+   *  the days from..to. t: when it was made (ms), day: the game day it is for, on: the day its adds and drops count from if it is a later one.
    *  ESPN lists transactions by the day they were MADE (scoringPeriodId of the request), whatever day they are for, so all
    *  days up to `to` are needed; the finished ones come from D1. */
   async build(from, to, now = Date.now()) {
@@ -75,8 +75,25 @@ export class OwnerLog {
       await this.cache.put('log', rows.filter(([d]) => d < addDays(today, -1)));
     }
     const seen = new Map();
-    for (const list of days.values()) for (const x of list) if (x.day >= from && x.day <= to) seen.set(x.id, x);
+    const inside = (d) => d >= from && d <= to;
+    for (const list of await this.counted([...days.values()], today)) for (const x of list) if (inside(x.day) || inside(x.on || x.day)) seen.set(x.id, x);
     return [...seen.values()].sort((a, b) => b.t - a.t || (a.day < b.day ? 1 : -1)).map(({ id, ...x }) => x);
+  }
+
+  /** The same lists with `on`: adds and drops made after the day's first NHL game count from the next day, so on the last day of a
+   *  matchup they go into the next one. ESPN still gives them the day they were made. */
+  async counted(lists, today) {
+    const roster = (x) => x.how !== undefined;
+    let first = await this.cache.all('first');      // {day: start of its first game (ms) or null}
+    if (lists.some((list) => list.some((x) => roster(x) && !first.has(x.day)))) {
+      const periods = new ScoringPeriods(await this.client.proSchedule());
+      const rows = [];
+      for (let p = 1; periods.dayOf(p) !== null && periods.dayOf(p) <= today; p++) rows.push([periods.dayOf(p), periods.firstGame(p)]);
+      const fresh = rows.filter(([d]) => !first.has(d));
+      first = new Map([...first, ...fresh]);
+      await this.cache.put('first', fresh);
+    }
+    return lists.map((list) => list.map((x) => (roster(x) && first.get(x.day) && x.t >= first.get(x.day) ? { ...x, on: addDays(x.day, 1) } : x)));
   }
 
   /** Day number of the day before ESPN's scoring period 1. Kept in D1: it takes the whole NHL schedule to find out. */
