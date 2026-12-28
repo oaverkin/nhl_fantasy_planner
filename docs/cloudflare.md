@@ -48,6 +48,9 @@ Checked in December 2026.
 - **ESPN lists transactions by the day they were made**, not by the day they are for: `scoringPeriodId` of an `mTransactions2` request
   is the former, `scoringPeriodId` of a transaction the latter. So the log needs no requests for the days ahead, but all days
   since the start of the season; the finished ones are kept in D1.
+- **Adds and drops made after the day's first NHL game count from the next day**, though `scoringPeriodId` is still the day they were made.
+  So on the last day of a matchup they go into the next one (`on` of a log entry; checked on 2026-12-28 against the add counters of
+  all 10 teams for matchups 13 and 14). The first games' times are in D1 too (kind `first`): the NHL schedule is asked for once per day with a change.
 - **Trades are missing from the log:** ESPN hides them in answers to requests without cookies, and the Worker reads without them
   (the owner's keys are only for changing the lineup). With `ESPN_S2`/`SWID` set they would appear.
 - D1 table `owner_cache` (`kind`, `k`, `body`): log by day, results by matchup, the scoring period offset. It holds only copies of

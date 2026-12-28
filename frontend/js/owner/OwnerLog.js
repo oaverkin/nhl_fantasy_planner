@@ -1,20 +1,21 @@
 // ESPN's log in the Home section (HomeSection): what ESPN has recorded, a row per change, grouped by matchup.
 class OwnerLog {
   /**
-   * @param log entries of /api/owner/log: { t, day, mv?: [[name, from, to]], add?, drop?, how?, p: { name: id } }, the newest first
+   * @param log entries of /api/owner/log: { t, day, on?, mv?: [[name, from, to]], add?, drop?, how?, p: { name: id } }, the newest first
    * @param weeks starts of the matchups to show
    * @returns [{ start, rows: [{ t, day, kind: 'move'|'roster', ... }] }], from the running matchup to the later ones
    */
   static groups(log, weeks, calendar) {
     return [...weeks].sort().map(start => ({
       start,
-      rows: log.filter(x => x.day >= start && x.day <= calendar.end(start)).flatMap(OwnerLog.rows),
+      rows: log.flatMap(OwnerLog.rows).filter(r => r.on >= start && r.on <= calendar.end(start)).map(r => ({ ...r, late: r.day < start })),
     }));
   }
 
+  /** on: the day the change counts from. Adds and drops made after the day's first game count from the next one. */
   static rows(x) {
-    const rows = (x.mv || []).map(([name, from, to]) => ({ kind: 'move', t: x.t, day: x.day, name, from, to, ids: x.p }));
-    if (x.add || x.drop) rows.push({ kind: 'roster', t: x.t, day: x.day, add: x.add || [], drop: x.drop || [], how: x.how, ids: x.p });
+    const rows = (x.mv || []).map(([name, from, to]) => ({ kind: 'move', t: x.t, day: x.day, on: x.day, name, from, to, ids: x.p }));
+    if (x.add || x.drop) rows.push({ kind: 'roster', t: x.t, day: x.day, on: x.on || x.day, add: x.add || [], drop: x.drop || [], how: x.how, ids: x.p });
     return rows;
   }
 
@@ -30,10 +31,10 @@ class OwnerLog {
 
   static slot(id) { return SLOT_NAMES[id] || 'вне состава'; }
 
-  /** The game day of the change and how the player came. */
+  /** The game day of the change and how the player came. late: made on the last day of the matchup before. */
   static note(row) {
     const how = { fa: 'свободный агент', wv: 'вейверы', tr: 'обмен' }[row.kind === 'roster' && row.add.length ? row.how : ''];
-    return WEEKDAYS[DateUtil.weekdayIndex(row.day)] + ' ' + DateUtil.formatDay(row.day) + (how ? ' · ' + how : '');
+    return WEEKDAYS[DateUtil.weekdayIndex(row.day)] + ' ' + DateUtil.formatDay(row.day) + (row.late ? ', после начала матчей' : '') + (how ? ' · ' + how : '');
   }
 
   /** @param only 'roster' (adds and drops) or 'move' (slots) shows these rows alone, '' all. Matchups without adds and drops are left out:

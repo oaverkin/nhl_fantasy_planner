@@ -1497,6 +1497,14 @@ test("owner's log: rows by matchup, from the running one to the later ones", () 
   assert.ok(OwnerLog.html(g, cal, 'move').includes('Тур 14 (28 Декабря – 3 Января)</div><p class="note ow-none">Перестановок нет'));
 });
 
+test("owner's log: an add made on a matchup's last day after the first game is in the next matchup", () => {
+  const log = [{ t: 2, day: '2026-12-27', on: '2026-12-28', mv: [['A', 8, 7]], add: ['C'], drop: ['D'], how: 'fa' }, { t: 1, day: '2026-12-27', add: ['E'], how: 'fa' }];
+  const g = OwnerLog.groups(log, ['2026-12-21', '2026-12-28'], cal);
+  assert.deepStrictEqual(g.map(x => x.rows.map(r => r.kind + r.t)), [['move2', 'roster1'], ['roster2']]);   // the slots are for the day itself
+  assert.strictEqual(OwnerLog.note(g[1].rows[0]), 'Вс 27 декабря, после начала матчей · свободный агент');
+  assert.strictEqual(OwnerLog.note(g[0].rows[1]), 'Вс 27 декабря · свободный агент');
+});
+
 test("owner's results: the season record after each matchup, the chart with the running one", () => {
   const s = SeasonResults.build([[1, 'X', 6, 12, 2, -1], [2, '<Y', 12, 6, 2, 1], [3, 'Z', 9, 9, 2, 0], [4, 'X', 7, 9, 4, null]]);
   assert.deepStrictEqual(s.rows.map(x => [x.diff, x.record]), [[-6, '0–1'], [6, '1–1'], [0, '1–1–1'], [-2, '1–1–1']]);
