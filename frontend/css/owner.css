@@ -1,6 +1,6 @@
 /* The site owner's sections, Home and the owner's panel: blocks as cards; colors and type come from base.css */
-.ow{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1240px}
-.ow>.card{min-width:0;scroll-margin-top:14px}
+.ow-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:1240px}
+.ow-grid>.card{min-width:0;scroll-margin-top:14px}
 .ow-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 14px;max-width:1240px;margin-bottom:16px}
 .ow-top>div{flex:1}
 .ow-top .note{margin:0}
@@ -10,7 +10,7 @@
 .ow-tabs{display:flex;gap:4px}
 .ow-tabs button{padding:3px 9px;font-size:13px}
 .ow-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.ow [aria-busy]{opacity:.55}
+.ow-grid [aria-busy]{opacity:.55}
 .ow-err{margin:0;background:var(--bad-s);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px}
 /* summary: the main page's score, today and notes side by side; on a phone the notes go first */
 .ow-sum{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 28px;min-height:198px}
@@ -73,7 +73,7 @@
 .ow-tag.k{background:var(--amb-s);color:var(--amb)}
 .ow-tag.b{background:var(--bad-s);color:var(--bad)}
 .ow-tag.m{background:var(--past);color:var(--mut)}
-@media (min-width:1101px){.ow{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.ow-full{grid-column:1/-1}}
+@media (min-width:1101px){.ow-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.ow-full{grid-column:1/-1}}
 /* the season's results */
 .ow-res{--row:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 36px}
 .ow-rec{display:flex;align-items:flex-end;gap:14px;margin-bottom:6px}
