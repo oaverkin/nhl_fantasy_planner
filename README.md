@@ -244,6 +244,7 @@ nhl_fantasy_planner/
   Кнопки в строке игрока видны всегда: ✕ убрать (у добавленного — отменить добавление), ↺ вернуть убранного, IR перевести в IR.
   У добавленного в плане есть ещё «Сбросить»: взять игрока и отпустить его в том же туре, не дожидаясь его прихода на ESPN.
   День сброса выбирается в его строке, не раньше чем на следующий день после прихода; добавление всё равно идёт в лимит.
+  Добавить в план можно и сверх лимита, чтобы сравнить игроков: «Замечания» скажут, сколько лишних убрать. Кнопка «+» не работает, только когда лимит исчерпан на ESPN.
   Кнопка «Отменить добавления и отчисления» возвращает состав выбранного тура, как он есть на ESPN (переводы в IR тоже отменяются, перестановки по слотам остаются). Пояснения спрятаны под «Как читать таблицу». Длинный отчёт об изменениях на ESPN свёрнут в одну строку.
 - **Счёт матча**: блок над составом — общий счёт по категориям (В-П-Н) против соперника с его рекордом и
   местом в лиге, как на ESPN. Нажмите на него, чтобы открыть таблицу всех 20 категорий с общим счётом каждой команды: зелёным — выигранные.
@@ -585,6 +586,7 @@ nhl_fantasy_planner/
   title. The buttons in a player's row are always visible: ✕ drops the player (or cancels a planned add), «Сбросить» (Drop) on a planned add
   lets him go later in the same matchup before ESPN even has him (the day after he comes at the earliest; the add still counts), ↺ brings a dropped one
   back, IR moves to IR. "Отменить добавления и отчисления" (undo adds and drops) returns the selected matchup to the ESPN roster; planned IR moves are undone too, chosen slots stay. Explanations are folded under "How to read the table". A long ESPN change report is folded into one line.
+  You can also add players to the plan over the limit to compare them: the notes say how many to take out. The "+" button is off only when the limit is used up on ESPN.
 - **Matchup score**: a block above the roster, the category score (W-L-T) against the opponent with their season
   record and standing, as on ESPN. Click it to open all 20 categories with each team's overall score; won categories are green.
   The score is live, as on the ESPN site: it includes today's games, finished and in progress. The previous week
