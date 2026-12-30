@@ -12,7 +12,7 @@ class WeekPlan {
   }
 
   /** The plan of a week that is not over: the saved one (or a fresh one if fresh) from the current roster, with players dropped
-   *  during the week and with adds and drops planned on earlier (not finished) weeks.
+   *  during the week and with adds, drops and IR moves planned on earlier (not finished) weeks.
    *  plans: { week: WeekPlan }, weeks: starts of the weeks in order, data: LeagueData. */
   static forWeek(start, { plans, weeks, data, calendar, today }, fresh = false) {
     const end = calendar.end(start), drops = data.dropsFor(start, end);
@@ -85,13 +85,15 @@ class WeekPlan {
   }
 
   /** Carries over what is planned on earlier weeks (earlier: their plans in order):
-   *  players dropped there are no longer shown here, players added there are on the roster from the week's start.
+   *  players dropped there are no longer shown here, players added there are on the roster from the week's start,
+   *  players moved to IR or back there are so from the week's start.
    *  Carried adds are marked carried: if the action was cancelled on the earlier week,
    *  the next call returns everything to the ESPN roster. */
   carryFrom(earlier, roster, weekStart, weekEnd = '9999-12-31') {
-    const dropped = new Set(), added = new Map();
+    const dropped = new Set(), added = new Map(), ir = new Map();   // ir: { name: in IR after the earlier weeks }
     earlier.forEach(w => (w && w.players || []).forEach(p => {
       if (p.locked) return;   // already happened on ESPN, the roster reflects it
+      if (p.dropped) ir.delete(p.name); else if (p.added || p.irAt) ir.set(p.name, !!p.ir);
       if (p.dropped) { dropped.add(p.name); added.delete(p.name); }
       else if (p.added) { added.set(p.name, p); dropped.delete(p.name); }
     }));
@@ -105,7 +107,26 @@ class WeekPlan {
       if (this.players.some(q => q.name === name)) return;
       this.players.push({ name, id: p.id, pos: p.pos, team: p.team, ir: false, ir0: false, added: false, dropped: false, carried: true });
     });
+    this._startIR(ir, roster);
     return this;
+  }
+
+  /** Whether each player starts the week in IR: as the earlier weeks leave him (moved: { name: in IR }), otherwise as on ESPN.
+   *  irCarried marks a state ESPN does not have yet. The week's own move to the state he is already in is not a move any more. */
+  _startIR(moved, roster) {
+    const real = new Map(roster.map(r => [r.name, !!r.ir]));
+    this.players.forEach(p => {
+      if (p.locked || p.added) return;
+      delete p.irCarried;
+      if (!moved.has(p.name) && !real.has(p.name)) return;
+      const ir = moved.has(p.name) ? moved.get(p.name) : real.get(p.name);
+      if (ir !== !!real.get(p.name)) p.irCarried = true;
+      p.ir0 = ir;
+      if (p.irAt && !!p.ir !== ir) return;
+      p.ir = ir;
+      delete p.irAt;
+      if (p.edit === 'ir') delete p.edit;
+    });
   }
 
   static fromJSON(o) { return o && o.players ? new WeekPlan(o.players) : null; }

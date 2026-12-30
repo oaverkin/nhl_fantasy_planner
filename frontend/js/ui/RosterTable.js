@@ -163,7 +163,7 @@ class RosterTable {
     return `<span class="tag ${NOT_PLAYING_INJURIES.includes(inj) ? 'i' : 'w'}" title="${INJURY_TITLES[inj] || ''}">${Html.text(inj)}</span>`;
   }
 
-  /** Marks in the name: injury (the current one, so not on past weeks), added (planned or already on ESPN), waivers, dropped, from which day he is here, from which day on IR. */
+  /** Marks in the name: injury (the current one, so not on past weeks), added (planned or already on ESPN), waivers, dropped, from which day he is here, from which day on IR (or moved on an earlier week). */
   tagsHtml(p) {
     const w = this.app.week, first = w.firstIso, mark = m => p.edit === m ? ' ✎' : '';
     return (this.app.isPastWeek(w.start) ? '' : RosterTable.injuryTag(this.app.data.injuryOf(p.name))) +
@@ -174,6 +174,7 @@ class RosterTable {
       (p.from && p.from > first ? `<span class="tag d">с ${w.dayLabel(p.from)}${mark('from')}</span>` : '') +
       (p.dropped ? '<span class="tag x">убран</span>' : '') +
       (p.dropped && p.dropFrom && p.dropFrom > first ? `<span class="tag d">с ${w.dayLabel(p.dropFrom)}${mark('drop')}</span>` : '') +
-      (p.irAt ? `<span class="tag r">${p.ir ? 'IR' : 'из IR'} с ${w.dayLabel(p.irAt)}${mark('ir')}</span>` : '');
+      (p.irAt ? `<span class="tag r">${p.ir ? 'IR' : 'из IR'} с ${w.dayLabel(p.irAt)}${mark('ir')}</span>`
+        : p.irCarried ? `<span class="tag r">${p.ir ? 'в IR ранее' : 'из IR ранее'}</span>` : '');
   }
 }

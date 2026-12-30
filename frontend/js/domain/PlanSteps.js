@@ -8,13 +8,16 @@ class PlanSteps {
    *  iso is the first day the move counts from, due the last day to make it: waivers are claimed a day earlier.
    */
   static days(weeks, roster, today) {
-    const days = new Map(), seen = new Set(), now = new Map(roster.map(r => [r.name, r]));
+    const days = new Map(), now = new Map(roster.map(r => [r.name, r]));
+    const inIR = new Map(roster.map(r => [r.name, !!r.ir]));   // as the moves gone through so far leave them
     weeks.forEach(({ start, plan }) => plan.players.forEach(player => {
-      PlanSteps._moves(player, start).filter(m => !PlanSteps._done(m.kind, now.get(player.name))).forEach(move => {
-        // an IR move is not carried between weeks: planned on two of them, it is still one step
-        const key = move.kind + ' ' + player.name;
-        if ((move.kind === 'ir' || move.kind === 'unir') && seen.has(key)) return;
-        seen.add(key);
+      PlanSteps._moves(player, start).forEach(move => {
+        if (move.kind === 'add' && now.has(player.name)) return;   // a drop made on ESPN comes as a locked row
+        if (move.kind === 'ir' || move.kind === 'unir') {
+          const ir = move.kind === 'ir';
+          if (inIR.get(player.name) === ir) return;   // on ESPN already, or planned on an earlier week
+          inIR.set(player.name, ir);
+        }
         const due = move.kind === 'add' && player.wv ? DateUtil.addDays(move.iso, -1) : move.iso;
         if (!days.has(move.iso)) days.set(move.iso, { iso: move.iso, week: start, late: false, steps: [] });
         const day = days.get(move.iso), late = due < today;
@@ -44,7 +47,7 @@ class PlanSteps {
       later.filter(w => w === here || w.plan.players[of(w)].carried).forEach(w => w.plan.remove(of(w)));
     } else if (kind === 'drop') {
       here.plan.undrop(i);
-    } else {   // an IR move planned on several weeks is one step
+    } else {   // an IR move: the later ones of the same player start from it
       later.forEach(w => w.plan.cancelIR(of(w)));
     }
     return { name, kind, withDrop: kind === 'add' && rows.some(r => r.row.dropped), rows };
@@ -76,12 +79,5 @@ class PlanSteps {
     if (p.dropped) moves.push({ kind: 'drop', iso: p.dropFrom || weekStart });
     if (!moves.length && p.irAt) moves.push({ kind: p.ir ? 'ir' : 'unir', iso: p.irAt });
     return moves;
-  }
-
-  /** Whether the ESPN roster (the player's row in it, if any) already shows the move. */
-  static _done(kind, row) {
-    if (kind === 'add') return !!row;
-    if (kind === 'drop') return false;   // a drop made on ESPN comes as a locked row; a carried add is not on the roster yet
-    return !!row && !!row.ir === (kind === 'ir');
   }
 }
