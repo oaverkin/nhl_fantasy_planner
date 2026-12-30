@@ -172,7 +172,7 @@ nhl_fantasy_planner/
   в воскресенье на следующий матч), ESPN покажет новый состав только со следующего игрового дня. Поэтому сервер
   берёт состав и на сегодня, и на завтра: пришедший игрок считается с завтрашнего дня, ушедший играет до сегодня
   включительно. Следующая неделя сразу строится по новому составу, а в отчёте об изменениях видно, кто пришёл и ушёл.
-- **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям, выбранные слоты — по дням и только там, где
+- **План.** Добавления, сбросы и перенос в IR хранятся отдельно по неделям и действуют на все следующие, выбранные слоты — по дням и только там, где
   они отличаются от ESPN: онлайн в облаке, локально в `espn_plans.json` (и в `localStorage`
   браузера как запасной вариант). Файл можно держать в OneDrive: планы одинаковы на всех компьютерах, изменения,
   сделанные в другом месте, подхватываются при возврате в окно. При обновлении данных `PlanMerger` переносит план
@@ -515,7 +515,7 @@ nhl_fantasy_planner/
   matchup) show on ESPN only from the next game day. The server reads both today's and tomorrow's roster: an added
   player counts from tomorrow, a dropped one plays through today. The next week is built from the new roster right
   away, and the change report lists who came and left.
-- **Plan.** Adds, drops and IR moves are stored per week, chosen slots per day and only where they differ from ESPN: in the cloud online, in `espn_plans.json` locally (and in the browser's `localStorage`
+- **Plan.** Adds, drops and IR moves are stored per week and hold on all the later ones, chosen slots per day and only where they differ from ESPN: in the cloud online, in `espn_plans.json` locally (and in the browser's `localStorage`
   as a fallback). The file can live in OneDrive so plans are the same on every computer; changes made elsewhere are
   picked up when the window regains focus. On refresh, `PlanMerger` carries the plan over to the new roster and
   reports if a planned player was claimed by another team.

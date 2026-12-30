@@ -215,6 +215,41 @@ test('WeekPlan.carryFrom: a drop last week removes the player, undoing the drop 
   assert.deepStrictEqual(w2.players.map(p => p.name).sort(), ['A', 'Tyson']);
 });
 
+test('WeekPlan.carryFrom: an IR move of an earlier week holds on the later ones', () => {
+  const W1 = '2026-11-30', W2 = '2026-12-07', W3 = '2026-12-14', roster = [P('Back', 4, { ir: true }), P('Hurt', 4)];
+  const plans = [W1, W2, W3].map(w => WeekPlan.fresh(roster, w)), week = { defaultDay: () => W1 };
+  const carry = () => { plans[1].carryFrom([plans[0]], roster, W2); plans[2].carryFrom(plans.slice(0, 2), roster, W3); };
+  const row = (k, name) => plans[k].players.find(p => p.name === name);
+  const steps = () => PlanSteps.days([W1, W2, W3].map((start, k) => ({ start, plan: plans[k] })), roster, W1).flatMap(d => d.steps.map(s => s.kind + ' ' + s.player.name));
+  plans[0].toggleIR(0, week, W1);
+  plans[0].toggleIR(1, week, W1);
+  plans[1].toggleIR(0, week, W1);   // the same move planned by hand on the next week too
+  carry();
+  [1, 2].forEach(k => {
+    assert.deepStrictEqual([row(k, 'Back').ir, row(k, 'Back').irAt, row(k, 'Back').irCarried], [false, undefined, true]);
+    assert.deepStrictEqual([row(k, 'Hurt').ir, row(k, 'Hurt').irCarried], [true, true]);
+  });
+  assert.deepStrictEqual(steps(), ['ir Hurt', 'unir Back']);
+  // moved again on a later week: a step of its own, and it holds from there on
+  plans[1].toggleIR(0, { defaultDay: () => W2 }, W1);
+  carry();
+  assert.deepStrictEqual([row(1, 'Back').irAt, row(2, 'Back').ir, row(2, 'Back').irCarried], [W2, true, undefined]);
+  assert.deepStrictEqual(steps(), ['ir Hurt', 'unir Back', 'ir Back']);
+  // a refresh keeps all of it
+  const d = mkData({ 1: ['BOS', []] });
+  d.roster = roster;
+  const merged = PlanMerger.merge({ [W1]: plans[0], [W2]: plans[1], [W3]: plans[2] }, roster, d, cal, W1).plans;
+  [W1, W2, W3].forEach((w, k) => { plans[k] = merged[w]; });
+  carry();
+  assert.deepStrictEqual(steps(), ['ir Hurt', 'unir Back', 'ir Back']);
+  assert.deepStrictEqual([row(1, 'Hurt').ir, row(2, 'Hurt').ir, row(2, 'Back').ir], [true, true, true]);
+  // cancelled on the first week: everything is as on ESPN again
+  plans[0].cancelIR(0); plans[0].cancelIR(1);
+  carry();
+  [1, 2].forEach(k => assert.deepStrictEqual([row(k, 'Back').ir, row(k, 'Back').irAt, row(k, 'Hurt').ir, row(k, 'Hurt').irCarried], [true, undefined, false, undefined]));
+  assert.deepStrictEqual(steps(), []);
+});
+
 test('WeekPlan.carryFrom: a player added earlier is on the roster all week and does not use the limit', () => {
   const roster = [{ name: 'A', pos: 2, team: 1, ir: false }];
   const w1 = WeekPlan.fresh(roster, '2026-11-30');
@@ -1179,6 +1214,8 @@ test('plan lineup: a dropped player frees his slot, an added one takes a free sl
   assert.strictEqual(slotsOf(planDay(rows, { New: 7 }, players)).New, 7);   // benched on purpose: stays there
   const ir = planOf(rows); Object.assign(ir[0], { ir: true, ir0: false, irAt: LD });
   assert.strictEqual(slotsOf(planDay(rows, {}, ir)).p5s5t1n0, 8);   // a planned IR move
+  Object.assign(ir[0], { irAt: undefined, irCarried: true });
+  assert.strictEqual(slotsOf(planDay(rows, {}, ir)).p5s5t1n0, 8);   // planned on an earlier week
 });
 
 test('seat players: those who play are in slots, the others stay, UTIL is freed for another position', () => {

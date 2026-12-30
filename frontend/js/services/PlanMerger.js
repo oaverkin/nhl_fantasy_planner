@@ -26,7 +26,7 @@ class PlanMerger {
         } else if (p.carried && !next.players.some(x => x.name === p.name)) {
           next.players.push({ ...p });   // added on an earlier week; App.planFor checks it against that week
         } else {
-          PlanMerger._carryRoster(p, next, prevRoster);
+          PlanMerger._carryRoster(p, next);
         }
       });
       plans[w] = next;
@@ -65,14 +65,13 @@ class PlanMerger {
     } else report.add(p.name + ': нет среди свободных агентов на ESPN, убран из плана');
   }
 
-  static _carryRoster(p, next, prevRoster) {
-    const cur = next.players.find(x => x.name === p.name), base = prevRoster.find(r => r.name === p.name);
+  static _carryRoster(p, next) {
+    const cur = next.players.find(x => x.name === p.name);
     // locked: the move is already made on ESPN, its row and date win over what was planned
     if (!cur || cur.locked) return;
     if (p.dropped) { cur.dropped = true; cur.dropFrom = p.dropFrom; cur.edit = p.edit; }
-    if (base && p.ir !== base.ir) {
-      cur.ir = p.ir; cur.ir0 = base.ir;
-      if (p.irAt) cur.irAt = p.irAt;
+    if (p.irAt) {   // if ESPN already shows it, WeekPlan.carryFrom takes it away
+      cur.ir = p.ir; cur.ir0 = !p.ir; cur.irAt = p.irAt;
       if (p.edit === 'ir') cur.edit = 'ir';
     }
   }

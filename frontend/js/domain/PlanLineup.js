@@ -17,7 +17,7 @@ class PlanLineup {
       seen.add(p.name);
       const x = real.byName.get(p.name);
       // a planned IR move wins over ESPN, otherwise ESPN's lineup of that very day does
-      const ir = p.irAt || !x ? PlayerRules.isIR(p, iso) : x.slot === IR_SLOT_ID;
+      const ir = p.irAt || p.irCarried || !x ? PlayerRules.isIR(p, iso) : x.slot === IR_SLOT_ID;
       const row = x ? { ...x, espn: x.slot } : PlanLineup._planned(data, p, iso, today);
       if (ir) row.slot = IR_SLOT_ID; else if (!x || x.slot === IR_SLOT_ID) row.slot = BENCH_SLOT_ID;
       row.base = row.slot;
